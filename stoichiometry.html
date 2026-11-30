@@ -104,7 +104,7 @@
     </div>
     <div class="layout">
       <div class="chart-card" data-label="MOLECULES AND THE ATOMS INSIDE" id="chartwrap-atoms">
-        <svg id="chart-atoms" class="clickable" viewBox="0 0 760 360" role="img" aria-label="左に分子、右にばらした原子を並べ、元素ごとの物質量を数える図"></svg>
+        <svg id="chart-atoms" class="clickable" viewBox="0 0 760 360" role="img" aria-label="左に分子（CaCO₃ は組成式の単位）、右にばらした原子を並べ、元素ごとの物質量を数える図"></svg>
       </div>
       <div class="side">
         <div class="card">
@@ -118,7 +118,8 @@
               <button class="btn" id="a-plus" type="button" aria-label="1 mol 増やす">＋</button>
             </div>
           </div>
-          <p class="note">左の分子を、右にすべての原子に分けて並べてある。クリックすると分子を1つずつ選び、その原子がどれかを追える。</p>
+          <p class="note">左の粒子（分子。CaCO₃ では組成式の単位）を、右にすべての原子に分けて並べてある。絵の1つは 1 mol（6.02×10²³ 個）を表す。クリックすると粒子を1つずつ選び、その原子がどれかを追える。</p>
+          <p class="note">CaCO₃ はイオンからなる物質で、分子をつくらない。そのため組成式 CaCO₃ を1つの単位として数える。</p>
         </div>
       </div>
     </div>
@@ -399,7 +400,8 @@ const ATOM_SUBS = [
   { f: 'NH₃',     name: 'アンモニア',     atoms: [['N', 1], ['H', 3]] },
   { f: 'CH₄',     name: 'メタン',         atoms: [['C', 1], ['H', 4]] },
   { f: 'CO₂',     name: '二酸化炭素',     atoms: [['C', 1], ['O', 2]] },
-  { f: 'CaCO₃',   name: '炭酸カルシウム', atoms: [['Ca', 1], ['C', 1], ['O', 3]] },
+  // イオンからなる物質は分子をつくらないので、組成式の単位で数える（ionic: true）
+  { f: 'CaCO₃',   name: '炭酸カルシウム', atoms: [['Ca', 1], ['C', 1], ['O', 3]], ionic: true },
   { f: 'C₆H₁₂O₆', name: 'グルコース',     atoms: [['C', 6], ['H', 12], ['O', 6]] },
 ];
 const atomTab = { n: 1, focus: -1 };   // focus: 追いかけている分子の番号（-1 は全部同じ扱い）
@@ -441,10 +443,15 @@ function drawAtoms() {
   $('a-minus').disabled = n <= 1;
   $('a-plus').disabled = n >= cap;
   $('a-all').disabled = focus < 0;
+  const unit = s.ionic ? '組成式の単位' : '分子';
+  $('a-focus').textContent = `▶ ${unit}を1つずつ追う`;
 
   const compo = s.atoms.map(([el, k]) => `${el} ${k}個`).join('・');
   let g = `<text x="380" y="42" text-anchor="middle" font-size="29" font-weight="850" fill="var(--deep)">${s.f} が ${n} mol</text>`;
-  g += `<text x="380" y="68" text-anchor="middle" font-size="14.5" font-weight="800" fill="var(--ink3)">分子1個の中に　${compo}</text>`;
+  g += `<text x="380" y="68" text-anchor="middle" font-size="14.5" font-weight="800" fill="var(--ink3)">${s.ionic ? `組成式 ${s.f} 1つ分` : '分子1個'}の中に　${compo}</text>`;
+  // 絵の1つ＝1 mol。1個の分子と読まれないように凡例を置く
+  g += `<text x="734" y="30" text-anchor="end" font-size="12" font-weight="800" fill="var(--ink3)">絵の1つ＝1 mol</text>`;
+  g += `<text x="734" y="47" text-anchor="end" font-size="12" font-weight="800" fill="var(--ink3)">（6.02×10²³ 個）</text>`;
 
   const BOX_Y = 92, BOX_H = 196;
   const LEFT = { x: 26, y: BOX_Y, w: 264, h: BOX_H };
@@ -465,7 +472,7 @@ function drawAtoms() {
     g += drawGlyph(s.f, cx, cy, mp.cell * 0.42, dim(k === focus));
   }
   g += `<text x="${LEFT.x + LEFT.w / 2}" y="${BOX_Y + BOX_H + 28}" text-anchor="middle" font-size="19" font-weight="850" fill="var(--react)">${s.f}　${n} mol</text>`;
-  g += `<text x="${LEFT.x + LEFT.w / 2}" y="${BOX_Y + BOX_H + 49}" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--ink3)">分子 ${n} 個</text>`;
+  g += `<text x="${LEFT.x + LEFT.w / 2}" y="${BOX_Y + BOX_H + 49}" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--ink3)">${unit} ${n === 1 ? '' : `${n}×`}6.02×10²³ 個</text>`;
 
   // ---- 中央：矢印 ----
   const ay = BOX_Y + BOX_H / 2;
@@ -497,7 +504,7 @@ function drawAtoms() {
   });
 
   if (focus >= 0) {
-    g += `<text x="380" y="${BOX_Y + BOX_H + 80}" text-anchor="middle" font-size="14.5" font-weight="850" fill="#c2410c">${focus + 1} 個目の分子から出た原子を色つきで示している</text>`;
+    g += `<text x="380" y="${BOX_Y + BOX_H + 80}" text-anchor="middle" font-size="14.5" font-weight="850" fill="#c2410c">${focus + 1} つ目の${unit}（1 mol 分）から出た原子を色つきで示している</text>`;
   }
 
   $('chart-atoms').setAttribute('viewBox', `0 0 760 ${focus >= 0 ? 382 : 348}`);
@@ -605,6 +612,7 @@ function drawRatio() {
     g += `<text x="${fmt(t.cx,1)}" y="${fmt(labelY,1)}" text-anchor="middle" font-size="15.5" font-weight="850" fill="${t.color}">${sub(t.s)}</text>`;
   });
 
+  g += `<text x="740" y="20" text-anchor="end" font-size="12" font-weight="800" fill="var(--ink3)">絵の1つ＝1 mol</text>`;
   $('chart-ratio').innerHTML = g;
 }
 
@@ -764,6 +772,7 @@ function drawLimit() {
       : `${st.step} / ${st.sets} 組が反応した`;
   g += `<text x="380" y="${fmt(legendY,0)}" text-anchor="middle" font-size="14" font-weight="850" fill="${done && st.limiting ? 'var(--limit)' : 'var(--ink2)'}">${legend}</text>`;
 
+  g += `<text x="740" y="20" text-anchor="end" font-size="12" font-weight="800" fill="var(--ink3)">絵の1つ＝1 mol</text>`;
   $('chart-limit').innerHTML = g;
   $('t2-step').disabled = done || st.sets === 0;
   $('t2-all').disabled = done || st.sets === 0;

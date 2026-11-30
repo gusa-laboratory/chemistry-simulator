@@ -571,7 +571,7 @@ function attachHover(svgId,tipId,getState){
 function drawBoiling(){
   const st=solutionState('b'),Pext=+$('b-pressure').value;
   $('b-water-val').textContent=st.water;$('b-solute-val').textContent=st.solute;$('b-molar-val').textContent=st.molar;$('b-pressure-val').textContent=paSci(Pext);
-  const tbPure=inversePsat(Pext),tbSol=inversePsat(Pext/Math.max(st.xWaterEff,.85)),delta=tbSol-tbPure,p100Pure=101.5,p100Sol=101.5*st.xWaterEff;
+  const tbPure=inversePsat(Pext),tbSol=inversePsat(Pext/Math.max(st.xWaterEff,.85)),delta=tbSol-tbPure,p100Pure=waterPsat(100),p100Sol=waterPsat(100)*st.xWaterEff;
   const xMin=70,xMax=125,yMin=0,yMax=160;
   const {sx,sy,svg}=frame({xMin,xMax,yMin,yMax,xTicks:[70,80,90,100,110,120].map(v=>({v,label:v})),yTicks:[0,40,80,120,160].map(v=>({v,label:v/100})),xLabel:'温度 t [℃]',yLabel:'蒸気圧 P [×10⁵ Pa]'});
   let g=svg,pure=sampleUntilTop(waterPsat,xMin,xMax,yMax),sol=sampleUntilTop(t=>st.xWaterEff*waterPsat(t),xMin,xMax,yMax);
@@ -596,7 +596,7 @@ function drawBoiling(){
 }
 function drawBoilingZoom(st){
   const ZW=520,ZH=360,ZL=66,ZR=22,ZT=40,ZB=58,zpw=ZW-ZL-ZR,zph=ZH-ZT-ZB;
-  const originT=100,originP=101.5,basePsat=waterPsat(originT);
+  const originT=100,originP=waterPsat(100),basePsat=waterPsat(originT);
   const zoomPureP=t=>originP*waterPsat(t)/basePsat,zoomSolutionP=t=>st.xWaterEff*zoomPureP(t);
   const boilEndT=inversePsat(basePsat/Math.max(st.xWaterEff,.85)),vaporEndP=originP*st.xWaterEff;
   const deltaT=boilEndT-originT,deltaP=originP-vaporEndP;

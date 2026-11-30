@@ -520,7 +520,7 @@
             <input type="range" id="hb-T" min="200" max="700" step="10" value="450">
           </div>
           <div class="ctrl">
-            <label>全圧 P <span class="val"><span id="hb-P-val">200</span> bar</span></label>
+            <label>全圧 P <span class="val"><span id="hb-P-val">2.00×10⁷</span> Pa</span></label>
             <input type="range" id="hb-P" min="10" max="600" step="10" value="200">
           </div>
           <div class="row">
@@ -1852,19 +1852,28 @@ function drawShiftt() {
   const up = T > ST_TREF, exo = st.heat === 'exo';
   $('st-verdict').textContent = Math.abs(T - ST_TREF) < 1e-9
     ? '温度を動かすと、K そのものが変わる。'
-    : `温度を${up ? '上げる' : '下げる'}と、${exo === up ? '吸熱' : '発熱'}の向き（${exo === up ? '左' : '右'}）へ移動する。`;
+    : `温度を${up ? '上げる' : '下げる'}と、${up ? '吸熱' : '発熱'}の向き（${exo === up ? '左' : '右'}）へ移動する。`;
 }
 
 /* ============================================================
    ⑪ ハーバー・ボッシュ法
    ============================================================ */
-const KP_298 = 5.8e5, DH_NH3 = -92.2e3, EA_NH3 = 100e3;
+// Kp（N₂ + 3H₂ ⇄ 2NH₃）は高温の文献値 400 ℃ で 1.66×10⁻⁴ atm⁻²、500 ℃ で 1.45×10⁻⁵ atm⁻² を
+// Pa⁻² に直し（÷ 101325²）、ln Kp = A + B/T で通す。298 K の値から ΔH 一定で外挿すると、
+// 400〜500 ℃ の Kp が文献値の4倍前後になり、収率が10ポイントほど高く出るため。
+// スライダーの全圧は 10⁵ Pa 単位で持ち、計算では Pa に直す。
+const ATM2 = 101325 * 101325;
+const HB_T1 = 673, HB_K1 = 1.66e-4 / ATM2, HB_T2 = 773, HB_K2 = 1.45e-5 / ATM2;
+const HB_B = Math.log(HB_K1 / HB_K2) / (1 / HB_T1 - 1 / HB_T2);
+const haberKp = T => HB_K1 * Math.exp(HB_B * (1 / T - 1 / HB_T1));
+const EA_NH3 = 100e3;
 
 function haberYield(Tc, P) {
   const T = Tc + 273;
-  const Kp = vantHoff(KP_298, 298, T, DH_NH3);
+  const Kp = haberKp(T);
   // 量論比 1:3 で出発。x = NH₃ のモル分率
-  const target = Kp * P * P;
+  const Ppa = P * 1e5;                 // P は 10⁵ Pa 単位
+  const target = Kp * Ppa * Ppa;
   const g = x => {
     if (x <= 0) return -target;
     if (x >= 1) return Infinity;
@@ -1881,13 +1890,13 @@ const relRate = Tc => Math.exp(-EA_NH3 / R_GAS * (1 / (Tc + 273) - 1 / (450 + 27
 function drawHaber() {
   const Tc = +$('hb-T').value, P = +$('hb-P').value;
   $('hb-T-val').textContent = fmt(Tc, 0);
-  $('hb-P-val').textContent = fmt(P, 0);
+  $('hb-P-val').textContent = fmtSci(P * 1e5);
   const cur = haberYield(Tc, P);
 
   const f = frame({
     xMin: 0, xMax: 600, yMin: 0, yMax: 100,
-    xTicks: ticks(0, 600, 100, 0), yTicks: ticks(0, 100, 20, 0),
-    xLabel: '全圧 P（bar）', yLabel: 'NH₃ の割合（％）',
+    xTicks: ticks(0, 600, 100, 0).map(t => ({ v: t.v, label: fmt(t.v / 100, 0) })), yTicks: ticks(0, 100, 20, 0),
+    xLabel: '全圧 P（×10⁷ Pa）', yLabel: 'NH₃ の割合（％）',
   });
   const { sx, sy } = f;
   let s = f.axesSvg;
@@ -1921,7 +1930,7 @@ function drawHaber() {
   const rate = relRate(Tc);
   setReadout($('hb-readout'), [
     ['NH₃ の割合', fmt(cur.pct, 1) + ' ％', true],
-    ['平衡定数 Kp', fmtSci(cur.Kp) + ' bar⁻²'],
+    ['平衡定数 Kp', fmtSci(cur.Kp) + ' Pa⁻²'],
     ['反応の速さ', '約 ' + fmtSci(rate) + ' 倍'],
     ['（450 ℃ を1とした比）', ''],
   ]);
@@ -1932,7 +1941,7 @@ function drawHaber() {
 
 attachHover('chart-haber', 'tip-haber', () => ({
   xMin: 0, xMax: 600, domain: [10, 600],
-  lines: p => [`${fmt(p, 0)} bar`, `NH₃ ${fmt(haberYield(+$('hb-T').value, p).pct, 1)} ％`],
+  lines: p => [`${fmtSci(p * 1e5)} Pa`, `NH₃ ${fmt(haberYield(+$('hb-T').value, p).pct, 1)} ％`],
 }));
 
 attachHover('chart-eqrate', 'tip-eqrate', () => ({

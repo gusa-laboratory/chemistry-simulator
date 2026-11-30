@@ -240,19 +240,26 @@ function cyclohexaneBoat({syncGroup=null}={}){
  });
  return{initialYaw:0,initialPitch:-1.5,initialRoll:0,initialZoom:1.02,atomScale:1.16,atomScaleMax:1.48,atomScaleByWidth:true,freeRotation:true,trackball:true,syncGroup,syncRelative:!!syncGroup,guide:'cyclohexane-boat',positionLegend:true,flagpole,atoms,bonds}
 }
+function vicinalDiolAtoms(side2,side3,bottom='COOH'){
+ // C2–C3 を y 軸に置き、両中心とも正四面体角（約109.5°）。2D の破線どおり H を奥（−z）へ、OH をくさび側（side：−1＝左、+1＝右）の手前へ向ける。C2–C3 まわりは重なり形で、メソ体は y=0 の面で鏡像になる
+ const add=(a,b,k=1)=>a.map((n,i)=>n+b[i]*k),sub=(a,b)=>a.map((n,i)=>n-b[i]),dot=(a,b)=>a.reduce((t,n,i)=>t+n*b[i],0),unit=a=>{const n=Math.hypot(...a)||1;return a.map(v=>v/n)},perp=(u,r)=>unit(sub(r,u.map(v=>v*dot(r,u)))),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const S=Math.sqrt(8)/3,X=S*Math.sqrt(.75),CC=1.15,CO=1.1,CH=.95,OH=.7;
+ const centre=(out,side)=>{const p=[0,out*CC/2,0];return{p,o:add(p,[side*X,out/3,S/2],CO),c:add(p,[-side*X,out/3,S/2],CC),h:add(p,[0,out/3,-S],CH)}};
+ const hydroxylH=(c,o,ref)=>{const w=unit(sub(c,o)),q=perp(w,ref);return add(o,add(w.map(v=>-v/3),q,S),OH)};
+ const carboxyl=(c,nb)=>{const u=unit(sub(nb,c)),p=perp(u,[0,0,1]),half=u.map(v=>-v/2),oD=add(c,add(half,p,Math.sqrt(.75)),1),oS=add(c,add(half,p,-Math.sqrt(.75)),1.05);return[oD,oS,hydroxylH(c,oS,sub(oD,c))]};
+ const hydroxymethyl=(c,nb)=>{const u=unit(sub(nb,c)),e1=perp(u,[0,0,1]),e2=cross(u,e1),dir=t=>add(u.map(v=>-v/3),add(e1.map(v=>v*Math.cos(t)),e2,Math.sin(t)),S),o=add(c,dir(0),CO);return[o,hydroxylH(c,o,[0,-1,0]),add(c,dir(2*Math.PI/3),CH),add(c,dir(-2*Math.PI/3),CH)]};
+ const a=centre(1,side2),b=centre(-1,side3),[o1d,o1s,h1]=carboxyl(a.c,a.p);
+ const pts=[['C',a.c],['C',a.p],['C',b.p],['C',b.c],['O',o1d],['O',o1s],['H',h1],['O',a.o],['H',hydroxylH(a.p,a.o,[0,1,0])],['H',a.h],['O',b.o],['H',hydroxylH(b.p,b.o,[0,-1,0])],['H',b.h]];
+ if(bottom==='COOH'){const[o4d,o4s,h4]=carboxyl(b.c,b.p);pts.push(['O',o4d],['O',o4s],['H',h4])}else{const[o4,ho4,h4a,h4b]=hydroxymethyl(b.c,b.p);pts.push(['O',o4],['H',ho4],['H',h4a],['H',h4b])}
+ const mx=pts.reduce((t,[,v])=>t+v[0],0)/pts.length,mz=pts.reduce((t,[,v])=>t+v[2],0)/pts.length;
+ return pts.map(([e,[x,y,z]])=>A(e,x-mx,y,z-mz));
+}
 function erythro(s2=1,s3=1){
- const c2=[0,.57,0],c3=[.35,-.57,-.15];
- const site2a=[.98,.66,.94],site2b=[-.92,.43,-.9],site3a=[1.25,-.5,-.95],site3b=[-.58,-.7,.94];
- const [o2,h2]=s2>0?[site2a,site2b]:[site2b,site2a], [o3,h3]=s3>0?[site3a,site3b]:[site3b,site3a];
- const hydroxylH=(center,o)=>o.map((n,i)=>n+(n-center[i])*.5);
- const oh2=hydroxylH(c2,o2),oh3=hydroxylH(c3,o3);
- return{initialYaw:-.72,initialPitch:.2,initialZoom:1.03,depthEmphasis:.24,atomScale:1.7,atomScaleMax:2.4,atomScaleByWidth:true,syncGroup:'relations',stereos:[1,2],stereoBonds:[[1,7],[1,9],[2,10],[2,12]],atoms:[A('C',-.42,1.72,-.3),A('C',...c2),A('C',...c3),A('C',-.1,-1.72,.25),A('O',-1.08,2.34,-.38),A('O',.25,2.32,-.16),A('H',.76,2.58,-.05),A('O',...o2),A('H',...oh2),A('H',...h2),A('O',...o3),A('H',...oh3),A('H',...h3),A('O',.62,-2.38,.34),A('H',1.14,-2.58,.38),A('H',-.78,-2.08,.9),A('H',-.68,-2.06,-.5)],bonds:[B(0,1),B(1,2),B(2,3),B(0,4,2),B(0,5),B(5,6),B(1,7),B(7,8),B(1,9),B(2,10),B(10,11),B(2,12),B(3,13),B(13,14),B(3,15),B(3,16)]}
+ // s＝+1 が R。chain2D と同じく R は OH を左のくさびに描くので side=−1
+ return{initialYaw:-.72,initialPitch:.2,initialZoom:1.03,depthEmphasis:.24,atomScale:1.7,atomScaleMax:2.4,atomScaleByWidth:true,syncGroup:'relations',stereos:[1,2],stereoBonds:[[1,7],[1,9],[2,10],[2,12]],atoms:vicinalDiolAtoms(s2>0?-1:1,s3>0?-1:1,'CH2OH'),bonds:[B(0,1),B(1,2),B(2,3),B(0,4,2),B(0,5),B(5,6),B(1,7),B(7,8),B(1,9),B(2,10),B(10,11),B(2,12),B(3,13),B(13,14),B(3,15),B(3,16)]}
 }
 function tartaricStereo(topLeft=true,bottomLeft=true,meso=false){
- const c2=[0,.57,0],c3=[0,-.57,0],leftTop=[-.95,.6,.85],rightTop=[.95,.52,-.85],leftBottom=[-.95,-.6,.85],rightBottom=[.95,-.52,-.85];
- const [o2,h2]=topLeft?[leftTop,rightTop]:[rightTop,leftTop], [o3,h3]=bottomLeft?[leftBottom,rightBottom]:[rightBottom,leftBottom];
- const hydroxylH=(center,o)=>o.map((n,i)=>n+(n-center[i])*.5),oh2=hydroxylH(c2,o2),oh3=hydroxylH(c3,o3);
- return{initialYaw:-.72,initialPitch:.2,initialZoom:1.03,depthEmphasis:.24,atomScale:1.7,atomScaleMax:2.4,atomScaleByWidth:true,syncGroup:'tartaric',stereos:[1,2],stereoBonds:[[1,7],[1,9],[2,10],[2,12]],plane:meso?'xz':null,atoms:[A('C',0,1.72,-.45),A('C',...c2),A('C',...c3),A('C',0,-1.72,-.45),A('O',-.68,2.38,-.55),A('O',.68,2.34,-.42),A('H',1.18,2.58,-.38),A('O',...o2),A('H',...oh2),A('H',...h2),A('O',...o3),A('H',...oh3),A('H',...h3),A('O',-.68,-2.38,-.55),A('O',.68,-2.34,-.42),A('H',1.18,-2.58,-.38)],bonds:[B(0,1),B(1,2),B(2,3),B(0,4,2),B(0,5),B(5,6),B(1,7),B(7,8),B(1,9),B(2,10),B(10,11),B(2,12),B(3,13,2),B(3,14),B(14,15)]}
+ return{initialYaw:-.72,initialPitch:.2,initialZoom:1.03,depthEmphasis:.24,atomScale:1.7,atomScaleMax:2.4,atomScaleByWidth:true,syncGroup:'tartaric',stereos:[1,2],stereoBonds:[[1,7],[1,9],[2,10],[2,12]],plane:meso?'xz':null,atoms:vicinalDiolAtoms(topLeft?-1:1,bottomLeft?-1:1),bonds:[B(0,1),B(1,2),B(2,3),B(0,4,2),B(0,5),B(5,6),B(1,7),B(7,8),B(1,9),B(2,10),B(10,11),B(2,12),B(3,13,2),B(3,14),B(14,15)]}
 }
 
 const bondLine=(x1,y1,x2,y2,cls='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="bond ${cls}"/>`;
@@ -306,11 +313,11 @@ function cyclohexane2D(shape='chair',placements={},flip=false){
   return `<svg class="cyclohexane-formula" viewBox="-8 0 376 275" role="img" aria-label="舟形シクロヘキサンの構造式"><desc>舟形環の全水素を示す。</desc>${styles}${ring}${branches}</svg>`
  }
  const mirror=([x,y])=>flip?[x,260-y]:[x,y],sites=[
-  {c:0,p:[278,80],axial:[278,17],equatorial:[330,105]},
-  {c:1,p:[225,150],axial:[225,248],equatorial:[305,158]},
-  {c:2,p:[140,128],axial:[140,53],equatorial:[115,226]},
-  {c:3,p:[68,150],axial:[68,248],equatorial:[30,158]},
-  {c:4,p:[120,75],axial:[120,17],equatorial:[50,102]},
+  {c:0,p:[278,80],axial:[278,17],equatorial:[330,98]},
+  {c:1,p:[225,150],axial:[225,248],equatorial:[305,128]},
+  {c:2,p:[140,128],axial:[140,53],equatorial:[97,190]},
+  {c:3,p:[68,150],axial:[68,248],equatorial:[22,134]},
+  {c:4,p:[120,75],axial:[120,17],equatorial:[50,96]},
   {c:5,p:[190,103],axial:[190,190],equatorial:[232,39]}
  ].map(s=>({...s,p:mirror(s.p),axial:mirror(s.axial),equatorial:mirror(s.equatorial)}));
  const byCarbon=new Map(sites.map(s=>[s.c,s])),ringOrder=[3,4,5,0,1,2].map(i=>byCarbon.get(i).p),ring=[ringSegment(ringOrder[0],ringOrder[1],'back'),ringSegment(ringOrder[1],ringOrder[2],'back'),ringSegment(ringOrder[2],ringOrder[3],'back'),ringSegment(ringOrder[3],ringOrder[4],'front'),ringSegment(ringOrder[4],ringOrder[5],'front'),ringSegment(ringOrder[5],ringOrder[0],'front')].join('');
@@ -325,7 +332,7 @@ const lessons=[
  {id:'cistrans',eyebrow:'GEOMETRIC ISOMERISM',title:'シス・トランス異性体',substanceLabel:'比較する化合物',substances:[['dichloro12','1,2-ジクロロエチレン'],['dichloro11','1,1-ジクロロエチレン']],cols:2,mols:[{id:'cis',group:'dichloro12',name:'cis-1,2-ジクロロエチレン',config:'(Z)体',svg:dichloro2D(true),model:dichloro(true),note:'2個の塩素原子が二重結合の同じ側にある。'},{id:'trans',group:'dichloro12',name:'trans-1,2-ジクロロエチレン',config:'(E)体',svg:dichloro2D(false),model:dichloro(false),note:'2個の塩素原子が二重結合の反対側にある。'},{id:'dichloro11',group:'dichloro11',name:'1,1-ジクロロエチレン',config:'シス・トランス異性なし',svg:dichloro112D(),model:dichloro11(),note:'同じ二重結合炭素に2個のClが結合している。'}]},
  {id:'optical',eyebrow:'OPTICAL ISOMERISM',title:'光学異性体',substanceLabel:'光学異性体の例',substances:[['lactic','乳酸'],['tetrahalo','CBrClFI']],cols:2,mols:[{id:'d-lactic',group:'lactic',name:'D-乳酸',config:'(R)-乳酸',svg:lactic2D('D'),model:lactic(1),note:'OHが手前、Hが奥を向く立体構造式。'},{id:'l-lactic',group:'lactic',name:'L-乳酸',config:'(S)-乳酸',svg:lactic2D('L'),model:lactic(-1),note:'OHが奥、Hが手前を向くD-乳酸の鏡像。'},{id:'r-tetrahalo',group:'tetrahalo',name:'(R)-ブロモクロロフルオロヨードメタン',config:'(R)体・CBrClFI',svg:tetrahalo2D('R'),model:tetrahalomethane(-1),note:'CIP順位は I ＞ Br ＞ Cl ＞ F。'},{id:'s-tetrahalo',group:'tetrahalo',name:'(S)-ブロモクロロフルオロヨードメタン',config:'(S)体・CBrClFI',svg:tetrahalo2D('S'),model:tetrahalomethane(1),note:'(R)体と重ね合わせられない鏡像。'}]},
  {id:'relations',eyebrow:'STEREOISOMER RELATIONSHIPS',title:'エナンチオマーとジアステレオマー',cols:2,compare:true,compareOptions:[['d-ery,l-ery','エナンチオマー（エリトロン酸）'],['d-thr,l-thr','エナンチオマー（トレオン酸）'],['d-ery,d-thr','ジアステレオマー（D体）'],['l-ery,l-thr','ジアステレオマー（L体）'],['all','4種類すべて']],mols:[{id:'d-ery',name:'D-エリトロン酸',config:'(2R,3R)',svg:chain2D('RR'),model:erythro(1,1)},{id:'l-ery',name:'L-エリトロン酸',config:'(2S,3S)',svg:chain2D('SS'),model:erythro(-1,-1)},{id:'d-thr',name:'D-トレオン酸',config:'(2S,3R)',svg:chain2D('SR'),model:erythro(-1,1)},{id:'l-thr',name:'L-トレオン酸',config:'(2R,3S)',svg:chain2D('RS'),model:erythro(1,-1)}]},
- {id:'meso',eyebrow:'MESO COMPOUND',title:'メソ体と光学異性体（酒石酸）',cols:2,compare:true,compareOptions:[['d-tartaric,l-tartaric','D体／L体（エナンチオマー）'],['d-tartaric,meso-tartaric','D体／メソ体（ジアステレオマー）'],['l-tartaric,meso-tartaric','L体／メソ体（ジアステレオマー）'],['all','3種類すべて']],mols:[{id:'d-tartaric',name:'D-酒石酸',config:'(2R,3R)',svg:tartaric2D('RR'),model:tartaricStereo(true,false,false)},{id:'l-tartaric',name:'L-酒石酸',config:'(2S,3S)',svg:tartaric2D('SS'),model:tartaricStereo(false,true,false)},{id:'meso-tartaric',name:'メソ酒石酸',config:'(2R,3S)',svg:tartaric2D('RS',true),model:tartaricStereo(true,true,true)}]},
+ {id:'meso',eyebrow:'MESO COMPOUND',title:'メソ体と光学異性体（酒石酸）',cols:2,compare:true,compareOptions:[['d-tartaric,l-tartaric','D体／L体（エナンチオマー）'],['d-tartaric,meso-tartaric','D体／メソ体（ジアステレオマー）'],['l-tartaric,meso-tartaric','L体／メソ体（ジアステレオマー）'],['all','3種類すべて']],mols:[{id:'d-tartaric',name:'D-酒石酸',config:'(2S,3S)',svg:tartaric2D('SS'),model:tartaricStereo(false,true,false)},{id:'l-tartaric',name:'L-酒石酸（天然）',config:'(2R,3R)',svg:tartaric2D('RR'),model:tartaricStereo(true,false,false)},{id:'meso-tartaric',name:'メソ酒石酸',config:'(2R,3S)',svg:tartaric2D('RS',true),model:tartaricStereo(true,true,true)}]},
  {id:'cyclohexane',eyebrow:'CYCLOHEXANE CONFORMATIONS',title:'シクロヘキサンの立体配座',cols:2,displayOptions:[['cyclo-chair','いす型のみ'],['cyclo-boat','舟型のみ'],['all','両方表示']],mols:[
   {id:'cyclo-chair',name:'いす形',config:'最安定配座',svg:cyclohexane2D('chair'),model:cyclohexaneChair({syncGroup:'cyclohexane-comparison',sideView:true})},
   {id:'cyclo-boat',name:'舟形',config:'立体反発・不安定',svg:cyclohexane2D('boat'),model:cyclohexaneBoat({syncGroup:'cyclohexane-comparison'})}

@@ -1347,18 +1347,18 @@ function atomColor(key,at,st){
 function buildScene(key,resetCam){
   const st=STATE[key],g=geom(key);
   while(group.children.length)group.remove(group.children[0]);
-  const dia=(key==='diamond'),diaSec=dia&&st.section;        // ダイヤの「4分割」表示中か
-  const clip=(st.cut&&!diaSec)?planeObjs(g.planes):[];        // 4分割中は原子をまるごと（クリップしない）
+  const dia=(key==='diamond'),diaSec=dia&&st.section;        // ダイヤの「8等分」表示中か
+  const clip=(st.cut&&!diaSec)?planeObjs(g.planes):[];        // 8等分中は原子をまるごと（クリップしない）
   const layerColor=(key==='hcp'&&st.layer);
-  const faint=diaSec;                                         // 4分割中は強調セル以外を薄く
-  const inCube=p=>p[0]>=-1-1e-6&&p[0]<=1e-6&&p[1]>=-1-1e-6&&p[1]<=1e-6&&p[2]>=-1-1e-6&&p[2]<=1e-6; // 小立方体 [-1,0]³ 内の原子（頂点1＋面心3＋黄色1＝5個）
-  // 結合の棒（ダイヤモンドのみ。トグルで表示／黄色原子を消すと結合も消える）
+  const faint=diaSec;                                         // 8等分中は強調セル以外を薄く
+  const inCube=p=>p[0]>=-1-1e-6&&p[0]<=1e-6&&p[1]>=-1-1e-6&&p[1]<=1e-6&&p[2]>=-1-1e-6&&p[2]<=1e-6; // 小立方体 [-1,0]³ 内の原子（頂点1＋面心3＋橙色1＝5個）
+  // 結合の棒（ダイヤモンドのみ。トグルで表示／橙色の原子を消すと結合も消える）
   if(g.bonds&&st.bonds&&st.internal)for(const [A,B] of g.bonds){const va=new THREE.Vector3(A[0],A[1],A[2]),vb=new THREE.Vector3(B[0],B[1],B[2]),dir=new THREE.Vector3().subVectors(vb,va),len=dir.length();
     const bf=faint&&!(inCube(A)&&inCube(B));                   // 強調セル内をつなぐ結合は濃いまま
     const bm=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,len,14),new THREE.MeshStandardMaterial({color:0x94a3b8,roughness:0.6,transparent:bf,opacity:bf?0.14:1,depthWrite:!bf}));
     bm.position.copy(va).addScaledVector(dir,0.5);bm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize());group.add(bm);}
   for(const at of g.atoms){
-    if(dia&&!st.internal&&at.kind==='B')continue;             // 黄色原子（内部4個）を非表示＝FCCだけになる
+    if(dia&&!st.internal&&at.kind==='B')continue;             // 橙色の原子（内部4個）を非表示＝FCCだけになる
     const af=faint&&!inCube(at.p);                            // 強調セル内の5原子は濃いまま、他を薄く
     const rWorld=(at.rr!=null?at.rr:g.r)*(st.cut?1:st.size);
     const col=atomColor(key,at,st);
@@ -1387,7 +1387,7 @@ function buildScene(key,resetCam){
     const pts=[];for(const [a,b] of g.edges)pts.push(new THREE.Vector3(a[0],a[1],a[2]),new THREE.Vector3(b[0],b[1],b[2]));
     group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x2c3e57})));
   }
-  if(diaSec){                                            // 4分割：黄色原子を中心にもつ小立方体（1辺 l/2）を赤で強調。かかる5原子は濃いまま、残りは薄く。
+  if(diaSec){                                            // 8等分：橙色の原子を中心にもつ小立方体（1辺 l/2）を赤で強調。かかる5原子は濃いまま、残りは薄く。
     const lo=-1,hi=0,cs=[];for(const x of[lo,hi])for(const y of[lo,hi])for(const z of[lo,hi])cs.push([x,y,z]);
     const ep=[];for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const dd=Math.abs(cs[i][0]-cs[j][0])+Math.abs(cs[i][1]-cs[j][1])+Math.abs(cs[i][2]-cs[j][2]);if(Math.abs(dd-1)<1e-6)ep.push(new THREE.Vector3(cs[i][0],cs[i][1],cs[i][2]),new THREE.Vector3(cs[j][0],cs[j][1],cs[j][2]));}
     const wire=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ep),new THREE.LineBasicMaterial({color:0xdc2626}));wire.renderOrder=3;group.add(wire);   // 赤枠
@@ -1411,7 +1411,9 @@ function buildScene(key,resetCam){
 function setBadges(key){
   const L=LATTICES[key],st=STATE[key],layerColor=(key==='hcp'&&st.layer);
   let s='';
-  s+=L.compo?`<span class="badge">組成 <strong>${L.compo}</strong></span>`:`<span class="badge">原子数 <strong>${L.count} 個</strong></span>`;
+  s+=L.compo?`<span class="badge">組成 <strong>${L.compo}</strong></span>`
+    :key==='hcp'?`<span class="badge">原子数 正六角柱に <strong>6 個</strong>（単位格子はその1/3で <strong>2 個</strong>）</span>`
+    :`<span class="badge">原子数 <strong>${L.count} 個</strong></span>`;
   s+=`<span class="badge">配位数 <strong>${L.coord}</strong></span>`;
   if(L.packing)s+=`<span class="badge hl">充填率 <strong>${fmt(L.packing*100,1)} %</strong></span>`;
   if(key==='nacl'||key==='cscl'){const ir=ionRadii(key);
@@ -1420,7 +1422,8 @@ function setBadges(key){
       ?`<span class="badge" style="background:#dcfce7;border-color:#86efac;color:#166534">安定：陽イオンと陰イオンが接触（この配位数でOK）</span>`
       :`<span class="badge" style="background:#fee2e2;border-color:#fca5a5;color:#991b1b">不安定：陰イオンどうしが接触し陽イオンがすき間でガタつく → ${key==='cscl'?'6配位（NaCl型）':'4配位（ZnS型）'}へ</span>`;
   }
-  if(st.cut)s+=`<span class="badge">単位格子で切り取った表示（頂点＝1/8球・面＝半球）</span>`;
+  if(st.cut)s+=key==='hcp'?`<span class="badge">正六角柱で切り取った表示（頂点＝1/6球・上下の面＝半球）</span>`
+    :`<span class="badge">単位格子で切り取った表示（頂点＝1/8球・面＝半球${key==='nacl'?'・辺＝1/4球':''}）</span>`;
   if(st.color&&key!=='hcp'){
     if(key==='nacl'||key==='cscl')s+=`<span class="badge"><strong style="color:#16a34a">緑＝陰イオン</strong>／<strong style="color:#9333ea">紫＝陽イオン</strong></span>`;
     else if(key==='diamond')s+=`<span class="badge"><strong style="color:#2563eb">青</strong>／<strong style="color:#c2410c">橙</strong>＝入れ子の2副格子（どちらも炭素）</span>`;
@@ -1439,8 +1442,8 @@ const SECTION_CAP={
   fcc:'正方形の面。<b>対角線 √2a</b> の上で、頂点（青）と面心（橙）の原子が接する。√2a = 4r → <b>a = 2√2 r ≒ 2.83 r</b>',
   bcc:'√2a × a の断面。<b>対角線＝体対角線 √3a</b> の上で、頂点（青）と体心（橙）が接する。√3a = 4r → <b>a = 4r/√3 ≒ 2.31 r</b>',
   hcp:'底面は<b>正六角形</b>。中心1個と周囲6個の原子が最密に並び、隣り合う原子どうしが接する。<b>a = 2r</b>（六角形の1辺＝r＋r）',
-  diamond:'単位格子を <b>4分割</b>して（8個の小立方体・1辺 <b>l/2</b>）、<b>黄色原子を中心にもつ 1 つ</b>を取り出す。その対角面＝四角形 ABCD で、原子は<b>中心（黄色）と頂点 B・C（青）</b>。頂点から中心までは対角線の半分＝<b>2r</b>（＝r＋r）。この距離は (√3/2)(l/2) なので (√3/2)(l/2) = 2r → <b>l = 8r/√3 ≒ 4.62 r</b>',
-  nacl:'立方体の面（正方形）。<b>辺に沿って</b>陽イオン（紫）と陰イオン（緑）が接する： <b>a = 2(r₊ + r₋)</b>。半径比が小さくなると、面の<b>対角線上で陰イオンどうしが接触</b>（√2a = 4r₋）。両方が同時に成り立つ <b>r₊/r₋ = √2−1 ≒ 0.414</b> が限界半径比。',
+  diamond:'単位格子を <b>8等分</b>して（8個の小立方体・1辺 <b>l/2</b>）、<b>橙色の原子を中心にもつ 1 つ</b>を取り出す。その対角面＝四角形 ABCD で、原子は<b>中心（橙色）と頂点 B・C（青）</b>。頂点から中心までは対角線の半分＝<b>2r</b>（＝r＋r）。この距離は (√3/2)(l/2) なので (√3/2)(l/2) = 2r → <b>l = 8r/√3 ≒ 4.62 r</b>',
+  nacl:'立方体の面（正方形）。陰イオン（緑）は頂点と面の中心に、陽イオン（紫）は辺の中点にある。<b>辺に沿って</b>陽イオンと陰イオンが接する： <b>a = 2(r₊ + r₋)</b>。半径比が小さくなると、<b>面の対角線 √2a</b> の上で陰イオンどうしが接する（√2a = 4r₋）。両方が同時に成り立つ <b>r₊/r₋ = √2−1 ≒ 0.414</b> が限界半径比。',
   cscl:'体対角線を含む断面。<b>体対角線 √3a</b> の上で陰イオン（緑・頂点）と陽イオン（紫・中心）が接する： <b>√3a = 2(r₊ + r₋)</b>。半径比が小さくなると、<b>辺の上で陰イオンどうしが接触</b>（a = 2r₋）。両立する <b>r₊/r₋ = √3−1 ≒ 0.732</b> が限界半径比。',
 };
 function drawSection(key){
@@ -1469,13 +1472,35 @@ function drawSection(key){
     s+=halo('a = 2r',mx,my-30,'middle',18,DIAG);
     svg.innerHTML=s;return;
   }
-  if(key==='nacl'||key==='cscl'){
+  if(key==='nacl'){
+    // 立方体の面（1辺 a）：陰イオン（緑）＝頂点4＋面の中心1、陽イオン（紫）＝辺の中点4。
+    //  安定（ρ≥√2−1）：辺に沿って陽陰が接する a = 2(r₊+r₋)。不安定：面の対角線で陰イオンどうしが接する √2a = 4r₋（a = 2√2 r₋）。
+    const ir=ionRadii(key),rho=ir.rho,stable=ir.stable,Ra=54,Rc=Ra*rho;
+    const side=stable?2*(Ra+Rc):2*SQRT2*Ra;
+    const VW=Math.max(side+116,330),x0=(VW-side)/2,y0=46,x1=x0+side,y1=y0+side,mx=(x0+x1)/2,my=(y0+y1)/2,cid='secclip-ion';
+    svg.setAttribute('viewBox',`0 0 ${fmt(VW,1)} ${fmt(y1+78,1)}`);
+    s+=`<defs><clipPath id="${cid}"><rect x="${fmt(x0,1)}" y="${fmt(y0,1)}" width="${fmt(side,1)}" height="${fmt(side,1)}"/></clipPath></defs>`;
+    s+=`<line x1="${fmt(x0,1)}" y1="${fmt(y1,1)}" x2="${fmt(x1,1)}" y2="${fmt(y0,1)}" stroke="${stable?'#b6c2d6':'#dc2626'}" stroke-width="${stable?2:3.5}" ${stable?'stroke-dasharray="6 5"':''}/>`;   // 面の対角線（不安定なら陰陰接触を赤で）
+    s+=`<g clip-path="url(#${cid})">`;
+    for(const [cx,cy] of [[x0,y0],[x1,y0],[x1,y1],[x0,y1],[mx,my]])s+=`<circle cx="${fmt(cx,1)}" cy="${fmt(cy,1)}" r="${fmt(Ra,1)}" fill="${GREEN}" fill-opacity=".8" stroke="${STROKE}" stroke-width="2.5"/>`;   // 陰イオン：頂点＋面の中心
+    for(const [cx,cy] of [[mx,y0],[x1,my],[mx,y1],[x0,my]])s+=`<circle cx="${fmt(cx,1)}" cy="${fmt(cy,1)}" r="${fmt(Rc,1)}" fill="${PURPLE}" fill-opacity=".92" stroke="${STROKE}" stroke-width="2.5"/>`;  // 陽イオン：辺の中点
+    s+=`</g>`;
+    s+=`<rect x="${fmt(x0,1)}" y="${fmt(y0,1)}" width="${fmt(side,1)}" height="${fmt(side,1)}" fill="none" stroke="${stable?DIAG:'#334155'}" stroke-width="${stable?3.5:2.5}"/>`;   // 安定なら辺＝陽陰接触を強調
+    const tick=(px,py,ux,uy,col)=>`<line x1="${fmt(px-uy*7,1)}" y1="${fmt(py+ux*7,1)}" x2="${fmt(px+uy*7,1)}" y2="${fmt(py-ux*7,1)}" stroke="${col}" stroke-width="2.5"/>`;   // 接点マーク（線に垂直）
+    if(stable){for(const t of [Ra,side-Ra]){s+=tick(x0+t,y1,1,0,DIAG)+tick(x0+t,y0,1,0,DIAG)+tick(x0,y0+t,0,1,DIAG)+tick(x1,y0+t,0,1,DIAG);}}
+    else{const u=1/SQRT2;for(const t of [0.25,0.75])s+=tick(x0+side*t,y1-side*t,u,-u,'#dc2626');}
+    s+=halo('a',mx,y1+30,'middle',17,INK)+halo('a',x1+22,my+5,'middle',17,INK);
+    s+=halo('面の対角線 ＝ √2 a',mx,y0-16,'middle',15,stable?INK:'#b91c1c');
+    s+=halo(`r₊ / r₋ = ${fmt(rho,3)}`,mx,y1+52,'middle',16,stable?'#166534':'#b91c1c');
+    s+=halo(stable?'安定：辺で陽イオンと陰イオンが接する':'不安定：面の対角線で陰イオンどうしが接する',mx,y1+72,'middle',13.5,stable?'#166534':'#b91c1c');
+    svg.innerHTML=s;return;
+  }
+  if(key==='cscl'){
     // 限界半径比の断面：4個の陰イオン（緑）＋中心の陽イオン（紫）。
-    //  nacl＝正方形（対角線で陽陰接触／辺で陰陰接触）、cscl＝√2a×a 長方形（対角線＝体対角線で陽陰接触／縦辺で陰陰接触）。
+    //  cscl＝√2a×a 長方形（対角線＝体対角線で陽陰接触／縦辺で陰陰接触）。
     const ir=ionRadii(key),rho=ir.rho,lim=ir.lim,stable=ir.stable,Ra=54,Rc=Ra*rho;
     let W,H;
-    if(key==='nacl'){const side=stable?SQRT2*(Ra+Rc):2*Ra;W=side;H=side;}
-    else{const a=stable?2*(Ra+Rc)/SQRT3:2*Ra;H=a;W=SQRT2*a;}
+    {const a=stable?2*(Ra+Rc)/SQRT3:2*Ra;H=a;W=SQRT2*a;}
     const M=58,x0=M,y0=46,x1=x0+W,y1=y0+H,mx=(x0+x1)/2,my=(y0+y1)/2,cid='secclip-ion';
     svg.setAttribute('viewBox',`0 0 ${fmt(x1+M,1)} ${fmt(y1+78,1)}`);
     s+=`<defs><clipPath id="${cid}"><rect x="${fmt(x0,1)}" y="${fmt(y0,1)}" width="${fmt(W,1)}" height="${fmt(H,1)}"/></clipPath></defs>`;
@@ -1492,7 +1517,7 @@ function drawSection(key){
     svg.innerHTML=s;return;
   }
   if(key==='diamond'){
-    // 小立方体の対角面＝四角形 ABCD（縦 l/2・横 (√2/2)l）。原子は中心（黄色）と頂点 B・C（青）。
+    // 小立方体の対角面＝四角形 ABCD（縦 l/2・横 (√2/2)l）。原子は中心（橙色）と頂点 B・C（青）。
     // B・C から中心までの距離＝対角線の半分＝2r。B→中心→C は各辺2r（r+r）の二等辺三角形。全体で 4r → l = 8r/√3。
     const M=64,x0=M,y0=46,H=150,W=H*SQRT2,x1=x0+W,y1=y0+H,mx=(x0+x1)/2,my=(y0+y1)/2;
     svg.setAttribute('viewBox',`0 0 ${x1+M} ${y1+66}`);
@@ -1507,7 +1532,7 @@ function drawSection(key){
     for(const P of [B,C]){const midx=(P[0]+mx)/2,midy=(P[1]+my)/2,ux=(mx-P[0])/leg,uy=(my-P[1])/leg;s+=`<line x1="${fmt(midx-(-uy)*7,1)}" y1="${fmt(midy-ux*7,1)}" x2="${fmt(midx+(-uy)*7,1)}" y2="${fmt(midy+ux*7,1)}" stroke="${DIAG}" stroke-width="2.5"/>`;}
     s+=`<g clip-path="url(#${cid})">`;
     for(const [cx,cy] of [B,C])s+=`<circle cx="${cx}" cy="${cy}" r="${fmt(r,1)}" fill="${BLUE}" fill-opacity=".62" stroke="${STROKE}" stroke-width="2.5"/>`;   // 頂点 B・C の原子
-    s+=`<circle cx="${fmt(mx,1)}" cy="${fmt(my,1)}" r="${fmt(r,1)}" fill="${ORANGE}" fill-opacity=".92" stroke="${STROKE}" stroke-width="2.5"/>`;                // 中心＝黄色原子
+    s+=`<circle cx="${fmt(mx,1)}" cy="${fmt(my,1)}" r="${fmt(r,1)}" fill="${ORANGE}" fill-opacity=".92" stroke="${STROKE}" stroke-width="2.5"/>`;                // 中心＝橙色の原子
     s+=`</g>`;
     // 4つの r（各辺に2つずつ・対称＝二等辺三角形状）
     for(const P of [B,C]){const ux=(mx-P[0])/leg,uy=(my-P[1])/leg,px=-uy,py=ux,side=(P===B?-1:1);
@@ -1538,17 +1563,19 @@ function drawSection(key){
 }
 
 /* ---------- パネル ---------- */
+// HCP は正六角柱で切り取って表示するので、ボタンの語も「正六角柱」にする
+const cellWord=k=>k==='hcp'?'正六角柱':'単位格子';
 function buildPanel(key){
   const L=LATTICES[key],st=STATE[key];
-  const secLabel=on=>key==='diamond'?(on?'4分割を戻す':'4分割で見る'):(on?'断面図を隠す':'断面図を表示');
+  const secLabel=on=>key==='diamond'?(on?'小立方体の表示を戻す':'小立方体で見る'):(on?'断面図を隠す':'断面図を表示');
   $('panel-'+key).innerHTML=`
   <div class="panel-tools">
     <button class="exit-fs-btn" data-exit type="button">全画面を終了</button>
-    <button class="arrow-toggle" id="${key}-cut" type="button" aria-pressed="${st.cut}">${st.cut?'原子をまるごと表示':'単位格子で切り取る'}</button>
+    <button class="arrow-toggle" id="${key}-cut" type="button" aria-pressed="${st.cut}">${st.cut?'原子をまるごと表示':cellWord(key)+'で切り取る'}</button>
     <button class="arrow-toggle" id="${key}-secbtn" type="button" aria-pressed="${st.section}">${secLabel(st.section)}</button>
     ${key==='diamond'?`<button class="arrow-toggle" id="diamond-bonds" type="button" aria-pressed="${st.bonds}">結合の棒：${st.bonds?'表示':'非表示'}</button>
-    <button class="arrow-toggle" id="diamond-internal" type="button" aria-pressed="${st.internal}">黄色の原子(内部4個)：${st.internal?'表示':'非表示'}</button>`:''}
-    <button class="arrow-toggle" id="${key}-frame" type="button" aria-pressed="${st.frame}">単位格子の枠：表示</button>
+    <button class="arrow-toggle" id="diamond-internal" type="button" aria-pressed="${st.internal}">内部の原子(4個)：${st.internal?'表示':'非表示'}</button>`:''}
+    <button class="arrow-toggle" id="${key}-frame" type="button" aria-pressed="${st.frame}">${cellWord(key)}の枠：表示</button>
     ${key==='hcp'
       ?`<button class="arrow-toggle" id="hcp-layer" type="button" aria-pressed="false">積層 A-B-A：色分け</button>`
       :`<button class="arrow-toggle" id="${key}-color" type="button" aria-pressed="${st.color}">${L.colorLabel||'色分け（頂点/中心）'}：${st.color?'オン':'オフ'}</button>`}
@@ -1560,7 +1587,7 @@ function buildPanel(key){
     </div>
     <div class="side">
       <div class="card seccard" id="${key}-seccard"${st.section?'':' hidden'}>
-        <h2>${key==='diamond'?'4分割：小立方体で 1辺を求める':'切り口の断面図（a と r の関係）'}</h2>
+        <h2>${key==='diamond'?'8等分：小立方体で 1辺を求める':'切り口の断面図（a と r の関係）'}</h2>
         <svg id="${key}-section" viewBox="0 0 300 260" style="width:100%;height:auto;display:block"></svg>
         <p class="note">${SECTION_CAP[key]}</p>
       </div>
@@ -1576,12 +1603,12 @@ function buildPanel(key){
       </div>
     </div>
   </div>`;
-  $(key+'-cut').addEventListener('click',e=>{st.cut=!st.cut;e.currentTarget.setAttribute('aria-pressed',st.cut);e.currentTarget.textContent=st.cut?'原子をまるごと表示':'単位格子で切り取る';buildScene(key);});
+  $(key+'-cut').addEventListener('click',e=>{st.cut=!st.cut;e.currentTarget.setAttribute('aria-pressed',st.cut);e.currentTarget.textContent=st.cut?'原子をまるごと表示':cellWord(key)+'で切り取る';buildScene(key);});
   $(key+'-secbtn').addEventListener('click',e=>{st.section=!st.section;e.currentTarget.setAttribute('aria-pressed',st.section);e.currentTarget.textContent=secLabel(st.section);$(key+'-seccard').hidden=!st.section;$('panel-'+key).classList.toggle('section-on',st.section);if(st.section)drawSection(key);buildScene(key);setTimeout(resize,60);});
-  $(key+'-frame').addEventListener('click',e=>{st.frame=!st.frame;e.currentTarget.setAttribute('aria-pressed',st.frame);e.currentTarget.textContent=`単位格子の枠：${st.frame?'表示':'非表示'}`;buildScene(key);});
+  $(key+'-frame').addEventListener('click',e=>{st.frame=!st.frame;e.currentTarget.setAttribute('aria-pressed',st.frame);e.currentTarget.textContent=`${cellWord(key)}の枠：${st.frame?'表示':'非表示'}`;buildScene(key);});
   if(key==='diamond'){
     $('diamond-bonds').addEventListener('click',e=>{st.bonds=!st.bonds;e.currentTarget.setAttribute('aria-pressed',st.bonds);e.currentTarget.textContent=`結合の棒：${st.bonds?'表示':'非表示'}`;buildScene(key);});
-    $('diamond-internal').addEventListener('click',e=>{st.internal=!st.internal;e.currentTarget.setAttribute('aria-pressed',st.internal);e.currentTarget.textContent=`黄色の原子(内部4個)：${st.internal?'表示':'非表示'}`;buildScene(key);});
+    $('diamond-internal').addEventListener('click',e=>{st.internal=!st.internal;e.currentTarget.setAttribute('aria-pressed',st.internal);e.currentTarget.textContent=`内部の原子(4個)：${st.internal?'表示':'非表示'}`;buildScene(key);});
   }
   if(key==='nacl'||key==='cscl')$(key+'-ratio').addEventListener('input',e=>{st.ratio=+e.target.value/1000;$(key+'-ratio-val').textContent=fmt(st.ratio,3);buildScene(key);if(st.section)drawSection(key);});
   if(key==='hcp')$('hcp-layer').addEventListener('click',e=>{st.layer=!st.layer;e.currentTarget.setAttribute('aria-pressed',st.layer);e.currentTarget.textContent=`積層 A-B-A：${st.layer?'表示中':'色分け'}`;buildScene(key);});
@@ -1590,13 +1617,13 @@ function buildPanel(key){
   $('panel-'+key).querySelector('[data-reset]').addEventListener('click',()=>{
     const DEF={bcc:[0.6,true],fcc:[0.6,true],hcp:[0.62,true],diamond:[0.45,false],nacl:[0.7,true],cscl:[0.7,true]};
     const d=DEF[key][0],dcut=DEF[key][1];st.cut=dcut;st.frame=true;st.size=d;st.section=false;if(key==='hcp')st.layer=false;else st.color=true;
-    $(key+'-cut').setAttribute('aria-pressed',dcut);$(key+'-cut').textContent=dcut?'原子をまるごと表示':'単位格子で切り取る';
+    $(key+'-cut').setAttribute('aria-pressed',dcut);$(key+'-cut').textContent=dcut?'原子をまるごと表示':cellWord(key)+'で切り取る';
     $(key+'-secbtn').setAttribute('aria-pressed','false');$(key+'-secbtn').textContent=secLabel(false);$(key+'-seccard').hidden=true;
-    $(key+'-frame').setAttribute('aria-pressed','true');$(key+'-frame').textContent='単位格子の枠：表示';
+    $(key+'-frame').setAttribute('aria-pressed','true');$(key+'-frame').textContent=cellWord(key)+'の枠：表示';
     $(key+'-size').value=Math.round(d*100);$(key+'-size-val').textContent=Math.round(d*100)+' %';
     if(key==='diamond'){st.bonds=true;st.internal=true;
       $('diamond-bonds').setAttribute('aria-pressed','true');$('diamond-bonds').textContent='結合の棒：表示';
-      $('diamond-internal').setAttribute('aria-pressed','true');$('diamond-internal').textContent='黄色の原子(内部4個)：表示';}
+      $('diamond-internal').setAttribute('aria-pressed','true');$('diamond-internal').textContent='内部の原子(4個)：表示';}
     if(key==='nacl'||key==='cscl'){st.ratio=(key==='nacl'?0.564:0.924);
       $(key+'-ratio').value=Math.round(st.ratio*1000);$(key+'-ratio-val').textContent=fmt(st.ratio,3);}
     if(key==='hcp'){$('hcp-layer').setAttribute('aria-pressed','false');$('hcp-layer').textContent='積層 A-B-A：色分け';}

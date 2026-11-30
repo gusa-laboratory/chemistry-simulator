@@ -1805,11 +1805,13 @@ function pSatWater(Tk) { // 返り値: Pa
   const antoine = (A, B, C) => Math.pow(10, A - B / (C + t)) * 133.322;
   const pA = antoine(8.07131, 1730.63, 233.426); // 1–100℃
   const pB = antoine(8.14019, 1810.94, 244.485); // 99–374℃
-  // 100℃で係数を切替えると P_sat が段差になるので 95–105℃ を線形ブレンドして連続化
-  if (t <= 95) return pA;
-  if (t >= 105) return pB;
-  const w = (t - 95) / 10;
-  return pA * (1 - w) + pB * w;
+  // 100℃以下は式A（100℃で 101.3 kPa）。100℃を超えると式Bに切り替えるが、
+  // そのままだと 100℃で段差（101.3 → 101.9 kPa）が出るので、式Bに
+  // 「100℃での式Aと式Bの比」を掛けて 100℃でつなぐ。
+  // 以前の 95–105℃ の線形ブレンドでは 100℃が 101.6 kPa（1.02×10⁵ Pa 表示）になっていた。
+  if (t <= 100) return pA;
+  const ratio = Math.pow(10, 8.07131 - 1730.63 / 333.426) / Math.pow(10, 8.14019 - 1810.94 / 344.485);
+  return pB * ratio;
 }
 function tBoilWater(Pa) { // P に対する沸点 [K]。pSatWater は単調増加なので二分法で逆算（前式と厳密に整合）
   let lo = 250, hi = 600;

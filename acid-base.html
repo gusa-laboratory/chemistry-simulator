@@ -800,7 +800,24 @@ const QUESTIONS = [
   { acid: '塩酸', formula: 'HCl', Ka: KA_STRONG, c: 0.124 },   // 変色 12.5 mL → 0.125 mol/L
   { acid: '酢酸', formula: 'CH₃COOH', Ka: KA_ACETIC, c: 0.080 }, // 変色 8.0 mL → 0.080 mol/L
 ];
+const QMAX = 20;                  // グラフの横軸の右端。これより先は加えない
 let qIdx = 0, qVol = 0, qStep = 0;
+/* qEnd: 指示薬が初めて色づいた体積（それまでは null）。
+   qJump: そのとき最後に加えた量（0.1 か 1 mL）。
+   色が変わったら加えるボタンを止め、計算には qEnd だけを使う。 */
+let qEnd = null, qJump = 0;
+
+function qAdd(dv) {
+  if (qEnd !== null) return;
+  const next = Math.min(QMAX, +(qVol + dv).toFixed(1));
+  if (next <= qVol) return;
+  qJump = +(next - qVol).toFixed(1);
+  qVol = next;
+  if (qPh(qVol) >= PP_LO) qEnd = qVol;
+  qStep = 0;
+  drawQuant();
+}
+function qResetAll() { qVol = 0; qEnd = null; qJump = 0; qStep = 0; drawQuant(); }
 
 const qPh = vb => { const V = QVA + vb, q = QUESTIONS[qIdx];
   return pHof(q.c * QVA / V, q.Ka, CB * vb / V); };
@@ -826,7 +843,8 @@ function sci(x) {
 
 function drawQuant() {
   const q = QUESTIONS[qIdx], p = qPh(qVol), col = ppColor(p);
-  const reached = p >= PP_LO;                        // 色が変わったか
+  const reached = qEnd !== null;                     // 色が変わったか
+  const coarse = reached && qJump > 0.1 + 1e-9;      // 1 mL で一気に越えたか
 
   // ---- 滴定曲線（中和点の目印は出さない。自分で見つける）
   const f = frame({});
@@ -835,8 +853,8 @@ function drawQuant() {
   if (pts) s += `<polyline class="curve" points="${pts}"/>`;
   s += `<circle cx="${f.X(qVol)}" cy="${f.Y(p)}" r="6" fill="var(--blue)" stroke="#fff" stroke-width="2"/>`;
   if (reached) {
-    s += `<line class="eqmark" x1="${f.X(qVol)}" y1="${f.y0}" x2="${f.X(qVol)}" y2="${f.y1}"/>`;
-    s += `<text class="tick" x="${f.X(qVol) + 6}" y="${f.y1 + 14}" fill="#ea580c" font-weight="800">色が変わった ${qVol.toFixed(1)} mL</text>`;
+    s += `<line class="eqmark" x1="${f.X(qEnd)}" y1="${f.y0}" x2="${f.X(qEnd)}" y2="${f.y1}"/>`;
+    s += `<text class="tick" x="${f.X(qEnd) + 6}" y="${f.y1 + 14}" fill="#ea580c" font-weight="800">色が変わった ${qEnd.toFixed(1)} mL</text>`;
   }
   s += `<text x="${f.x0 + 14}" y="${f.y1 + 34}" font-size="30" font-weight="850"
           fill="${p < 6.5 ? 'var(--acid)' : p > 7.5 ? 'var(--base)' : 'var(--neutral)'}">pH ${p.toFixed(2)}</text>`;
@@ -858,28 +876,35 @@ function drawQuant() {
   $('q-vol').className = 'ph-big' + (reached ? ' base' : '');
   $('q-color').textContent = reached
     ? `液の色が「${col.name}」になった。ここでビュレットを読む。`
-    : `液の色は「${col.name}」。まだ酸が残っている。`;
+      + (coarse ? '終点の近くでは 0.1 mL ずつ加えると正確に読める。' : '')
+    : qVol >= QMAX
+      ? 'ここまで。「最初から」でやり直す。'
+      : `液の色は「${col.name}」。まだ酸が残っている。`;
 
-  // ---- 求める（段階を1つずつ出す）
-  const nB = CB * qVol / 1000;                       // NaOH の物質量
+  // ---- 求める（段階を1つずつ出す）。色が初めて変わった体積 qEnd を使う
+  const V = reached ? qEnd : 0;
+  const nB = CB * V / 1000;                          // NaOH の物質量
   const cA = nB / (QVA / 1000);                      // 酸の濃度
   const lines = [
-    `① 中和までに加えた水酸化ナトリウム水溶液　<b>V = ${qVol.toFixed(1)} mL</b>`,
-    `② その物質量　${CB.toFixed(3)} mol/L × ${qVol.toFixed(1)}/1000 L ＝ <b>${sci(nB)} mol</b>`,
+    `① 中和までに加えた水酸化ナトリウム水溶液　<b>V = ${V.toFixed(1)} mL</b>`,
+    `② その物質量　${CB.toFixed(3)} mol/L × ${V.toFixed(1)}/1000 L ＝ <b>${sci(nB)} mol</b>`,
     `③ 中和では H⁺ と OH⁻ が同じ物質量で結びつく　→　酸の物質量も <b>${sci(nB)} mol</b>`,
     `④ 酸の濃度　${sci(nB)} mol ÷ ${QVA.toFixed(1)}/1000 L ＝ <b style="font-size:15px">${cA.toFixed(3)} mol/L</b>`,
     q.Ka === KA_STRONG
       ? `⑤ ただし指示薬が色づくのは中和点をほんの少し過ぎたところ。1滴（0.1 mL）ぶん多く読むので、答えは実際より約1%大きく出る。`
       : `⑤ 弱酸でも計算は同じ。中和点の pH は 7 ではない（${titrateQ().toFixed(2)}）が、<b>使った物質量の関係は変わらない</b>。`,
   ];
+  // 最後に 1 mL まとめて加えて色が変わったときだけ、読み過ぎの注意を別の行で足す
+  if (coarse) lines.push(`⑥ 最後に 1 mL まとめて加えたので、中和点を最大 1 mL 過ぎて読んでいるかもしれない。そのぶん答えは大きく出る。終点の近くでは 0.1 mL ずつ加える。`);
   $('q-steps').innerHTML = reached
     ? lines.slice(0, qStep).map(t => `<p class="note">${t}</p>`).join('')
       + (qStep === 0 ? '<p class="note">「次へ」を押すと1段階ずつ進む。</p>' : '')
     : '<p class="note">まず、液の色が変わるまで滴下する。</p>';
 
   $('q-step').disabled = !reached || qStep >= lines.length;
-  $('q-1').disabled = qVol > 38;
-  $('q-01').disabled = qVol > 39.8;
+  // 色が変わったら止める（行き過ぎた分は使わない）。横軸の右端より先にも行かない
+  $('q-1').disabled = reached || qVol + 1 > QMAX + 1e-9;
+  $('q-01').disabled = reached || qVol >= QMAX;
 }
 const titrateQ = () => { const q = QUESTIONS[qIdx]; const veq = q.c * QVA / CB; return qPh(veq); };
 
@@ -939,10 +964,10 @@ $('in-pick').addEventListener('click', e => {
 $('in-acid-strong').addEventListener('click', () => { inAcid = KA_STRONG; drawIndicator(); });
 $('in-acid-weak').addEventListener('click', () => { inAcid = KA_ACETIC; drawIndicator(); });
 
-$('q-1').addEventListener('click', () => { qVol = Math.min(40, +(qVol + 1).toFixed(1)); qStep = 0; drawQuant(); });
-$('q-01').addEventListener('click', () => { qVol = Math.min(40, +(qVol + 0.1).toFixed(1)); qStep = 0; drawQuant(); });
-$('q-reset').addEventListener('click', () => { qVol = 0; qStep = 0; drawQuant(); });
-$('q-next').addEventListener('click', () => { qIdx = (qIdx + 1) % QUESTIONS.length; qVol = 0; qStep = 0; drawQuant(); });
+$('q-1').addEventListener('click', () => qAdd(1));
+$('q-01').addEventListener('click', () => qAdd(0.1));
+$('q-reset').addEventListener('click', qResetAll);
+$('q-next').addEventListener('click', () => { qIdx = (qIdx + 1) % QUESTIONS.length; qResetAll(); });
 $('q-step').addEventListener('click', () => { qStep++; drawQuant(); });
 $('q-hide').addEventListener('click', () => { qStep = 0; drawQuant(); });
 
