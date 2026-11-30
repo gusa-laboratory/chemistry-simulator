@@ -243,7 +243,7 @@
       <div class="chart-card" data-label="PRIMARY / SECONDARY / TERTIARY">
         <div class="three-up" id="w-grid"></div>
       </div>
-      <div class="below">
+      <div class="below three">
         <div class="card law">
           <h2>見どころ</h2>
           <p class="note" id="w-lead"></p>
@@ -251,6 +251,11 @@
         <div class="card">
           <h2>まとめ</h2>
           <div class="rate" id="w-sum"></div>
+        </div>
+        <div class="card no-print">
+          <h2>どの級がどちらで進むか</h2>
+          <p class="note"><b>第一級は S<sub>N</sub>2</b>、<b>第三級は S<sub>N</sub>1</b>で進む。<b>第二級は両方の機構で進みうる</b>。</p>
+          <p class="note">第一級は背面が空いていて、カルボカチオンは不安定。第三級は背面がふさがっていて、カルボカチオンが安定。アルキル基は電子を押し出す（正の誘起効果、+I 効果）。3つのアルキル基が正電荷を弱めるので、第三級のカルボカチオンは安定になる。</p>
         </div>
         <div class="card print-only" hidden>
           <h2>考えてみよう</h2>
@@ -318,6 +323,7 @@
           <h2>反応</h2>
           <div class="eqline" id="ea-eq"></div>
           <p class="note" id="ea-make"></p>
+          <p class="note" id="ea-gen" hidden>求電子剤ができる反応：<b id="ea-gen-eq"></b></p>
         </div>
         <div class="card">
           <h2>いま起きていること</h2>
@@ -684,7 +690,7 @@ function drawSN1() {
   stageBar($('s1-bar'), S1_STAGES, st);
   const texts = [
     ['出発物', '中心の炭素は四面体。3つの置換基は全部違うので、この炭素は不斉炭素。'],
-    ['C–Br が切れていく（遅い）', 'OH⁻ とは無関係に、C–Br だけが切れていく。ここが律速段階。'],
+    ['C–Br が切れていく（遅い）', 'OH⁻ とは無関係に、C–Br だけが切れていく。共有電子対（電子2個）がまるごと Br 側へ移り、C⁺ と Br⁻ ができる（ヘテロリティック開裂、heterolytic fission）。ここが律速段階。'],
     ['カルボカチオン（平面）', '炭素は sp² になり、3つの置換基とともに完全な平面。正電荷をもつ。平面の両側とも空いている。'],
     ['OH⁻ が攻撃（速い）', `${s1face > 0 ? 'Br が抜けた側の反対' : 'Br が抜けた側'}の面から OH⁻ が入る。平面なのでどちらからでも同じように入れる。`],
     ['生成物', `${s1face > 0 ? 'Br が抜けた側の反対' : 'Br が抜けた側'}から入った場合の生成物。逆の面から入るともう一方の鏡像ができる。半分ずつできるのでラセミ体になる。`],
@@ -747,13 +753,13 @@ function drawWhich() {
     wViews[w.key].resize();
     $('cap-' + w.key).textContent = wMode === 'steric'
       ? ['背面はほぼ空いている。OH⁻ が入りやすい。', 'CH₃ が2つ。少し窮屈。', 'CH₃ が3つで背面をふさぐ。OH⁻ が入れない。'][w.me - 1]
-      : ['隣の CH₃ は1つ。正電荷を支えきれない。', '隣の CH₃ は2つ。まだ不安定。', '隣の CH₃ が3つ。正電荷が分散して安定。'][w.me - 1];
+      : ['隣の CH₃ は1つ。電子を押し出す基が少なく、正電荷を支えきれない。', '隣の CH₃ は2つ。まだ不安定。', '隣の CH₃ が3つ。3つとも電子を押し出し（+I 効果）、正電荷が分散して安定。'][w.me - 1];
   });
   $('w-steric').setAttribute('aria-pressed', String(wMode === 'steric'));
   $('w-cation').setAttribute('aria-pressed', String(wMode === 'cation'));
   $('w-lead').innerHTML = wMode === 'steric'
     ? 'S<sub>N</sub>2 は背面から入るので、中心の炭素のまわりが混んでいると進めない。3つを回して、Br の反対側がどれだけ空いているか見比べる。'
-    : 'S<sub>N</sub>1 はカルボカチオンを経由する。隣のアルキル基が多いほど正電荷が分散して安定になり、できやすくなる。';
+    : 'S<sub>N</sub>1 はカルボカチオンを経由する。アルキル基は C⁺ へ電子を押し出す（+I 効果）。隣のアルキル基が多いほど正電荷が分散して安定になり、できやすくなる。';
   $('w-sum').innerHTML = wMode === 'steric'
     ? 'S<sub>N</sub>2 は <b>第一級 ＞ 第二級 ＞ 第三級</b><small>背面が空いているほど速い。第三級ではほぼ進まない。</small>'
     : 'S<sub>N</sub>1 は <b>第三級 ＞ 第二級 ＞ 第一級</b><small>カルボカチオンが安定なほど速い。第一級ではほぼ進まない。</small>';
@@ -837,7 +843,7 @@ function drawEnergy() {
 const EAS = new Mol3D($('cv-eas'), { yaw: -0.30, pitch: -1.12 });
 let eat = 0, eKind = 'no2';
 const E_KINDS = {
-  no2: { label: 'NO₂', e: 'N', eq: 'C₆H₆ ＋ HNO₃ → C₆H₅NO₂ ＋ H₂O', make: '濃硝酸と濃硫酸から NO₂⁺（ニトロニウムイオン）ができる。これが求電子剤。', name: 'ニトロ化' },
+  no2: { label: 'NO₂', e: 'N', eq: 'C₆H₆ ＋ HNO₃ → C₆H₅NO₂ ＋ H₂O', make: '濃硝酸と濃硫酸から NO₂⁺（ニトロニウムイオン）ができる。これが求電子剤。より強い酸の H₂SO₄ が HNO₃ に H⁺ を渡すので、ここでは HNO₃ が塩基としてはたらく。', gen: 'HNO₃ ＋ 2H₂SO₄ → NO₂⁺ ＋ H₃O⁺ ＋ 2HSO₄⁻', name: 'ニトロ化' },
   br:  { label: 'Br', e: 'Br', eq: 'C₆H₆ ＋ Br₂ → C₆H₅Br ＋ HBr', make: 'Br₂ と触媒（FeBr₃）から Br⁺ ができる。これが求電子剤。実際には FeBr₃ で分極した Br₂ が攻撃し、Br⁺ は簡略化した書き方。', name: '臭素化' },
   me:  { label: 'CH₃', e: 'R', eq: 'C₆H₆ ＋ CH₃Cl → C₆H₅CH₃ ＋ HCl', make: 'CH₃Cl と触媒（AlCl₃）から CH₃⁺ ができる。これが求電子剤（フリーデル・クラフツ反応）。実際には AlCl₃ で分極した CH₃Cl が攻撃し、CH₃⁺ は簡略化した書き方。', name: 'アルキル化' },
 };
@@ -936,6 +942,8 @@ function drawEAS() {
   $('ea-note').textContent = texts[st][1];
   $('ea-eq').textContent = K.eq;
   $('ea-make').textContent = K.make;
+  $('ea-gen').hidden = !K.gen;
+  $('ea-gen-eq').textContent = K.gen || '';
   $('ea-reso').innerHTML = [1, 3, 5].map(k => benzeneSvg(k)).join('');
   $('ea-back').disabled = eat === 0;
   $('ea-fwd').disabled = eat === STEPS;

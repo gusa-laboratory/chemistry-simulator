@@ -45,6 +45,9 @@
   table.log td{color:var(--deep)}
   table.log td.kv{color:var(--accent)}
   table.log tr.empty td{text-align:center;color:var(--ink3);font-weight:700}
+  /* スライダーの値（見やすくした模型の値）とは別に、実際の反応の値を小さく添える */
+  .real-note{margin:9px 0 0;padding-top:8px;border-top:1px dashed var(--t-line-dash);color:var(--ink3);font-size:10.5px;font-weight:700;line-height:1.6}
+  .real-note b{color:var(--ink2);font-weight:850}
 
   /* 大きく見せるカウンタ（授業投影で後ろの席から読める） */
   .tally{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -146,6 +149,7 @@
             <span class="diagram-label">MOLECULE</span>
             <svg id="cont-energy" viewBox="0 0 300 96" role="img" aria-label="いまの分子のエネルギーと山の高さの比較"></svg>
           </div>
+          <p class="real-note"><b>実際の値</b>　E<sub>a</sub> 約 174 kJ/mol（正反応）、ΔH 約 −9 kJ（HI 2 mol ができるとき）。スライダーの値は、図を見やすくした模型の値。</p>
         </div>
         <div class="card">
           <h2>変数（スライダーで操作）</h2>
@@ -276,6 +280,7 @@
             <span class="diagram-label">ENERGY DISTRIBUTION</span>
             <svg id="cont-cat" viewBox="0 0 300 150" role="img" aria-label="触媒によって山を越えられる分子が増えることを示す分布図"></svg>
           </div>
+          <p class="real-note"><b>実際の値（H₂ + I₂ → 2HI、触媒なし）</b>　E<sub>a</sub> 約 174 kJ/mol、ΔH 約 −9 kJ（HI 2 mol ができるとき）。このタブの E<sub>a</sub>・ΔH・K は、変化を見やすくした模型の値。</p>
         </div>
         <div class="card">
           <h2>変数（スライダーで操作）</h2>
@@ -1318,8 +1323,8 @@ function drawCat() {
     ['触媒なしの何倍', cat.on ? times + ' 倍' : '1 倍'],
     ['平衡までの時間', cat.on ? `${fmtSci(t99 / factor)} s` : `${fmt(t99, 1)} s`, cat.on],
     ['平衡での [HI]', fmt(hiEq, 2) + ' mol/L'],
-    ['平衡定数 K', fmt(EQ_KF / EQ_KR, 1)],
-    ['反応エンタルピー ΔH', '−50.0 kJ/mol'],
+    ['平衡定数 K（模型）', fmt(EQ_KF / EQ_KR, 1)],
+    ['反応エンタルピー ΔH（模型）', '−50.0 kJ/mol'],
   ]);
   $('ct-verdict').textContent = cat.on
     ? `越えられる分子が ${times} 倍に増え、平衡に達するのが ${times} 倍速くなった。K も [HI] も ΔH も変わらない。`
@@ -1329,6 +1334,8 @@ function drawCat() {
 /* ============================================================
    ⑥ 速さと平衡
    ============================================================ */
+// K = k正/k逆 = 5 は模型の値。⑦〜⑨ は実際に近い K = 49 にそろえたが、ここで K = 49 にすると
+// 平衡での速さが最初の約5％まで下がり、逆反応の線がグラフの底に張りついて「速さがつり合う」が見えなくなる。
 const EQ_TMAX = 12, EQ_KF = 1, EQ_KR = 0.2, EQ_A0 = 1, EQ_B0 = 1;
 // 速度式 d[HI]/dt = 2(kf[H₂][I₂] − kr[HI]²) を RK4 で積分（equilibrium.html と同じ方法）
 function simulateHI(a0, b0, c0, kf, kr, tMax, steps) {
@@ -1594,19 +1601,24 @@ function stackBar(x, y, w, h, specs) {
 /* ============================================================
    ⑦ 平衡定数 K
    ============================================================ */
-const KC_K = 5.0, KC_MIN = 0.4, KC_MAX = 2.0, KC_STEP = 0.2;
+// K = 49 はセミナー化学 基本例題16（H₂ + I₂ ⇄ 2HI）の値。実際の HI の平衡定数も 400〜450 ℃ で約 50〜60
+// 粒子の数。0 より多く残る物質は、四捨五入で 0 個になっても 1 個は描く（ごく少量でも残ることを見せる）
+const dotCount = (v, unit) => v > 1e-6 ? Math.max(1, Math.round(v / unit)) : 0;
+const KC_K = 49, KC_MIN = 0.4, KC_MAX = 2.0, KC_STEP = 0.2;
 const kc = { a: 1.0, b: 1.0, log: [] };
 
 function kcEq() {
   const x = solveHI(kc.a, kc.b, 0, KC_K);
   return [kc.a - x, kc.b - x, 2 * x];
 }
-// 濃度は有効数字3桁で見せ、K はその表示値から計算して小数第1位まで。
-// 画面の数字をそのまま電卓に入れても同じ K になる
+// 濃度は有効数字3桁で見せ、K はその表示値から計算して整数に丸める。
+// 画面の数字をそのまま電卓に入れても同じ K になる。
+// K = 49 では小数第1位まで出すと 48.5〜49.5 にばらつくが、整数なら
+// はじめの濃度の全81通りで 49 になる（node で確かめた）
 function kcShown(e) {
   const c = e.map(v => (+v).toPrecision(3));
   const K = (+c[2]) * (+c[2]) / ((+c[0]) * (+c[1]));
-  return { c, K: K.toFixed(1) };
+  return { c, K: K.toFixed(0) };
 }
 
 function drawKconst() {
@@ -1618,12 +1630,14 @@ function drawKconst() {
 
   // 平衡での粒子（1席 = 0.1 mol/L）
   const unit = 0.1;
-  const n = e.map(v => Math.max(0, Math.round(v / unit)));
+  const n = e.map(v => dotCount(v, unit));
+  const tiny = e.some(v => v > 1e-6 && v / unit < 0.5);
   const BX = 44, BY = 34, BW = W - 88, BH = 238;
   let s = `<rect x="${BX}" y="${BY}" width="${BW}" height="${BH}" rx="16" fill="#f7fafe" stroke="var(--line)" stroke-width="1.5"/>`;
   s += drawMolecules(BX + 12, BY + 12, BW - 24, BH - 24, [
     { n: n[0], draw: glyphH2 }, { n: n[1], draw: glyphI2 }, { n: n[2], draw: glyphHI },
   ], { wf: 3.5, hf: 2.6, baseR: 22 });
+  if (tiny) s += `<text x="${BX + BW - 10}" y="${BY + BH - 10}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ink3)">※ ごく少量しか残らない物質も1個で描いている</text>`;
 
   // 計算を数字のまま見せる
   const sh = kcShown(e);
@@ -1650,7 +1664,7 @@ function drawKconst() {
 /* ============================================================
    ⑧ 濃度による移動
    ============================================================ */
-const SC_K = 5.0, SC_A0 = 1.0, SC_B0 = 1.0;
+const SC_K = 49, SC_A0 = 1.0, SC_B0 = 1.0;     // ⑦と同じ K
 const sc = { c: null, added: null };
 
 function scReset() {
@@ -1673,7 +1687,7 @@ function drawShiftc() {
   const dir = Q < SC_K * 0.995 ? 'right' : Q > SC_K * 1.005 ? 'left' : 'none';
 
   const unit = 0.1;
-  const n = [a, b, c].map(v => Math.max(0, Math.round(v / unit)));
+  const n = [a, b, c].map(v => dotCount(v, unit));
   const BX = 44, BY = 34, BW = W - 88, BH = 268;
   let s = `<rect x="${BX}" y="${BY}" width="${BW}" height="${BH}" rx="16" fill="#f7fafe" stroke="var(--line)" stroke-width="1.5"/>`;
   s += drawMolecules(BX + 12, BY + 12, BW - 24, BH - 24, [
@@ -1703,7 +1717,7 @@ function drawShiftc() {
   const px = v => mL + clamp(v / hi, 0, 1) * (mw - mL - mR);
   let m = `<line x1="${mL}" y1="${base}" x2="${mw - mR}" y2="${base}" stroke="var(--axis)" stroke-width="1.5"/>`;
   m += `<line x1="${fmt(px(SC_K),1)}" y1="${base - 20}" x2="${fmt(px(SC_K),1)}" y2="${base + 8}" stroke="var(--blue)" stroke-width="2.4"/>`;
-  m += `<text x="${fmt(px(SC_K),1)}" y="${base + 24}" text-anchor="middle" font-size="11.5" font-weight="850" fill="var(--blue)">K ${fmt(SC_K, 1)}</text>`;
+  m += `<text x="${fmt(px(SC_K),1)}" y="${base + 24}" text-anchor="middle" font-size="11.5" font-weight="850" fill="var(--blue)">K ${fmt(SC_K, 0)}</text>`;
   if (isFinite(Q)) {
     m += `<circle cx="${fmt(px(Q),1)}" cy="${base}" r="6.5" fill="var(--accent)" stroke="#fff" stroke-width="2"/>`;
     m += `<text x="${fmt(px(Q),1)}" y="${base - 26}" text-anchor="middle" font-size="11.5" font-weight="850" fill="var(--accent)">Q ${fmt(Q, 2)}</text>`;
@@ -1715,7 +1729,7 @@ function drawShiftc() {
     ['[I₂]', fmt(b, 2) + ' mol/L'],
     ['[HI]', fmt(c, 2) + ' mol/L'],
     ['Q', fmt(Q, 2), dir !== 'none'],
-    ['K', fmt(SC_K, 2)],
+    ['K', fmt(SC_K, 0)],
   ]);
   $('sc-verdict').textContent =
     dir === 'none' ? (sc.added ? `${sc.added} を加えた分を打ち消して、また Q = K に戻った。` : 'Q = K。平衡状態。')
@@ -1728,7 +1742,7 @@ function drawShiftc() {
    ⑨ 圧力・体積による移動
    ============================================================ */
 const SV_N1 = 1.0, SV_N2 = 3.0, SV_K = 0.6;     // N₂ 1 mol, H₂ 3 mol
-const SV_HI_A = 1.0, SV_HI_B = 1.0, SV_K_HI = 5.0;
+const SV_HI_A = 1.0, SV_HI_B = 1.0, SV_K_HI = 49;   // ⑦と同じ K
 
 function nh3At(V) {
   const x = solveNH3(SV_N1, SV_N2, SV_K, V);
@@ -1812,7 +1826,7 @@ function drawShiftt() {
   const cur = stYield(T), ref = stYield(ST_TREF);
 
   const unit = 0.1;
-  const n = cur.eq.map(v => Math.max(0, Math.round(v / unit)));
+  const n = cur.eq.map(v => dotCount(v, unit));
   const BX = 44, BY = 34, BW = W - 88, BH = 250;
   // 温度で箱の色を変える（寒色↔暖色）
   const warm = clamp((T - 250) / 550, 0, 1);

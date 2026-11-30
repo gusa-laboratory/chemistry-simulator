@@ -84,6 +84,7 @@ body.is-fullscreen{height:100vh;overflow:hidden;display:flex;flex-direction:colu
   body.is-fullscreen .vsepr-fact{padding:2px 6px;font-size:9.5px}
   body.is-fullscreen .compare-tools{margin-bottom:5px}body.is-fullscreen .molecule-card{height:100%;min-height:0;display:flex;flex-direction:column;padding:10px;overflow:hidden}body.is-fullscreen .molecule-title,body.is-fullscreen .vsepr-facts{flex:0 0 auto;margin-bottom:7px}body.is-fullscreen .molecule-display{flex:1;height:100%;min-height:0;overflow:hidden;grid-auto-rows:minmax(0,1fr)}body.is-fullscreen[data-view="both"] .molecule-display{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}body.is-fullscreen[data-view="2d"] .molecule-display,body.is-fullscreen[data-view="3d"] .molecule-display{grid-template-columns:minmax(0,1fr)}body.is-fullscreen .view-block{height:100%;min-height:0}body.is-fullscreen .three-d,body.is-fullscreen .mol-canvas{height:100%;min-height:0}body.is-fullscreen .two-d{height:100%;min-height:0;padding-top:26px}body.is-fullscreen .two-d svg{height:100%;min-height:0}
 @media(max-width:1400px){.molecules[style*="--cols:4"]{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:1050px){.molecules[style*="--cols:2"] .molecule-display,.molecules[style*="--cols:3"] .molecule-display,.molecules[style*="--cols:4"] .molecule-display{grid-template-columns:1fr}.molecules[style*="--cols:2"] .two-d,.molecules[style*="--cols:2"] .three-d,.molecules[style*="--cols:3"] .two-d,.molecules[style*="--cols:3"] .three-d,.molecules[style*="--cols:4"] .two-d,.molecules[style*="--cols:4"] .three-d{height:clamp(360px,48vh,520px);min-height:360px}}@media(max-width:760px){header{position:static}.molecules{grid-template-columns:1fr!important}.molecule-display{grid-template-columns:1fr 1fr!important}body.is-fullscreen{height:auto!important;overflow:auto!important;display:block!important}body.is-fullscreen .panel.active{display:block!important}body.is-fullscreen .molecule-card{height:auto!important}body.is-fullscreen .view-block,body.is-fullscreen .three-d,body.is-fullscreen .mol-canvas{height:clamp(360px,52vh,540px)!important}}@media(max-width:520px){header{padding-top:14px}.head-actions .btn-text{display:none}.outline-btn{padding:9px 11px}.tabs button{padding:9px 11px 11px;font-size:12px}main{padding-top:16px}.view-switch{width:100%;grid-template-columns:repeat(3,1fr)}.view-switch button{padding:8px 5px}.molecule-display{grid-template-columns:1fr!important}.two-d,.three-d,.mol-canvas{height:clamp(360px,54vh,500px);min-height:360px}.lesson-head h2{font-size:22px}}
+.sol-swatch{display:inline-block;width:.95em;height:.95em;margin-right:4px;border:1px solid #94a3b8;border-radius:50%;vertical-align:-.15em}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition-duration:.01ms!important}}@media(prefers-contrast:more){:root{--ink2:#344055;--line:#aebaca}.molecule-card,.view-block{border-color:#aebaca}}
 </style>
 
@@ -97,22 +98,31 @@ const pos={
   oct:[[1.15,0,0],[-1.15,0,0],[0,1.15,0],[0,-1.15,0],[0,0,1.15],[0,0,-1.15]]
 };
 const ligandLabel={NH3:'NH₃',H2O:'H₂O',OH:'OH⁻',CN:'CN⁻',Cl:'Cl⁻',enN:'N',edtaN:'N',edtaO:'O',oxo:'O²⁻',A:'A',B:'B'};
-const metalLabel={Ag:'Ag⁺',Cu:'Cu²⁺',Zn:'Zn²⁺',Al:'Al³⁺',Fe:'Fe³⁺',Co:'Co³⁺',Pt:'Pt²⁺',V:'V⁵⁺',M:'M'};
-const metalOxidation={Ag:1,Cu:2,Zn:2,Al:3,Fe:3,Co:3,Pt:2,V:5};
+const metalLabel={Ag:'Ag⁺',Cu:'Cu²⁺',Zn:'Zn²⁺',Al:'Al³⁺',Fe:'Fe³⁺',Fe2:'Fe²⁺',Co:'Co³⁺',Pt:'Pt²⁺',V:'V⁵⁺',M:'M'};
+const metalOxidation={Ag:1,Cu:2,Zn:2,Al:3,Fe:3,Fe2:2,Co:3,Pt:2,V:5};
 const ligandCharge={NH3:0,H2O:0,OH:-1,CN:-1,Cl:-1,enN:0,edtaN:0,edtaO:0,oxo:-2};
 const sub=s=>ligandLabel[s]||s;
 const centerLabel=m=>m.centerLabel||metalLabel[m.metal]||m.metal;
 const complex=(id,name,formula,metal,geometry,ligands,extra={})=>({id,name,formula,metal,geometry,ligands,...extra});
 const all=(type,n)=>Array(n).fill(type);
+// 水溶液の色。色名はセミナー化学の錯イオンの表の表記。sw は色見本の丸の色（無色は白）
+const SOL={colorless:{name:'無色',sw:'#ffffff'},deepBlue:{name:'深青色',sw:'#2742c4'},paleYellow:{name:'淡黄色',sw:'#fbefa6'},yellow:{name:'黄色',sw:'#f5c518'}};
 const lessons=[
- {id:'cn2',tab:'① 配位数2',title:'配位数2：直線形',sets:[{id:'ag',label:'ジアンミン銀(I)',cards:[complex('ag-linear','ジアンミン銀(I)イオン','[Ag(NH₃)₂]⁺','Ag','linear',all('NH3',2),{angle:'180°',note:'2個のNH₃はN原子からAg⁺へ配位する。'})]}]},
+ {id:'cn2',tab:'① 配位数2',title:'配位数2：直線形',sets:[{id:'ag',label:'ジアンミン銀(I)',cards:[complex('ag-linear','ジアンミン銀(I)イオン','[Ag(NH₃)₂]⁺','Ag','linear',all('NH3',2),{angle:'180°',sol:SOL.colorless,note:'2個のNH₃はN原子からAg⁺へ配位する。'})]}]},
  {id:'cn4',tab:'② 配位数4',title:'配位数4：正方形平面型と正四面体型',sets:[
-  {id:'cu-simple',label:'Cu・高校表示',cards:[complex('cu-square','テトラアンミン銅(II)イオン','[Cu(NH₃)₄]²⁺','Cu','square',all('NH3',4),{angle:'90°',note:'高校では軸方向の配位水を省略し、正方形平面型の[Cu(NH₃)₄]²⁺として表す。'})]},
-  {id:'cu-aqua',label:'Cu・配位水表示',cards:[complex('cu-aqua','テトラアンミンジアクア銅(II)イオン','[Cu(NH₃)₄(H₂O)₂]²⁺','Cu','oct',['NH3','NH3','NH3','NH3','H2O','H2O'],{angle:'90°／180°',axialLong:true,note:'省略しない表示。4個のNH₃が赤道面、2個のH₂Oが弱く長い軸方向に配位し、配位数は6。'})]},
-  {id:'zn',label:'Zn・正四面体',cards:[complex('zn-tetra','テトラアンミン亜鉛(II)イオン','[Zn(NH₃)₄]²⁺','Zn','tetra',all('NH3',4),{angle:'約109.5°',note:'4個のNH₃が正四面体の頂点を占める。'})]},
-  {id:'al',label:'Al・正四面体',cards:[complex('al-tetra','テトラヒドロキシドアルミン酸イオン','[Al(OH)₄]⁻','Al','tetra',all('OH',4),{angle:'約109.5°',note:'Alの第一配位圏は4個のOで、正四面体型として扱う。'})]}
+  {id:'cu-simple',label:'Cu・高校表示',cards:[complex('cu-square','テトラアンミン銅(II)イオン','[Cu(NH₃)₄]²⁺','Cu','square',all('NH3',4),{angle:'90°',sol:SOL.deepBlue,note:'高校では軸方向の配位水を省略し、正方形平面型の[Cu(NH₃)₄]²⁺として表す。'})]},
+  {id:'cu-aqua',label:'Cu・配位水表示',cards:[complex('cu-aqua','テトラアンミンジアクア銅(II)イオン','[Cu(NH₃)₄(H₂O)₂]²⁺','Cu','oct',['NH3','NH3','NH3','NH3','H2O','H2O'],{angle:'90°／180°',axialLong:true,sol:SOL.deepBlue,note:'省略しない表示。4個のNH₃が赤道面、2個のH₂Oが弱く長い軸方向に配位し、配位数は6。'})]},
+  {id:'zn',label:'Zn・正四面体',cards:[complex('zn-tetra','テトラアンミン亜鉛(II)イオン','[Zn(NH₃)₄]²⁺','Zn','tetra',all('NH3',4),{angle:'約109.5°',sol:SOL.colorless,note:'4個のNH₃が正四面体の頂点を占める。'})]},
+  {id:'al',label:'Al・正四面体',cards:[complex('al-tetra','テトラヒドロキシドアルミン酸イオン','[Al(OH)₄]⁻','Al','tetra',all('OH',4),{angle:'約109.5°',sol:SOL.colorless,note:'Alの第一配位圏は4個のOで、正四面体型として扱う。'})]}
  ]},
- {id:'cn6',tab:'③ 配位数6',title:'配位数6：正八面体型',sets:[{id:'fe',label:'ヘキサシアニド鉄(III)',cards:[complex('fe-oct','ヘキサシアニド鉄(III)酸イオン','[Fe(CN)₆]³⁻','Fe','oct',all('CN',6),{angle:'90°／180°',note:'CN⁻はC原子側からFe³⁺へ配位する。'})]}]},
+ {id:'cn6',tab:'③ 配位数6',title:'配位数6：正八面体型',sets:[
+  {id:'fe',label:'ヘキサシアニド鉄(III)',cards:[complex('fe-oct','ヘキサシアニド鉄(III)酸イオン','[Fe(CN)₆]³⁻','Fe','oct',all('CN',6),{angle:'90°／180°',sol:SOL.yellow,note:'CN⁻はC原子側からFe³⁺へ配位する。'})]},
+  {id:'fe2',label:'ヘキサシアニド鉄(II)',cards:[complex('fe2-oct','ヘキサシアニド鉄(II)酸イオン','[Fe(CN)₆]⁴⁻','Fe2','oct',all('CN',6),{angle:'90°／180°',sol:SOL.paleYellow,note:'CN⁻はC原子側からFe²⁺へ配位する。'})]},
+  {id:'fe-both',label:'両方並べて表示',cards:[
+   complex('fe2-oct-compare','ヘキサシアニド鉄(II)酸イオン','[Fe(CN)₆]⁴⁻','Fe2','oct',all('CN',6),{angle:'90°／180°',sync:'fe-cn',sol:SOL.paleYellow,note:'中心は Fe²⁺。形は鉄(III)と同じ正八面体型。'}),
+   complex('fe-oct-compare','ヘキサシアニド鉄(III)酸イオン','[Fe(CN)₆]³⁻','Fe','oct',all('CN',6),{angle:'90°／180°',sync:'fe-cn',sol:SOL.yellow,note:'中心は Fe³⁺。鉄(II)より負の電荷が1つ少なく −3 になる。'})
+  ]}
+ ]},
  {id:'iso4',tab:'④ 4配位異性体',title:'4配位：正方形平面型のcis/transと正四面体型',sets:[
   {id:'pt-cis-only',label:'cis体',cards:[
     complex('pt-cis','cis-ジアンミンジクロリド白金(II)','cis-[Pt(NH₃)₂Cl₂]','Pt','square',['Cl','NH3','Cl','NH3'],{note:'同種配位子が隣り合うためcis型。'})
@@ -189,7 +199,7 @@ function formulaSVG(m){
 const geometryName=m=>m.geometry==='linear'?'直線形':m.geometry==='square'?'正方形平面型':m.geometry==='tetra'?'正四面体型':'正八面体型';
 const signed=n=>n>0?`＋${n}`:n<0?`−${Math.abs(n)}`:'0';
 function chargeSummary(m){const ox=metalOxidation[m.metal];if(ox===undefined)return null;const ligandSum=m.ligandChargeSum??m.ligands.reduce((sum,l)=>sum+(ligandCharge[l]??0),0);return `電荷：中心 ${signed(ox)} ＋ 配位子 ${signed(ligandSum)} ＝ 錯体 ${signed(ox+ligandSum)}`}
-function cardHTML(m){const hasOuter=m.outerCount!==undefined,experiment=m.solutionIons!==undefined?(m.outerCount?`錯塩1 molあたり イオン ${m.solutionIons} mol・AgCl ${m.agCl} mol`:`錯体1 molあたり イオン 0 mol（電離しない）・AgCl 0 mol`):null,denticity=m.denticityText||(m.ligandCount!==undefined?`配位子数 ${m.ligandCount}・配位数 ${m.ligands.length}`:null),facts=[m.note,denticity,chargeSummary(m),hasOuter?`外圏 Cl⁻ × ${m.outerCount}（非配位）`:null,experiment].filter(Boolean),twoD=m.only3d?'':`<section class="view-block two-d"><span class="view-label">2D 構造式</span>${formulaSVG(m)}</section>`;return `<article class="molecule-card${m.only3d?' only-3d-card':''}" data-mol="${m.id}"><div class="molecule-title"><h3>${m.name}</h3><span class="config">配位数 ${m.ligands.length}<br>${geometryName(m)}${m.angle?'・'+m.angle:''}</span></div><div class="vsepr-facts">${facts.map(f=>`<span class="vsepr-fact">${f}</span>`).join('')}</div><div class="molecule-display${m.only3d?' only-3d-display':''}">${twoD}<section class="view-block three-d"><span class="view-label">3D 球棒モデル</span><canvas class="mol-canvas" data-model="${m.id}" aria-label="${m.name}の3Dモデル。ドラッグまたは矢印キーで回転" tabindex="0"></canvas><button class="reset-view" type="button" data-reset="${m.id}" aria-label="${m.name}の視点をリセット">↺</button><span class="canvas-help">ドラッグ：自由回転　ホイール：拡大</span></section></div></article>`}
+function cardHTML(m){const hasOuter=m.outerCount!==undefined,experiment=m.solutionIons!==undefined?(m.outerCount?`錯塩1 molあたり イオン ${m.solutionIons} mol・AgCl ${m.agCl} mol`:`錯体1 molあたり イオン 0 mol（電離しない）・AgCl 0 mol`):null,denticity=m.denticityText||(m.ligandCount!==undefined?`配位子数 ${m.ligandCount}・配位数 ${m.ligands.length}`:null),facts=[m.sol?`<span class="sol-swatch" style="background:${m.sol.sw}" aria-hidden="true"></span>水溶液の色：${m.sol.name}`:null,m.note,denticity,chargeSummary(m),hasOuter?`外圏 Cl⁻ × ${m.outerCount}（非配位）`:null,experiment].filter(Boolean),twoD=m.only3d?'':`<section class="view-block two-d"><span class="view-label">2D 構造式</span>${formulaSVG(m)}</section>`;return `<article class="molecule-card${m.only3d?' only-3d-card':''}" data-mol="${m.id}"><div class="molecule-title"><h3>${m.name}</h3><span class="config">配位数 ${m.ligands.length}<br>${geometryName(m)}${m.angle?'・'+m.angle:''}</span></div><div class="vsepr-facts">${facts.map(f=>`<span class="vsepr-fact">${f}</span>`).join('')}</div><div class="molecule-display${m.only3d?' only-3d-display':''}">${twoD}<section class="view-block three-d"><span class="view-label">3D 球棒モデル</span><canvas class="mol-canvas" data-model="${m.id}" aria-label="${m.name}の3Dモデル。ドラッグまたは矢印キーで回転" tabindex="0"></canvas><button class="reset-view" type="button" data-reset="${m.id}" aria-label="${m.name}の視点をリセット">↺</button><span class="canvas-help">ドラッグ：自由回転　ホイール：拡大</span></section></div></article>`}
 
 const tabs=document.getElementById('coord-tabs'),panels=document.getElementById('coord-panels'),modelMap=new Map();
 lessons.forEach((lesson,li)=>{

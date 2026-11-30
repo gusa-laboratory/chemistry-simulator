@@ -91,6 +91,7 @@
           <h2>物質</h2>
           <div class="row tight"><select id="m-sub" aria-label="物質を選ぶ"></select></div>
           <p class="note">クリックすると粒子の数がけた違いに増える。はかりの表示がいつ動くかを見る。</p>
+          <p class="note">1 mol は粒子 6.02×10²³ 個の集まり。1 mol あたりの粒子の数を<strong>アボガドロ定数 N<sub>A</sub> ＝ 6.02×10²³ /mol</strong> という。</p>
         </div>
       </div>
     </div>
@@ -285,6 +286,21 @@ const TWO_REACTANT = REACTIONS.filter(r => r.sp.filter(s => s.side < 0).length =
 const reactantsOf = rx => rx.sp.filter(s => s.side < 0);
 const productsOf = rx => rx.sp.filter(s => s.side > 0);
 const sumC = list => list.reduce((t, s) => t + s.c, 0);
+
+// ④の質量保存の表示用。上の M は小数第2位で丸めた値なので、足し合わせると 0.01〜0.1 g ずれることがある。
+// 質量はここで原子量（H 1.008・C 12.01・N 14.01・O 16.00・Mg 24.31）から組み立てた値で計算し、反応前後の合計がぴったり等しくなるようにする。
+// 丸めると上の M と同じ値になる（例: H₂ 2.016 → 2.02、NH₃ 17.034 → 17.03）
+const ATOMIC_MASS = { H: 1.008, C: 12.01, N: 14.01, O: 16.00, Mg: 24.31, Ca: 40.08 };
+const COMPOSITION = {
+  'H₂': { H: 2 }, 'O₂': { O: 2 }, 'H₂O': { H: 2, O: 1 }, 'N₂': { N: 2 }, 'NH₃': { N: 1, H: 3 },
+  'CH₄': { C: 1, H: 4 }, 'CO₂': { C: 1, O: 2 }, 'Mg': { Mg: 1 }, 'MgO': { Mg: 1, O: 1 },
+  'CaCO₃': { Ca: 1, C: 1, O: 3 }, 'CaO': { Ca: 1, O: 1 }, 'C₆H₁₂O₆': { C: 6, H: 12, O: 6 },
+};
+const molarMass = s => COMPOSITION[s.f]
+  ? Object.entries(COMPOSITION[s.f]).reduce((t, [el, k]) => t + ATOMIC_MASS[el] * k, 0)
+  : s.M;
+// 浮動小数の誤差を落としてから g 表示（小数第2位）
+const gram = x => (Math.round(x * 1e6) / 1e6).toFixed(2);
 
 /* ============================================================
    ① mol という数え方
@@ -727,8 +743,8 @@ function drawLimit() {
   });
 
   const glyphBottom = GLYPH_TOP + rows * cell;
-  const labelY = glyphBottom + 26, legendY = labelY + 40;
-  $('chart-limit').setAttribute('viewBox', `0 0 760 ${fmt(legendY + 20, 0)}`);
+  const labelY = glyphBottom + 26, legendY = labelY + 60, massY = legendY + 26;
+  $('chart-limit').setAttribute('viewBox', `0 0 760 ${fmt(massY + 34, 0)}`);
 
   let g = '';
   terms.forEach(t => {
@@ -776,15 +792,22 @@ function drawLimit() {
   }
 
   // 各列の下に「いまの量」を書く。反応が進むほど反応物は減り、生成物は増える
+  // 1行目 物質量、2行目 質量、3行目（反応物だけ）はじめの量と余り
+  let massBefore = 0, massNow = 0, leftMass = 0;
   terms.forEach(t => {
     const s = t.s;
     const start = s.side < 0 ? (s === st.a ? st.nA : st.nB) : 0;
     const now = s.side < 0 ? start - st.step * s.c : st.step * s.c;
+    const M = molarMass(s);
+    massBefore += start * M; massNow += now * M;
+    const isLeft = s.side < 0 && done && now > 0;
+    if (isLeft) leftMass += now * M;
     g += `<text x="${fmt(t.cx,1)}" y="${fmt(labelY,1)}" text-anchor="middle" font-size="15.5" font-weight="850" fill="${t.color}">${now} mol</text>`;
-    const note = s.side < 0
-      ? (done && now > 0 ? `余った（はじめ ${start} mol）` : `はじめ ${start} mol`)
-      : `${sig3(now * s.M)} g`;
-    g += `<text x="${fmt(t.cx,1)}" y="${fmt(labelY + 19,1)}" text-anchor="middle" font-size="12.5" font-weight="800" fill="${s.side < 0 && done && now > 0 ? 'var(--leftover)' : 'var(--ink3)'}">${note}</text>`;
+    g += `<text x="${fmt(t.cx,1)}" y="${fmt(labelY + 19,1)}" text-anchor="middle" font-size="13" font-weight="800" fill="${t.color}">${gram(now * M)} g</text>`;
+    if (s.side < 0) {
+      const note = isLeft ? `余った（はじめ ${start} mol）` : `はじめ ${start} mol`;
+      g += `<text x="${fmt(t.cx,1)}" y="${fmt(labelY + 37,1)}" text-anchor="middle" font-size="12" font-weight="800" fill="${isLeft ? 'var(--leftover)' : 'var(--ink3)'}">${note}</text>`;
+    }
   });
 
   const legend = st.sets === 0
@@ -795,6 +818,15 @@ function drawLimit() {
           : 'ちょうど過不足なく反応した。どちらも余らない')
       : `${st.step} / ${st.sets} 組が反応した`;
   g += `<text x="380" y="${fmt(legendY,0)}" text-anchor="middle" font-size="14" font-weight="850" fill="${done && st.limiting ? 'var(--limit)' : 'var(--ink2)'}">${legend}</text>`;
+  // 質量保存：反応前の合計と、いまの合計（余った反応物も含む）を並べる
+  const leftNote = leftMass > 0 ? `（余り ${gram(leftMass)} g を含む）` : '';
+  const massText = st.sets === 0
+    ? `質量の合計　反応前 ${gram(massBefore)} g`
+    : st.step === 0
+    ? `質量の合計　反応前 ${gram(massBefore)} g。反応が進んでも合計は変わらない`
+    : `質量の合計　反応前 ${gram(massBefore)} g ＝ ${done ? '反応後' : 'いま'} ${gram(massNow)} g${leftNote}　質量保存の法則`;
+  g += `<text x="380" y="${fmt(massY,0)}" text-anchor="middle" font-size="13.5" font-weight="850" fill="#15803d">${massText}</text>`;
+  g += `<text x="380" y="${fmt(massY + 17,0)}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink3)">各列の質量は四捨五入しているので、足すと 0.01 g ずれることがある</text>`;
 
   g += `<text x="740" y="20" text-anchor="end" font-size="12" font-weight="800" fill="var(--ink3)">絵の1つ＝1 mol</text>`;
   $('chart-limit').innerHTML = g;

@@ -24,6 +24,7 @@
     --water:#7dd3fc;       /* 生じた水 */
     --spectator:#94a3b8;   /* 反応しないイオン（Na⁺・Cl⁻）*/
     --weak:#b45309;        /* 電離していない弱酸分子 */
+    --acetate:var(--t-violet); /* 酢酸イオン CH₃COO⁻ */
   }
 
   .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.92fr);gap:14px;align-items:start}
@@ -253,7 +254,7 @@
         </div>
         <div class="card beaker-card">
           <h2>ビーカーの中</h2>
-          <svg id="beaker-weak" viewBox="0 0 320 300" role="img" aria-label="ビーカーの中の酢酸分子・電離して出た水素イオン・できた水の数を表した模式図"></svg>
+          <svg id="beaker-weak" viewBox="0 0 320 300" role="img" aria-label="ビーカーの中の酢酸分子・電離して出た水素イオン・酢酸イオン・水酸化物イオンの数を表した模式図"></svg>
           <p class="note" id="beaker-weak-note"></p>
         </div>
         <div class="card">
@@ -355,14 +356,17 @@ const $ = id => document.getElementById(id);
      [Na⁺] − [Cl⁻] + [H⁺] = [OH⁻] + [A⁻],  [A⁻] = Ca·Ka/(Ka+[H⁺])
      f(h) = Cb − Ca·Ka/(Ka+h) + h − Kw/h   は h について単調増加
    強酸は Ka を十分大きく取れば同じ式で扱える。
+   2価の強酸（⑤の硫酸）は価数 z を掛けて
+     f(h) = Cb − z·Ca·Ka/(Ka+h) + h − Kw/h
+   とする（H₂SO₄ を2段とも完全電離とみなす。z = 1 なら元の式と同じ）。
    ============================================================ */
 const Kw = 1e-14;
 const KA_ACETIC = 2.7e-5;                 // 酢酸。教科書・問題集（セミナー化学など）の値。実測値は約 1.8×10⁻⁵
 const KA_STRONG = 1e3;                    // 強酸（完全電離とみなせる大きさ）
 const pKa = -Math.log10(KA_ACETIC);       // 4.57
 
-function solveH(Ca, Ka, Cb) {
-  const f = h => Cb - Ca * Ka / (Ka + h) + h - Kw / h;
+function solveH(Ca, Ka, Cb, z = 1) {
+  const f = h => Cb - z * Ca * Ka / (Ka + h) + h - Kw / h;
   let lo = 1e-16, hi = 1e2;
   for (let i = 0; i < 200; i++) {
     const m = Math.sqrt(lo * hi);
@@ -370,7 +374,7 @@ function solveH(Ca, Ka, Cb) {
   }
   return Math.sqrt(lo * hi);
 }
-const pHof = (Ca, Ka, Cb) => -Math.log10(solveH(Ca, Ka, Cb));
+const pHof = (Ca, Ka, Cb, z = 1) => -Math.log10(solveH(Ca, Ka, Cb, z));
 
 /* 滴定: 酸 VA mL（濃度 C0・酸解離定数 Ka）に 同濃度の塩基を vb mL 加えた点 */
 const C0 = 0.100, VA = 10.0, VEQ = 10.0, DROP = 0.5;   // 1回 0.5 mL → 当量点は20回
@@ -612,7 +616,10 @@ function drawMix() {
    ② H⁺ が減り、H₂O が増える。中和点を過ぎると OH⁻ が余りはじめる。
    ③ 弱酸は「分子のまま」で存在し、H⁺ は少しずつしか出てこない。
       OH⁻ に H⁺ を取られるたびに次の分子が電離する（＝徐々に電離）。
-      そこを見せたいので、CH₃COO⁻ ではなく H⁺ を主役に描く。 */
+      中和が進むと CH₃COO⁻ が1個ずつ増える。中和点では CH₃COO⁻ の一部が
+      水と反応して OH⁻ を生じる（加水分解）ので、それを1個で描いて塩基性の理由を見せる。
+      ③では H₂O を描かない（描くと中和点を過ぎて 36 個になり、24 席に入らない）。
+      できた H₂O の数は注記に出す。 */
 function drawBeakerCard(svgId, vb, Ka) {
   const N = 12, R = 17, COLS = 6;
   const W = 320, BX = 10, BY = 26, BW = 300, BH = 250;
@@ -631,19 +638,35 @@ function drawBeakerCard(svgId, vb, Ka) {
     const remaining = Math.max(0, N - nW);        // まだ中和されていない酸
     // 残りが1個だけのときは分子のまま描く（電離はごく一部なので、全部電離して見えないように）
     const nFreeH = remaining > 1 ? 1 : 0;         // いま電離している分
-    const nHA = remaining - nFreeH;               // 分子のまま
-    const pct = (h / (C0 * VA / (VA + vb)) * 100);
+    // ちょうど中和点。CH₃COO⁻ ＋ H₂O ⇄ CH₃COOH ＋ OH⁻ の分を1個で描く
+    // （実際は CH₃COO⁻ の 0.01% ほど。注記に数値で出す）
+    const atEq = nW === N && nOH === 0;
+    const nHyd = atEq ? 1 : 0;
+    const nHA = remaining - nFreeH + nHyd;        // 分子のまま（中和点では加水分解で戻った分）
+    const nAc = nW + nFreeH - nHyd;               // 中和でできた分 ＋ 電離している分
+    const fmtPct = x => x < 0.01 ? '0.01%未満' : (x < 0.1 ? x.toFixed(2) + '%' : x.toFixed(1) + '%');
+    const pct = (h / Ca * 100);
     groups = [
       { n: nHA, fill: 'var(--weak)', label: 'CH₃\nCOOH' },
       { n: nFreeH, fill: 'var(--acid)', label: 'H⁺' },
-      { n: nW, fill: 'var(--water)', label: 'H₂O' },
-      { n: Math.min(nOH, N), fill: 'var(--base)', label: 'OH⁻' },
+      { n: nAc, fill: 'var(--acetate)', label: 'CH₃\nCOO⁻' },
+      { n: Math.min(nOH, N) + nHyd, fill: 'var(--base)', label: 'OH⁻' },
     ];
-    note = `CH₃COOH（分子のまま）${nHA} ／ いま電離している H⁺ ${nFreeH} ／ できた H₂O ${nW}`
-      + (nOH > 0 ? ` ／ 余った OH⁻ ${Math.min(nOH, N)}` : '')
-      + (remaining > 0
-        ? `。1個ずつ電離しては OH⁻ に取られ、また次が電離する。実際に電離しているのは酸全体の ${pct < 0.01 ? '0.01%未満' : (pct < 0.1 ? pct.toFixed(2) + '%' : pct.toFixed(1) + '%')}（図では${nFreeH ? '1個で表している' : '少なすぎるので描いていない'}）。`
-        : '');
+    if (atEq) {
+      const hydPct = (Kw / h) / Ca * 100;          // CH₃COO⁻ のうち水と反応した割合
+      note = `CH₃COO⁻ ${nAc} ／ CH₃COOH ${nHA} ／ OH⁻ ${nHyd} ／ できた H₂O ${nW}（図では省略）。`
+        + `中和点では CH₃COO⁻ の一部が水と反応して OH⁻ を生じる（CH₃COO⁻ ＋ H₂O ⇄ CH₃COOH ＋ OH⁻）。`
+        + `そのため中和点は塩基性（pH ${titrate(VEQ, Ka).toFixed(2)}）になる。`
+        + `実際に反応するのは CH₃COO⁻ の約 ${hydPct.toPrecision(1)}%（図では1個で表している）。`;
+    } else {
+      note = `CH₃COOH（分子のまま）${nHA} ／ いま電離している H⁺ ${nFreeH} ／ CH₃COO⁻ ${nAc} ／ できた H₂O ${nW}${nW > 0 ? '（図では省略）' : ''}`
+        + (nOH > 0 ? ` ／ 余った OH⁻ ${Math.min(nOH, N)}` : '')
+        + (remaining > 0
+          ? `。1個ずつ電離しては OH⁻ に取られ、また次が電離する。`
+            + (nW > 0 ? 'H⁺ を取られるたびに CH₃COO⁻ が1個増える。' : '')
+            + `実際に電離しているのは酸全体の ${fmtPct(pct)}（図では${nFreeH ? '1個で表している' : '少なすぎるので描いていない'}）。`
+          : '。中和点を過ぎると、加えた OH⁻ がそのまま余っていく。');
+    }
   } else {
     const nH = Math.max(0, N - nW);                                  // 残った H⁺
     groups = [
@@ -800,7 +823,12 @@ const QUESTIONS = [
   { acid: '塩酸', formula: 'HCl', Ka: KA_STRONG, c: 0.079 },   // 変色 8.0 mL → 0.080 mol/L
   { acid: '塩酸', formula: 'HCl', Ka: KA_STRONG, c: 0.124 },   // 変色 12.5 mL → 0.125 mol/L
   { acid: '酢酸', formula: 'CH₃COOH', Ka: KA_ACETIC, c: 0.080 }, // 変色 8.0 mL → 0.080 mol/L
+  // 2価の酸。z は酸の価数（書かなければ1価）。中和点 9.9 mL、変色 10.0 mL → 0.050 mol/L。
+  // 酸と同じ 10 mL で中和しても、濃度は塩基の半分になることを確かめさせる
+  { acid: '硫酸', formula: 'H₂SO₄', Ka: KA_STRONG, c: 0.0495, z: 2 },
 ];
+const qZ = q => q.z || 1;                                    // 酸の価数
+const qVeq = q => qZ(q) * q.c * QVA / CB;                    // 中和点の体積 mL
 const QMAX = 20;                  // グラフの横軸の右端。これより先は加えない
 let qIdx = 0, qVol = 0, qStep = 0;
 /* qEnd: 指示薬が初めて色づいた体積（それまでは null）。
@@ -821,7 +849,7 @@ function qAdd(dv) {
 function qResetAll() { qVol = 0; qEnd = null; qJump = 0; qStep = 0; drawQuant(); }
 
 const qPh = vb => { const V = QVA + vb, q = QUESTIONS[qIdx];
-  return pHof(q.c * QVA / V, q.Ka, CB * vb / V); };
+  return pHof(q.c * QVA / V, q.Ka, CB * vb / V, qZ(q)); };
 
 /* フェノールフタレインの色。変色域の中は薄い赤にする */
 function ppColor(p) {
@@ -850,7 +878,7 @@ function drawQuant() {
   // ---- 滴定曲線（中和点の目印は出さない。自分で見つける）
   const f = frame({});
   let s = f.s;
-  const pts = curvePath(qPh, qVol, f.X, f.Y, q.c * QVA / CB);
+  const pts = curvePath(qPh, qVol, f.X, f.Y, qVeq(q));
   if (pts) s += `<polyline class="curve" points="${pts}"/>`;
   s += `<circle cx="${f.X(qVol)}" cy="${f.Y(p)}" r="6" fill="var(--blue)" stroke="#fff" stroke-width="2"/>`;
   if (reached) {
@@ -885,12 +913,17 @@ function drawQuant() {
   // ---- 求める（段階を1つずつ出す）。色が初めて変わった体積 qEnd を使う
   const V = reached ? qEnd : 0;
   const nB = CB * V / 1000;                          // NaOH の物質量
-  const cA = nB / (QVA / 1000);                      // 酸の濃度
+  const z = qZ(q);                                   // 酸の価数
+  const nA = nB / z;                                 // 酸の物質量
+  const cA = nA / (QVA / 1000);                      // 酸の濃度
   const lines = [
     `① 中和までに加えた水酸化ナトリウム水溶液　<b>V = ${V.toFixed(1)} mL</b>`,
     `② その物質量　${CB.toFixed(3)} mol/L × ${V.toFixed(1)}/1000 L ＝ <b>${sci(nB)} mol</b>`,
-    `③ 中和では H⁺ と OH⁻ が同じ物質量で結びつく　→　酸の物質量も <b>${sci(nB)} mol</b>`,
-    `④ 酸の濃度　${sci(nB)} mol ÷ ${QVA.toFixed(1)}/1000 L ＝ <b style="font-size:15px">${cA.toFixed(3)} mol/L</b>`,
+    z === 1
+      ? `③ 中和では H⁺ と OH⁻ が同じ物質量で結びつく　→　酸の物質量も <b>${sci(nB)} mol</b>`
+      : `③ 酸の価数 × 酸の物質量 ＝ 塩基の価数 × 塩基の物質量。${q.formula} は${z}価、NaOH は1価なので`
+        + `　${z} × n ＝ 1 × ${sci(nB)} mol　→　酸の物質量 n ＝ <b>${sci(nA)} mol</b>`,
+    `④ 酸の濃度　${sci(nA)} mol ÷ ${QVA.toFixed(1)}/1000 L ＝ <b style="font-size:15px">${cA.toFixed(3)} mol/L</b>`,
     q.Ka === KA_STRONG
       ? `⑤ ただし指示薬が色づくのは中和点をほんの少し過ぎたところ。0.1 mL ぶん多く読むので、答えは実際より約1%大きく出る。`
       : `⑤ 弱酸でも計算は同じ。中和点の pH は 7 ではない（${titrateQ().toFixed(2)}）が、<b>使った物質量の関係は変わらない</b>。`,
@@ -907,7 +940,7 @@ function drawQuant() {
   $('q-1').disabled = reached || qVol + 1 > QMAX + 1e-9;
   $('q-01').disabled = reached || qVol >= QMAX;
 }
-const titrateQ = () => { const q = QUESTIONS[qIdx]; const veq = q.c * QVA / CB; return qPh(veq); };
+const titrateQ = () => qPh(qVeq(QUESTIONS[qIdx]));
 
 /* ============================================================
    配線

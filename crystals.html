@@ -75,6 +75,11 @@
   .ctrl input[type=range]{width:100%;height:22px;margin:0;accent-color:var(--curve);cursor:pointer;}
   .reset-btn{margin-top:10px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:#f8fafc;cursor:pointer;font-size:13px;font-weight:800;color:var(--ink2);font-family:inherit;transition:.18s;}
   .reset-btn:hover{background:var(--blue-soft);border-color:#93b4ed;color:var(--curve);}
+  .law h3{margin:12px 0 4px;font-size:12.5px;font-weight:800;color:#0f766e;}
+  .law h3:first-of-type{margin-top:0;}
+  .law .formula{margin:6px 0 4px;font-size:15px;}
+  .law .rel{margin:0 0 4px;text-align:center;font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums;}
+  .law .steps li{font-size:12.5px;padding:6px 10px;margin-bottom:5px;}
   .note{font-size:12px;color:#748198;margin:9px 0 0;line-height:1.65;padding-left:10px;border-left:2px solid #cbd8e8;}
   @media (max-width:1050px){.layout{grid-template-columns:1fr;}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}.side .law{grid-column:1/-1;}}
   @media (max-width:680px){header{padding:18px 12px 0;}main{padding:16px 12px 32px;}.side{display:flex;}}
@@ -104,6 +109,10 @@
   body.is-fullscreen .layout{grid-template-columns:minmax(0,1fr) minmax(320px,380px);gap:12px;flex:1;min-height:0;align-items:stretch;grid-template-rows:minmax(0,1fr);}
   body.is-fullscreen .chart-card{display:flex;flex-direction:column;min-height:0;}
   body.is-fullscreen .stage{flex:1 1 auto;min-height:0;height:auto;max-height:none;aspect-ratio:auto;}
+  /* 右列は画面の高さを超えたらその中だけでスクロールする（要点カードを足したため） */
+  body.is-fullscreen .side{min-height:0;overflow-y:auto;}
+  /* 断面図を出したときは断面図を大きく見せたいので、要点カードは隠す */
+  body.is-fullscreen .panel.section-on .side .law{display:none;}
   /* 全画面＋断面図ON：左＝3D／右＝断面図＋操作スライダー を1画面にきっちり収める */
   /* 断面図を出したときは左右の比だけ変える。高さは上の flex に任せる
      （calc の固定値だとヘッダー高さの実測とずれてあふれる）。 */
@@ -1215,15 +1224,15 @@ const LATTICES={
     countText:'頂点 1/8 × 8 ＋ 中心 1 ＝ 2 個',aFormula:'a = 4r / √3 ≒ 2.31 r',rFormula:'r = √3 a / 4',
     touchText:'体対角線（長さ √3 a）の上で、両端と中心の 3 個の原子が接する。',examples:'Na・K などアルカリ金属、Fe（常温）、Cr、W',diagram:'bcc',
     diagName:'体対角線を含む断面（√3 a = 4r）',
-    steps:['① 単位格子（立方体）の体積： V = a³','② 原子半径： r = √3 a / 4（体対角線 √3 a に原子 4 個ぶん）','③ 原子 2 個の体積： 2 ×(4/3)π r³ = (√3/8)π a³','④ 充填率 = (√3/8)π ≒ 0.680 → 68.0 %']},
+    steps:['① 単位格子（立方体）の体積： V = a³','② 原子半径： r = √3 a / 4（体対角線 √3 a に原子半径 4 個ぶん）','③ 原子 2 個の体積： 2 ×(4/3)π r³ = (√3/8)π a³','④ 充填率 = (√3/8)π ≒ 0.680 → 68.0 %']},
   fcc:{name:'面心立方格子',en:'Face-Centered Cubic (FCC)',count:4,coord:12,packing:4*(4/3)*Math.PI*Math.pow(SQRT2/4,3),
     countText:'頂点 1/8 × 8 ＋ 面心 1/2 × 6 ＝ 4 個',aFormula:'a = 2√2 r ≒ 2.83 r',rFormula:'r = √2 a / 4',
     touchText:'面の対角線（長さ √2 a）の上で、両端と面心の 3 個の原子が接する。',examples:'Al・Cu・Ag・Au、Ni、Pt（立方最密構造）',diagram:'fcc',
     diagName:'面の対角面（√2 a = 4r）',
     stack:'<b>立方最密構造</b>ともいう。最密の層を A → B → C → A → B → C… と 3 種類ずらして積み重ねた形。',
-    steps:['① 単位格子（立方体）の体積： V = a³','② 原子半径： r = √2 a / 4（面対角線 √2 a に原子 4 個ぶん）','③ 原子 4 個の体積： 4 ×(4/3)π r³ = (√2/6)π a³','④ 充填率 = (√2/6)π ≒ 0.740 → 74.0 %']},
+    steps:['① 単位格子（立方体）の体積： V = a³','② 原子半径： r = √2 a / 4（面対角線 √2 a に原子半径 4 個ぶん）','③ 原子 4 個の体積： 4 ×(4/3)π r³ = (√2/6)π a³','④ 充填率 = (√2/6)π ≒ 0.740 → 74.0 %']},
   hcp:{name:'六方最密構造',en:'Hexagonal Close-Packed (HCP)',count:2,coord:12,packing:Math.PI/(3*SQRT2),
-    countText:'正六角柱で数えると 6 個。単位格子はその 1/3 なので 2 個',aFormula:'a = 2r（底面の一辺）, c = 2r·√(8/3) ≒ 1.63 a',rFormula:'r = a / 2',
+    countText:'正六角柱：頂点 1/6 × 12 ＋ 上下の面の中心 1/2 × 2 ＋ 内部 3 ＝ 6 個（単位格子はその 1/3 で 2 個）',aFormula:'a = 2r（底面の一辺）, c = 2r·√(8/3) ≒ 1.63 a',rFormula:'r = a / 2',
     touchText:'底面では隣り合う原子が接し（距離 = a = 2r）、層と層の間でも接して最密に積む。',examples:'Mg・Zn・Cd、Ti、Co',diagram:'hcp',
     diagName:'底面（a = 2r）',
     stack:'最密の層を A → B → A → B… と 2 種類だけずらして積み重ねた形（FCC は A-B-C）。1 層の詰め方は同じなので、充填率も同じ <b>74 %</b>。',
@@ -1237,13 +1246,13 @@ const LATTICES={
   nacl:{name:'NaCl 型（岩塩型）',en:'Rock-salt (NaCl)',coord:'6：6',compo:'Na⁺ 4 個・Cl⁻ 4 個（4 組）',
     countText:'Cl⁻：頂点 1/8×8 ＋ 面心 1/2×6 ＝ 4 個／Na⁺：辺心 1/4×12 ＋ 中心 1 ＝ 4 個',
     aFormula:'a = 2 (r₊ + r₋)',rFormula:'r₊ + r₋ = a / 2',
-    touchText:'立方体の辺に沿って、陽イオンと陰イオンが交互に接する。',examples:'NaCl・KCl・MgO・AgCl',diagram:'nacl',
+    touchText:'立方体の辺に沿って、陽イオンと陰イオンが交互に接する（半径比 r⁺/r⁻ が 0.414 以上のとき。これより小さいと陰イオンどうしが接し、陽イオンは離れる）。',examples:'NaCl・KCl・MgO・AgCl',diagram:'nacl',
     colorLabel:'色分け（陽/陰イオン）',
     stack:'塩化ナトリウム型。Cl⁻ が面心立方、その八面体すき間すべてに Na⁺ が入った形。<b>配位数 6：6</b>。'},
   cscl:{name:'CsCl 型（塩化セシウム型）',en:'Cesium chloride (CsCl)',coord:'8：8',compo:'Cs⁺ 1 個・Cl⁻ 1 個（1 組）',
     countText:'Cl⁻：頂点 1/8×8 ＝ 1 個／Cs⁺：中心 1 ＝ 1 個',
     aFormula:'√3 a = 2 (r₊ + r₋)　→　a = 2(r₊+r₋)/√3',rFormula:'r₊ + r₋ = √3 a / 2',
-    touchText:'体対角線に沿って、陽イオンと陰イオンが接する。',examples:'CsCl・CsBr・NH₄Cl',diagram:'cscl',
+    touchText:'体対角線に沿って、陽イオンと陰イオンが接する（半径比 r⁺/r⁻ が 0.732 以上のとき。これより小さいと陰イオンどうしが接し、陽イオンは離れる）。',examples:'CsCl・CsBr・NH₄Cl',diagram:'cscl',
     colorLabel:'色分け（陽/陰イオン）',
     stack:'塩化セシウム型。Cl⁻ の単純立方の中心に Cs⁺ が 1 個入った形（体心立方に“見える”が 2 種のイオン）。<b>配位数 8：8</b>。'},
 };
@@ -1574,6 +1583,29 @@ function drawSection(key){
 /* ---------- パネル ---------- */
 // HCP は正六角柱で切り取って表示するので、ボタンの語も「正六角柱」にする
 const cellWord=k=>k==='hcp'?'正六角柱':'単位格子';
+// 右列の要点カード：LATTICES の countText・aFormula・rFormula・touchText・stack・steps・examples を出す
+// （原子数・配位数・充填率の値は上のバッジに出ているので、ここでは「どう求めるか」を出す）
+function lawCard(key){
+  const L=LATTICES[key],ionic=(key==='nacl'||key==='cscl');
+  let s=`<div class="card law">
+        <h2>${L.name}の要点</h2>
+        <h3>${ionic?'単位格子中のイオンの数':'単位格子中の原子の数'}</h3>
+        <p>${L.countText}</p>
+        <h3>${ionic?'a と イオン半径の関係':'a と r の関係'}</h3>
+        <span class="formula">${L.aFormula}</span>
+        <p class="rel">（${L.rFormula}）</p>
+        <p>${L.touchText}</p>`;
+  if(L.stack)s+=`
+        <div class="stack">${L.stack}</div>`;
+  if(L.steps)s+=`
+        <h3>充填率の求め方</h3>
+        <ol class="steps">${L.steps.map(t=>`<li>${t}</li>`).join('')}</ol>`;
+  s+=`
+        <h3>${ionic?'この型の物質の例':(key==='diamond'?'この構造の物質の例':'この構造をとる金属の例')}</h3>
+        <p>${L.examples}</p>
+      </div>`;
+  return s;
+}
 function buildPanel(key){
   const L=LATTICES[key],st=STATE[key];
   const secLabel=on=>key==='diamond'?(on?'小立方体の表示を戻す':'小立方体で見る'):(on?'断面図を隠す':'断面図を表示');
@@ -1610,6 +1642,7 @@ function buildPanel(key){
         <p class="note">ドラッグで回転・ホイールで拡大できます。「まるごと表示」のときは原子の大きさで格子点の並びを確認できます。</p>
         <button class="reset-btn" data-reset="${key}">初期値にもどす</button>
       </div>
+      ${lawCard(key)}
     </div>
   </div>`;
   $(key+'-cut').addEventListener('click',e=>{st.cut=!st.cut;e.currentTarget.setAttribute('aria-pressed',st.cut);e.currentTarget.textContent=st.cut?'原子をまるごと表示':cellWord(key)+'で切り取る';buildScene(key);});

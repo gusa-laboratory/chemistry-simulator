@@ -171,6 +171,10 @@
   .badge strong { color: var(--ink); font-size: 12px; }
   .badge.solution { border-color: #ddd0fb; background: #f7f3ff; }
   .badge.solution strong { color: var(--solution); }
+  /* 束一的性質のタブ：現在の値を入れた計算式（バッジ列の下に1行） */
+  .calc-line { margin: 0 3px 4px; color: var(--ink2); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.5; }
+  .calc-line .calc-note { color: var(--ink3); font-weight: 600; }
+  .calc-line .calc-warn { display: inline-block; margin-left: 6px; color: var(--t-orange); font-weight: 700; }
   .tooltip {
     position: absolute; display: none; z-index: 10; pointer-events: none; padding: 7px 10px;
     border-radius: 9px; background: rgba(23,32,51,.94); color: #fff; font-size: 12px;
@@ -202,6 +206,7 @@
   body.is-fullscreen .chart-card::before { flex: 0 0 auto; margin-bottom: 0; }
   body.is-fullscreen .read-badges { flex: 0 0 auto; gap: 4px; margin: 1px 2px 2px; }
   body.is-fullscreen .badge { padding: 3px 6px; }
+  body.is-fullscreen .calc-line { flex: 0 0 auto; margin: 0 2px 2px; }
   body.is-fullscreen .chart-stage { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; }
   body.is-fullscreen .chart-stage > svg { width: 100%; height: 100%; max-height: 100%; }
   /* 全画面：浸透圧・凝固点のモデル（正方形）が非全画面用の 540px 制限で小さくならないよう、表示エリアいっぱいに */
@@ -287,6 +292,7 @@
     <div class="layout">
       <div class="chart-card" id="chartwrap-boiling">
         <div class="read-badges" id="badges-boiling"></div>
+        <div class="calc-line" id="calc-boiling"></div>
         <svg id="chart-boiling" viewBox="0 0 780 500" role="img" aria-label="純水と希薄溶液の蒸気圧曲線"></svg>
         <div class="tooltip" id="tip-boiling"></div>
       </div>
@@ -326,6 +332,7 @@
     <div class="layout">
       <div class="chart-card" id="chartwrap-freezing">
         <div class="read-badges" id="badges-freezing"></div>
+        <div class="calc-line" id="calc-freezing"></div>
         <svg id="chart-freezing" viewBox="0 0 780 500" role="img" aria-label="純水と希薄溶液の冷却曲線"></svg>
         <div class="tooltip" id="tip-freezing"></div>
       </div>
@@ -362,6 +369,7 @@
     <div class="layout">
       <div class="chart-card" id="chartwrap-osmosis">
         <div class="read-badges" id="badges-osmosis"></div>
+        <div class="calc-line" id="calc-osmosis"></div>
         <svg id="chart-osmosis" viewBox="0 0 780 500" role="img" aria-label="モル濃度と浸透圧の関係"></svg>
         <div class="tooltip" id="tip-osmosis"></div>
       </div>
@@ -494,6 +502,8 @@ const fmt = (x,d=1) => Number(x).toFixed(d);
 // 圧力を Pa の科学表記（有効数字3桁・指数は上付き）に整形。引数は kPa。例: 101.5 → "1.02×10⁵ Pa"
 function paSci(kPa){let pa=(+kPa)*1000;if(!isFinite(pa))return'– Pa';if(pa===0)return'0 Pa';const sign=pa<0?'-':'';pa=Math.abs(pa);let e=Math.floor(Math.log10(pa)),ms=(pa/Math.pow(10,e)).toPrecision(3);if(+ms>=10){ms=(+ms/10).toPrecision(3);e++;}const S='⁰¹²³⁴⁵⁶⁷⁸⁹',es=(''+e).split('').map(c=>c==='-'?'⁻':S[+c]).join('');return`${sign}${ms}×10${es} Pa`;}
 const SVGNS = 'http://www.w3.org/2000/svg';
+// 希薄溶液の近似から外れる目安（粒子の濃度が 1 mol/kg または 1 mol/L を超えたら注記を出す）
+function diluteWarn(particle,unit){return particle>1?`<span class="calc-warn">粒子の濃度 ${fmt(particle,2)} ${unit} が 1 ${unit} を超えている。希薄溶液の近似から外れる（値は目安）</span>`:'';}
 const W=780,H=500,ML=76,MR=24,MT=28,MB=62,PW=W-ML-MR,PH=H-MT-MB;
 const MW=18.015, KB=0.52, KF=1.85, R=8.314;   // 水のモル沸点上昇・モル凝固点降下 [K·kg/mol]（教科書値）
 // 等間隔の目盛：刻み 1・2・2.5・5×10ⁿ から、区間数が maxN 以下になる最小の刻みを選ぶ
@@ -549,6 +559,8 @@ function waterPsat(tC){return Math.pow(10,8.07131-1730.63/(233.426+tC))*0.133322
 function inversePsat(kPa){let lo=40,hi=180;for(let i=0;i<60;i++){const m=(lo+hi)/2;waterPsat(m)<kPa?lo=m:hi=m;}return(lo+hi)/2;}
 // 溶液の蒸気圧の比 P/P₀（組成だけで決まる・ラウールの法則）。1気圧での沸点が教科書の 100 ℃ + i·Kb·m になるように決める
 const P_STD=101.325;
+// 式の行に出す数は有効数字3桁。右辺は表示した数から計算して、掛け算の結果と合わせる
+const sig3=x=>x>0?(+x.toPrecision(3)).toString():'0';
 function boilRatio(st){return P_STD/waterPsat(inversePsat(P_STD)+st.i*KB*st.molality);}
 // 外圧 Pext での溶液の沸点：溶液の蒸気圧 x'·P₀(t) が外圧に等しくなる温度
 function solutionBoilT(st,Pext){return inversePsat(Pext/boilRatio(st));}
@@ -608,6 +620,9 @@ function drawBoiling(){
   }
   $('chart-boiling').innerHTML=g;
   $('badges-boiling').innerHTML=`<span class="badge">水の沸点 <strong>${fmt(tbPure,1)} ℃</strong></span><span class="badge solution">溶液の沸点 <strong>${fmt(tbSol,1)} ℃</strong></span><span class="badge solution">沸点上昇 <strong>+${fmt(delta,2)} K</strong></span><span class="badge">ファントホッフ係数 <strong>i = ${st.i}</strong></span><span class="badge">蒸気圧の比 P/P₀ <strong>${fmt(xr,4)}</strong></span>`;
+  // 式の値 i·Kb·m は 1気圧での沸点上昇（boilRatio がそうなるように作ってある）。外圧が違うとバッジの値と少しずれる
+  const atStd=Math.abs(Pext-P_STD)<0.3;
+  $('calc-boiling').innerHTML=`ΔT<sub>b</sub> ＝ i·K<sub>b</sub>·m ＝ ${st.i} × ${KB} × ${sig3(st.molality)} ＝ ${fmt(st.i*KB*+sig3(st.molality),2)} K${atStd?'':' <span class="calc-note">（1気圧のときの値）</span>'}${diluteWarn(st.particleMolality,'mol/kg')}`;
   drawBoilingZoom(st);
 }
 function drawBoilingZoom(st){
@@ -715,6 +730,7 @@ function drawFreezing(){
   const current=solutionCooling(time,tf);if(showFreezingSolution)g+=`<line x1="${sx(time)}" y1="${sy(current)}" x2="${sx(time)}" y2="${sy(yMin)}" stroke="var(--accent)" stroke-dasharray="4 4"/><circle cx="${sx(time)}" cy="${sy(current)}" r="7" fill="var(--accent)" stroke="#fff" stroke-width="2"/>`;
   $('chart-freezing').innerHTML=g;
   $('badges-freezing').innerHTML=`<span class="badge">純水の凝固点 <strong>0.00 ℃</strong></span><span class="badge solution">溶液の凝固点 <strong>${fmt(tf,2)} ℃</strong></span><span class="badge solution">凝固点降下 <strong>${fmt(Math.abs(tf),2)} K</strong></span><span class="badge">i·Kf·m <strong>i=${st.i}・m=${fmt(st.molality,2)}</strong></span><span class="badge">現在温度 <strong>${fmt(current,1)} ℃</strong></span>`;
+  $('calc-freezing').innerHTML=`ΔT<sub>f</sub> ＝ i·K<sub>f</sub>·m ＝ ${st.i} × ${KF} × ${sig3(st.molality)} ＝ ${fmt(st.i*KF*+sig3(st.molality),2)} K${diluteWarn(st.particleMolality,'mol/kg')}`;
   drawFreezingModel(st,time,tf,current);
 }
 function drawFreezingModel(st,time,tf,current){
@@ -765,6 +781,8 @@ function drawOsmosis(){
   }
   $('chart-osmosis').innerHTML=g;
   $('badges-osmosis').innerHTML=`<span class="badge solution">浸透圧 <strong>${paSci(st.pressure)}</strong></span><span class="badge solution">モル濃度 <strong>${fmt(st.concentration,3)} mol/L</strong></span><span class="badge">ファントホッフ係数 <strong>i = ${st.i}</strong></span><span class="badge">絶対温度 <strong>${fmt(st.tempK,1)} K</strong></span>`;
+  // R = 8.314 J/(K·mol) = 8.314×10³ Pa·L/(K·mol)。c [mol/L] のまま掛けると Pa になる
+  $('calc-osmosis').innerHTML=`π ＝ i·cRT ＝ ${st.i} × ${sig3(st.concentration)} × ${R}×10³ × ${fmt(st.tempK,2)} ＝ ${paSci(st.i*+sig3(st.concentration)*R*st.tempK)}${diluteWarn(st.particleConc,'mol/L')}`;
   drawOsmosisModel(st);
 }
 function drawOsmosisModel(st){
