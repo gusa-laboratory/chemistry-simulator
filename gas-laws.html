@@ -849,6 +849,7 @@
     <button role="tab" aria-selected="false" data-tab="charlesvap">⑥ シャルル＋蒸気圧</button>
     <button role="tab" aria-selected="false" data-tab="z">⑦ 圧縮係数 Z–P</button>
     <button role="tab" aria-selected="false" data-tab="gvap">⑧ ゲイリュサック＋蒸気圧</button>
+    <button role="tab" aria-selected="false" data-tab="mixvap">⑨ 混合気体と蒸気圧</button>
   </nav>
 </header>
 <main>
@@ -1212,6 +1213,57 @@
     </div>
   </section>
 
+  <!-- ⑨混合気体と蒸気圧 -->
+  <section class="panel" id="panel-mixvap">
+    <div class="layout">
+      <div class="chart-card" id="chartwrap-mixvap">
+        <svg id="chart-mixvap" viewBox="0 0 760 480" role="img" aria-label="窒素と水の混合気体を圧縮したときの分圧と全圧のP-Vグラフ"></svg>
+        <div class="tooltip" id="tip-mixvap"></div>
+      </div>
+      <div class="side">
+        <div class="card law">
+          <div class="law-copy">
+            N₂ と水を同じ容器に入れ、温度一定で圧縮する。<br>
+            N₂ の分圧はボイルの法則どおりに上がる。<br>
+            水の分圧は<b>飽和蒸気圧</b>に届くと一定になり、残りは液体になる。<br>
+            全圧 P = P<sub>N₂</sub> ＋ P<sub>H₂O</sub><br>
+            <span>飽和蒸気圧 = </span><span class="const-val" id="mix-psat">—</span>
+          </div>
+          <div class="diagram-block">
+            <span class="diagram-label">PHASE MODEL</span>
+            <svg id="cont-mix" class="fig-svg" viewBox="0 0 300 130" role="img" aria-label="窒素と水の混合気体の容器の模式図"></svg>
+            <p>緑の粒＝N₂、紺の粒＝水蒸気、青い部分＝<b>液体の水</b>。青の高さは液体になった割合の目安で、実体積ではない。</p>
+          </div>
+        </div>
+        <div class="card">
+          <h2>変数（スライダーで操作）</h2>
+          <div class="ctrl">
+            <label>温度 t <span class="val"><span id="mix-T-val">57</span> ℃</span></label>
+            <input type="range" id="mix-T" min="20" max="100" step="1" value="57">
+          </div>
+          <div class="ctrl">
+            <label>N₂ の物質量 <span class="val"><span id="mix-nN-val">0.080</span> mol</span></label>
+            <input type="range" id="mix-nN" min="0.02" max="0.25" step="0.01" value="0.08">
+          </div>
+          <div class="ctrl">
+            <label>水の物質量 <span class="val"><span id="mix-nW-val">0.100</span> mol</span></label>
+            <input type="range" id="mix-nW" min="0.02" max="0.25" step="0.01" value="0.1">
+          </div>
+          <div class="ctrl">
+            <label>体積 V <span class="val"><span id="mix-V-val">25.0</span> L</span></label>
+            <input type="range" id="mix-V" min="5" max="30" step="0.5" value="25">
+          </div>
+          <button class="reset-btn" data-reset="mixvap">初期値</button>
+        </div>
+        <div class="card">
+          <h2>現在の状態</h2>
+          <div class="readout" id="mix-readout"></div>
+          <p class="note">V を小さくすると、点線の体積で水の分圧が飽和蒸気圧に届き、水の凝縮が始まる。そこから先は水の分圧が一定になり、全圧の増え方は N₂ の分だけになる。液体の水の体積は無視している（入試と同じ扱い）。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <script>
@@ -1367,7 +1419,10 @@ const PARTS = [];
 (() => { let s = 987654321; const r = () => { s = (s * 16807) % 2147483647; return (s % 1000) / 1000; };
   for (let i = 0; i < 30; i++) PARTS.push([r(), r()]); })();
 
-// opts: {V, P, T, n, locked, Vmax, liqFrac, liquidLabel, legend}
+// opts: {V, P, T, n, locked, Vmax, hMin, liqFrac, liquidLabel, legend, dots, dotLegend, liqMax}
+//   hMin = ピストンの最小位置の縮小率（省略時は 50/Vmax）。小さく渡すと、小さい V までピストンが動く。
+//   dots = [{count, color}] を渡すと、粒の数と色を種類ごとに指定できる（混合気体用。省略時は従来どおり紺の粒）。
+//   dotLegend = 粒の色の凡例（SVGのtspanを含む1行）。liqMax = 液体の帯の最大の高さ（気体部分に対する比。既定 1）。
 //   幅=体積 / ●の数と密度=物質量と圧縮 / Pの数値=圧力 / 色と温度計=温度
 //   locked は既存呼び出しとの互換用。見た目は全タブで同じ注射器型ピストンに統一する。
 //   Vmax = 容器いっぱいに相当する体積 [L]。そのタブのスライダーで届く最大体積を渡す（既定 50 L＝V スライダーの上限）。
@@ -1375,11 +1430,17 @@ const PARTS = [];
 function drawContainer(svgId, o) {
   const Vmax = o.Vmax || 50, Tmin = 100, Tmax = 600;
   const over = o.V > Vmax;  // 尺度を超えたら容器は満杯で止め、範囲外の印を出す
-  const hMin = 50 / Vmax;   // 最小表示の縮小率（Vmax=50 では従来どおり）
-  const legend = o.legend || [];
+  const hMin = o.hMin || 50 / Vmax;   // 最小表示の縮小率（Vmax=50 では従来どおり。o.hMin で呼び出し側から小さくできる）
+  const legend = (o.legend || []).slice();
   const svg = $(svgId);
   const vertical = !!svg.closest('.diagram-stage');
   const liqFrac = Math.max(0, Math.min(1, o.liqFrac || 0));
+  const liqShow = liqFrac * (o.liqMax || 1);  // 描く液体の帯の高さの比
+  if (o.dotLegend) legend.unshift(o.dotLegend);
+  // 粒の色の並び（PARTS の i 番目の位置に cols[i] の色で描く）
+  const cols = o.dots
+    ? o.dots.flatMap(d => Array(Math.max(0, d.count)).fill(d.color))
+    : Array(liqFrac > 0.998 ? 0 : Math.max(2, Math.round(o.n * (1 - liqFrac) * 9))).fill('#1e3a8a');
   const tf = (o.T - Tmin) / (Tmax - Tmin);
   const gasColor = lerpColor(COOL, WARM, tf);
 
@@ -1402,7 +1463,7 @@ function drawContainer(svgId, o) {
     const innerBottom = innerT + innerH;
     const gasH = Math.max(24 * hMin, (Math.min(o.V, Vmax) / Vmax) * innerH);
     const gasTop = innerBottom - gasH;
-    const liqH = liqFrac * gasH, vaporH = gasH - liqH;
+    const liqH = liqShow * gasH, vaporH = gasH - liqH;
     let s = '';
     const pTxt = `<tspan font-weight="bold">P</tspan><tspan dx="5">= ${fmtP(o.P)}</tspan>`;
     const tTxt = `<tspan font-weight="bold">T</tspan><tspan dx="5">= ${fmt(o.T, 0)} K（${fmt(kToC(o.T), 0)} ℃）</tspan>`;
@@ -1418,11 +1479,10 @@ function drawContainer(svgId, o) {
       s += `<rect x="${innerL}" y="${fmt(gasTop + vaporH,1)}" width="${innerW}" height="${fmt(liqH,1)}" rx="2" fill="#1d4ed8"/>`;
       if (liqH > 22) s += `<text x="${innerL + innerW / 2}" y="${fmt(innerBottom - liqH / 2 + 4,1)}" text-anchor="middle" font-size="${fullscreen ? 13 : 11}" font-weight="bold" fill="#fff" stroke="none">${o.liquidLabel || '凝縮した割合'}</text>`;
     }
-    const count = liqFrac > 0.998 ? 0 : Math.max(2, Math.round(o.n * (1 - liqFrac) * 9));
-    for (let i = 0; i < count && i < PARTS.length && vaporH > 14; i++) {
+    for (let i = 0; i < cols.length && i < PARTS.length && vaporH > 14; i++) {
       const px = innerL + 5 + PARTS[i][0] * (innerW - 10);
       const py = gasTop + 5 + PARTS[i][1] * (vaporH - 10);
-      s += `<circle cx="${fmt(px,1)}" cy="${fmt(py,1)}" r="2.8" fill="#1e3a8a"/>`;
+      s += `<circle cx="${fmt(px,1)}" cy="${fmt(py,1)}" r="2.8" fill="${cols[i]}"/>`;
     }
     // 横向きのピストン板と上向きの押し棒。どちらも容器内に収める。
     const pistonY = Math.max(innerT - 3, gasTop - 4);
@@ -1432,14 +1492,16 @@ function drawContainer(svgId, o) {
     if (!fullscreen) s += `<text x="${centerX}" y="${tempY}" text-anchor="middle" font-size="${numFont}" fill="#172033">${tTxt}</text>`;
     if (over) s += `<text x="${centerX}" y="${innerT + 22}" text-anchor="middle" font-size="${fullscreen ? 17 : 12}" fill="var(--accent)">▲ 範囲外</text>`;
     legend.forEach((line, i) => {
-      s += `<text x="${centerX}" y="${baseH + 4 + legStep * (i + 1) - 3}" text-anchor="middle" font-size="${legFont}" fill="#1d4ed8">${line}</text>`;
+      // 粒の色の凡例の行（先頭）は文字を黒に。●の色は tspan 側で指定済み
+      const fill = o.dotLegend && i === 0 ? '#172033' : '#1d4ed8';
+      s += `<text x="${centerX}" y="${baseH + 4 + legStep * (i + 1) - 3}" text-anchor="middle" font-size="${legFont}" fill="${fill}">${line}</text>`;
     });
     svg.innerHTML = s;
     return;
   }
 
   // 左側へ拡大した場合は従来どおり横型で描く。
-  svg.setAttribute('viewBox', `0 0 300 ${130 + (legend.length ? 15 : 0)}`);
+  svg.setAttribute('viewBox', `0 0 300 ${130 + ((o.dotLegend ? legend.length - 1 : legend.length) ? 15 : 0)}`);
   const cx = 12, cy = 20, cw = 250, ch = 78;
   const innerL = cx + 6, innerT = cy + 4, innerH = ch - 8, innerWmax = 226;
   const gasW = Math.max(12 * hMin, (Math.min(o.V, Vmax) / Vmax) * innerWmax);
@@ -1451,17 +1513,16 @@ function drawContainer(svgId, o) {
   s += `<rect x="${innerL}" y="${innerT}" width="${fmt(gasW,1)}" height="${innerH}" rx="3" fill="${gasColor}"/>`;
   // 液体（凝縮した分）を下部に。※高さは「凝縮した割合」を表す模式表現で、実際の液体の体積ではない
   //   （本物の液体体積は気体の千分の一ほどで、そのまま描くと見えないため割合で示す）
-  const liqH = liqFrac * innerH, vaporH = innerH - liqH;
+  const liqH = liqShow * innerH, vaporH = innerH - liqH;
   if (liqFrac > 0.002) {
     s += `<rect x="${innerL}" y="${fmt(innerT + vaporH,1)}" width="${fmt(gasW,1)}" height="${fmt(liqH,1)}" rx="2" fill="#1d4ed8"/>`;
     if (liqH > 16) s += `<text x="${innerL + gasW / 2}" y="${fmt(innerT + innerH - liqH / 2 + 4,1)}" text-anchor="middle" font-size="11" fill="#fff">${o.liquidLabel || '凝縮した割合'}</text>`;
   }
   // 分子（気体分 n(1-liqFrac) に比例・液面より上）
-  const count = liqFrac > 0.998 ? 0 : Math.max(2, Math.round(o.n * (1 - liqFrac) * 9));
-  for (let i = 0; i < count && i < PARTS.length && vaporH > 14; i++) {
+  for (let i = 0; i < cols.length && i < PARTS.length && vaporH > 14; i++) {
     const px = innerL + 5 + PARTS[i][0] * (gasW - 10);
     const py = innerT + 5 + PARTS[i][1] * (vaporH - 10);
-    s += `<circle cx="${fmt(px,1)}" cy="${fmt(py,1)}" r="2.6" fill="#1e3a8a"/>`;
+    s += `<circle cx="${fmt(px,1)}" cy="${fmt(py,1)}" r="2.6" fill="${cols[i]}"/>`;
   }
   // 圧力は矢印を使わず、具体的な計算値を黒文字で表示する
   s += `<text x="${cx}" y="11" text-anchor="start" font-size="11.5" fill="#172033"><tspan font-weight="bold">P</tspan><tspan dx="5">= ${fmtP(o.P)}</tspan></text>`;
@@ -1473,7 +1534,9 @@ function drawContainer(svgId, o) {
   if (over) s += `<text x="${innerL + innerWmax - 4}" y="${innerT + 16}" text-anchor="end" font-size="12" fill="var(--accent)">▲ 範囲外</text>`;
   // 温度バーの代わりに具体的な数値を表示する。
   s += `<text x="${cx}" y="119" text-anchor="start" font-size="11.5" fill="#172033"><tspan font-weight="bold">T</tspan><tspan dx="5">= ${fmt(o.T, 0)} K（${fmt(kToC(o.T), 0)} ℃）</tspan></text>`;
-  if (legend.length) s += `<text x="${cx}" y="138" text-anchor="start" font-size="10" fill="#1d4ed8">${legend.join('')}</text>`;
+  const legBottom = o.dotLegend ? legend.slice(1) : legend;
+  if (o.dotLegend) s += `<text x="${cx + cw}" y="11" text-anchor="end" font-size="10.5" fill="#172033">${o.dotLegend}</text>`;
+  if (legBottom.length) s += `<text x="${cx}" y="138" text-anchor="start" font-size="10" fill="#1d4ed8">${legBottom.join('')}</text>`;
   svg.innerHTML = s;
 }
 
@@ -2119,6 +2182,140 @@ attachHover('chart-gvap', 'chartwrap-gvap', 'tip-gvap', () => {
   };
 });
 
+// ---------- ⑨ 混合気体と蒸気圧 ----------
+// N₂ と水を同じ容器に入れ、温度一定で圧縮する。液体の水の体積は無視する（入試の扱い）。
+//   P_N₂ = n_N₂·R·T / V
+//   水がすべて気体なら P_H₂O = n_w·R·T / V。これが飽和蒸気圧を超える体積では P_H₂O = 飽和蒸気圧（残りは液体）。
+//   全圧 P = P_N₂ + P_H₂O
+const MIX = { xMax: 30, vMin: 5 };
+const MIX_COL = { N2: '#16a34a', W: '#1e3a8a' };  // 模式図の粒の色（N₂＝緑、水蒸気＝紺）
+function mixState() {
+  const tc = +$('mix-T').value, nN = +$('mix-nN').value, nW = +$('mix-nW').value, V = +$('mix-V').value;
+  const Tk = tc + 273.15, Psat = pSatWater(Tk);
+  const pN = v => nN * R * Tk / v;
+  const pW = v => Math.min(nW * R * Tk / v, Psat);
+  const Vcond = nW * R * Tk / Psat;                 // 水の分圧が飽和蒸気圧に届く体積
+  const yMax = (pN(MIX.vMin) + pW(MIX.vMin)) * 1.1; // V の最小値での全圧が収まる高さ
+  return { tc, nN, nW, V, Tk, Psat, pN, pW, Vcond, yMax };
+}
+// 小さい値でも目盛りの文字が重ならないよう、刻みに合わせて小数の桁を決める（ticksKPa の桁数可変版）
+function ticksP(max) {
+  const { ticks, step } = niceTicks(max, 4);
+  const d = Math.max(1, -Math.floor(Math.log10(step / 1e5) + 1e-9));
+  return ticks.map(v => ({ v, label: fmt(v / 1e5, d) }));
+}
+// 注記の文字幅の概算 [viewBox 単位]。全角＝font-size、半角＝0.55×font-size
+function mixTextW(str, f) { return [...str].reduce((w, c) => w + (c.charCodeAt(0) > 0xff ? f : 0.55 * f), 0); }
+function drawMixVap() {
+  const { tc, nN, nW, V, Tk, Psat, pN, pW, Vcond, yMax } = mixState(), xMax = MIX.xMax;
+  $('mix-T-val').textContent = tc; $('mix-nN-val').textContent = fmt(nN, 3);
+  $('mix-nW-val').textContent = fmt(nW, 3); $('mix-V-val').textContent = fmt(V, 1);
+  const { sx, sy, axesSvg } = frame({
+    xMax, yMax,
+    xTicks: [0, 5, 10, 15, 20, 25, 30].map(v => ({ v, label: String(v) })),
+    yTicks: ticksP(yMax),
+    xLabel: '体積 V [L]', yLabel: '圧力 [×10⁵ Pa]',
+  });
+  let g = axesSvg, notes = '';  // notes = 注記の文字（曲線の上に重ねるため最後に足す）
+  const condIn = Vcond > MIX.vMin && Vcond < xMax;
+  // 注記の重なり回避。文字幅は概算（全角＝font-size、半角＝0.55×font-size）、
+  // 縦は文字の基線 y から上へ font-size、下へ 0.25×font-size を文字の範囲とみなす。
+  // 注記を収める左右の端と、底辺の注記の基線（この関数では PW が水の分圧の名前なので、右端は sx(xMax) で取る）
+  const PL = ML + 2, PR = sx(xMax) - 2, yB = MT + PH - 8;
+  const placed = [];
+  const tBox = (x, y, txt, f, anchor, down = 0.25 * f) => {
+    const w = mixTextW(txt, f), x1 = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
+    return { x1, x2: x1 + w, y1: y - f, y2: y + down };
+  };
+  const hits = b => placed.some(a => a.x1 < b.x2 + 2 && b.x1 < a.x2 + 2 && a.y1 < b.y2 + 2 && b.y1 < a.y2 + 2);
+  const put = (x, y, txt, f, anchor, attrs = '') => {
+    placed.push(tBox(x, y, txt, f, anchor));
+    return `<text x="${fmt(x, 1)}" y="${fmt(y, 1)}" text-anchor="${anchor}" font-size="${f}"${attrs} fill="var(--ink2)">${txt}</text>`;
+  };
+  // 凝縮しはじめる体積
+  if (condIn) {
+    const xc = sx(Vcond);
+    g += `<line x1="${xc}" y1="${MT}" x2="${xc}" y2="${MT + PH}" stroke="var(--extrap)" stroke-width="1.5" stroke-dasharray="2 4"/>`;
+    const right = Vcond > xMax * 0.55;
+    notes += put(xc + (right ? -6 : 6), MT + 16, `ここから水が凝縮（V = ${fmt(Vcond, 1)} L）`, 13, right ? 'end' : 'start', ' font-weight="bold"');
+    // 底辺の注記。線のそばに収まらなければ短い文にし、それでも入らなければ1段上げて枠の端にそろえる
+    const fitL = t => xc - 6 - mixTextW(t, 12) >= PL, fitR = t => xc + 6 + mixTextW(t, 12) <= PR;
+    const tL = fitL('← 水は気液共存') ? '← 水は気液共存' : '← 気液共存';
+    notes += fitL(tL) ? put(xc - 6, yB, tL, 12, 'end') : put(PL, yB - 18, '← 水は気液共存', 12, 'start');
+    const tR = fitR('水はすべて気体 →') ? '水はすべて気体 →' : 'すべて気体 →';
+    notes += fitR(tR) ? put(xc + 6, yB, tR, 12, 'start') : put(PR, yB - 18, '水はすべて気体 →', 12, 'end');
+  }
+  // 水の分圧が一定の区間に注記。ふだんは線の下側、底辺の注記や軸にかかるときは線の上側へ
+  const flatR = Math.min(Vcond, xMax);
+  if (flatR - MIX.vMin > 7) {
+    const t = '水の分圧 ＝ 飽和蒸気圧', x = sx((MIX.vMin + flatR) / 2), ys = sy(Psat);
+    const ok = y => y + 3 <= MT + PH - 2 && y - 12 >= MT + 2 && !hits(tBox(x, y, t, 12, 'middle'));
+    let y = ys + 18;
+    if (!ok(y)) { y = ys - 8; while (!ok(y) && y > MT + 14) y -= 2; }
+    notes += put(x, y, t, 12, 'middle');
+  }
+  // 曲線（凝縮の境目の点も入れて、水の分圧の折れ目をはっきりさせる）
+  const xs = [];
+  for (let i = 0; i <= 150; i++) xs.push(MIX.vMin + (xMax - MIX.vMin) * i / 150);
+  if (condIn) xs.push(Vcond);
+  xs.sort((a, b) => a - b);
+  const lines = [
+    { f: pN, col: 'var(--t-green)', w: 2.5, dash: '8 5', plain: 'PN₂', sub: true, lab: 'P<tspan baseline-shift="sub" font-size="10">N₂</tspan>' },
+    { f: pW, col: 'var(--t-cyan)', w: 2.5, dash: '', plain: 'PH₂O', sub: true, lab: 'P<tspan baseline-shift="sub" font-size="10">H₂O</tspan>' },
+    { f: v => pN(v) + pW(v), col: 'var(--curve)', w: 3, dash: '', plain: '全圧 P', sub: false, lab: '全圧 P' },
+  ];
+  for (const L of lines) g += polyline(xs.map(v => [v, L.f(v)]), sx, sy, L.col, L.w, L.dash);
+  g += notes;
+  // 線のラベル（右端の少し上）。文字の範囲は基線から上へ14、下へ4（下付きがあれば10）とみなし、
+  // 上下に2以上あける。下は底辺の注記と軸、上は枠の上端の内側に収める。
+  const lx = sx(xMax) - 4;
+  const labs = lines.map(L => ({ ...L, dn: L.sub ? 10 : 4, y: sy(L.f(xMax)) - 8 })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labs.length; i++) labs[i].y = Math.max(labs[i].y, labs[i - 1].y + labs[i - 1].dn + 16);
+  const labW = Math.max(...labs.map(l => mixTextW(l.plain, 14)));
+  let floor = MT + PH - 2;
+  for (const b of placed) if (b.y1 > MT + PH / 2 && b.x2 > lx - labW - 2 && b.x1 < lx + 2) floor = Math.min(floor, b.y1 - 2);
+  const last = labs[labs.length - 1], over = last.y + last.dn - floor;
+  if (over > 0) labs.forEach(l => { l.y -= over; });
+  const under = (MT + 2) - (labs[0].y - 14);
+  if (under > 0) labs.forEach(l => { l.y += under; });
+  for (const l of labs) g += `<text x="${lx}" y="${fmt(l.y, 1)}" text-anchor="end" font-size="14" font-weight="bold" fill="${l.col}">${l.lab}</text>`;
+  // 現在点
+  const PN = pN(V), PW = pW(V), P = PN + PW, sat = V <= Vcond;
+  g += currentPoint(V, P, sx, sy, '');
+  $('chart-mixvap').innerHTML = g;
+  // 模式図
+  const nWgas = Math.min(nW, Psat * V / (R * Tk)), liqFrac = 1 - nWgas / nW;
+  const dotN = x => x > 1e-6 ? Math.max(1, Math.round(x * 60)) : 0;  // 0.25 mol で15粒（2種あわせて最大30粒）
+  drawContainer('cont-mix', {
+    V, P, T: Tk, n: nN + nWgas, Vmax: xMax, hMin: 1, liqFrac, liqMax: 0.5, liquidLabel: '液体の水',
+    dots: [{ count: dotN(nN), color: MIX_COL.N2 }, { count: dotN(nWgas), color: MIX_COL.W }],
+    dotLegend: `<tspan fill="${MIX_COL.N2}">●</tspan> N₂　<tspan fill="${MIX_COL.W}">●</tspan> 水蒸気`,
+    legend: ['青：液体になった水の割合', '（高さは割合の目安。体積ではない）'],
+  });
+  $('mix-psat').textContent = fmtP(Psat);
+  setReadout($('mix-readout'), [
+    ['温度', tc + ' ℃（' + fmt(Tk, 0) + ' K）'],
+    ['体積 V', fmt(V, 1) + ' L'],
+    ['N₂ の分圧', fmtP(PN)],
+    ['水の分圧', fmtP(PW) + (sat ? '（飽和）' : '（不飽和）')],
+    ['全圧 P', fmtP(P), true],
+    ['飽和蒸気圧', fmtP(Psat)],
+    ['凝縮しはじめる V', Vcond <= xMax ? fmt(Vcond, 1) + ' L' : '> ' + xMax + ' L'],
+    ['液体になった水', fmt(liqFrac * 100, 0) + ' %'],
+    ['状態', sat ? '水は気液共存（一部が液体）' : '水はすべて気体'],
+  ]);
+}
+['mix-T', 'mix-nN', 'mix-nW', 'mix-V'].forEach(id => $(id).addEventListener('input', drawMixVap));
+attachHover('chart-mixvap', 'chartwrap-mixvap', 'tip-mixvap', () => {
+  const st = mixState();
+  return {
+    xMax: MIX.xMax, yMax: st.yMax, domain: [MIX.vMin, MIX.xMax],
+    f: v => st.pN(v) + st.pW(v),
+    fmtLines: (v, p) => ['V = ' + fmt(v, 1) + ' L', '全圧 P = ' + fmtP(p),
+      'P(N₂) = ' + fmtP(st.pN(v)), 'P(H₂O) = ' + fmtP(st.pW(v)) + (v <= st.Vcond ? '（飽和）' : '（不飽和）')],
+  };
+});
+
 // ---------- リセット（初期値＝273 K・1.01×10⁵ Pa・1.0 mol・10 L） ----------
 // 各タブは持っているスライダーだけ初期化。従属変数（例: ボイルの P）は再計算で追従する。
 const INIT = {
@@ -2130,6 +2327,7 @@ const INIT = {
   charlesvap:{ 'cvap-P': 1.01, 'cvap-n': 1.0, 'cvap-T': 373 },
   z:         { 'z-T': 273, 'z-P': 20000000 },
   gvap:      { 'gvap-V': 10, 'gvap-n': 1.0, 'gvap-T': 373 },
+  mixvap:    { 'mix-T': 57, 'mix-nN': 0.08, 'mix-nW': 0.1, 'mix-V': 25 },
 };
 document.querySelectorAll('.reset-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -2153,6 +2351,7 @@ drawCharlesVap();
 buildGasRow();
 drawZ();
 drawGaylussacVap();
+drawMixVap();
 </script>
 <script src="site-shell.js"></script>
 </body>

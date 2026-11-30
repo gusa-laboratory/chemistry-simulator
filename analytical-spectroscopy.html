@@ -42,6 +42,35 @@ main{max-width:1500px;margin:0 auto;padding:20px clamp(14px,3.5vw,50px) 46px}.pa
 .compact-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.action{min-height:36px;padding:7px 11px;border:1px solid #bfd0e7;border-radius:10px;background:#fff;color:var(--deep);font-size:12px;font-weight:800;cursor:pointer}.action.primary,.action[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:#fff}.check{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px;font-weight:800}.mini-note{color:var(--ink3);font-size:11px;line-height:1.5}.reaction{padding:10px;border-radius:10px;background:#f8fbff;color:var(--deep);font-size:15px;font-weight:900;text-align:center}.split-stage{padding:10px;border:1px solid #dbe4ef;border-radius:10px;background:#f8fbff;text-align:center;color:var(--deep);font-size:12px;font-weight:800}.field input[type="range"]{width:120px;accent-color:var(--blue)}.quiz-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(290px,.75fr);gap:14px}.evidence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.evidence{min-height:220px}.evidence h3{margin:0 0 9px;color:var(--deep);font-size:15px}.evidence-body{color:var(--ink2);font-size:13px;line-height:1.65}.locked{display:grid;place-items:center;min-height:150px;color:var(--ink3);font-weight:800}.answer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.answer-grid button{min-height:108px;padding:6px}.answer-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.answer-structure-svg{display:block;width:100%;height:78px;overflow:visible}.answer-structure-svg .answer-bond{stroke:#111827;stroke-width:3.5;stroke-linecap:round}.answer-structure-svg .answer-atom{fill:#0f3d7a;font:900 20px/1 Inter,'Yu Gothic UI',sans-serif;text-anchor:middle;dominant-baseline:middle}.answer-structure-svg .answer-carbon{fill:#111827;font:900 18px/1 Inter,'Yu Gothic UI',sans-serif;text-anchor:middle;dominant-baseline:middle}.feedback{min-height:52px}.zone-label{fill:#64748b;font-size:10px;font-weight:800}.integral{fill:none;stroke:#0f766e;stroke-width:2}.nmr-integral-curve{fill:none;stroke:#ef4444;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.nmr-integral-label{fill:#dc2626;font-size:11px;font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:4px}.magnet{display:flex;justify-content:center;gap:14px;align-items:center;color:var(--ink2);font-size:12px;font-weight:800}.magnet .arrow{color:var(--orange);font-size:20px}.regression{font-variant-numeric:tabular-nums}
 .unknown-analysis-tabs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.unknown-analysis-tabs .action{min-width:94px}.unknown-chart{height:clamp(430px,60vh,650px)}
 .unknown-signal-label{fill:#52657d;font-size:11px;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+/* ⑤未知試料：分子式 → IR → MS → ¹H NMR → 物質の段階式 */
+.unknown-side [hidden]{display:none!important}
+.unknown-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0;padding:0;list-style:none}
+.unknown-steps li{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border:1px solid #dbe4ef;border-radius:10px;background:#f8fbff;color:var(--ink3);font-size:10.5px;font-weight:800;line-height:1.3;text-align:center}
+.unknown-steps li span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#cbd5e1;color:#fff;font-size:11px}
+.unknown-steps li.current{border-color:var(--blue);background:#eaf2ff;color:var(--deep)}.unknown-steps li.current span{background:var(--blue)}
+.unknown-steps li.done{border-color:#99d5c9;background:#ecfdf5;color:var(--green)}.unknown-steps li.done span{background:var(--green)}
+.unknown-found{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border:1px solid #cfe9e2;border-radius:10px;background:#f4fbf8;color:var(--deep);font-size:11.5px;font-weight:800;line-height:1.5}
+.unknown-question{margin:0;color:var(--deep);font-size:14px;font-weight:900;line-height:1.5}
+.unknown-choices{display:grid;grid-template-columns:1fr;gap:6px}.unknown-choices.ms{grid-template-columns:repeat(4,minmax(0,1fr))}
+.unknown-choices button{min-height:38px;padding:8px 11px;border:2px solid #d4dfec;border-radius:11px;background:#fff;color:var(--deep);font-size:12.5px;font-weight:800;text-align:left;cursor:pointer}
+.unknown-choices.ms button{text-align:center}.unknown-choices button:hover:not(:disabled){border-color:#7aa7ec}
+.unknown-choices button[data-result="correct"]{border-color:var(--green);background:#ecfdf5;color:#0f5f56}
+.unknown-choices button[data-result="wrong"]{border-color:#dc2626;background:#fef2f2;color:#991b1b}
+.unknown-choices button:disabled{opacity:.45;cursor:default}
+.unknown-analysis-tabs .action:disabled{opacity:.42;cursor:not-allowed}
+/* 授業モード：①〜③の物質名を「試料1〜8」に置き換え、構造式と出典番号を伏せる */
+.head-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.class-mode-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:8px 12px;border:1px solid #bfd0e7;border-radius:12px;background:#fff;color:var(--deep);box-shadow:var(--shadow-sm);font-size:12.5px;font-weight:800;cursor:pointer}
+.class-mode-btn:hover{border-color:#8fb0df}
+.class-mode-state{padding:2px 7px;border-radius:999px;background:#eef4ff;font-size:11px}
+.unknown-seed{color:var(--ink2);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;opacity:.8}
+.class-mode-btn[aria-pressed="true"]{border-color:var(--orange);background:#fff7ed;color:#c2410c}.class-mode-btn[aria-pressed="true"] .class-mode-state{background:var(--orange);color:#fff}
+body.class-mode #ir-structure,body.class-mode #panel-ir .ir-guide,body.class-mode #panel-ir .side-card>p.eyebrow:first-of-type,
+body.class-mode #ms-source-map,body.class-mode #panel-ms .ms-source-key,body.class-mode #ms-source-note,body.class-mode #panel-ms .side-card>p.eyebrow:nth-of-type(2),
+body.class-mode #nmr-structure,body.class-mode #panel-nmr .nmr-h-legend,body.class-mode #nmr-coupling-note,body.class-mode #panel-nmr .side-card>p.eyebrow:first-of-type,
+body.class-mode #ir-detail small,body.class-mode #ms-detail small,body.class-mode #nmr-detail small{display:none}
+body.class-mode #panel-ir .side-card::before,body.class-mode #panel-ms .side-card::before,body.class-mode #panel-nmr .side-card::before{content:'授業モード：物質名を「試料1〜8」に置き換え、構造式を伏せています。';grid-column:1/-1;display:block;padding:9px 11px;border-radius:10px;background:#fff7ed;color:#c2410c;font-size:11.5px;font-weight:800;line-height:1.5}
+@media(max-width:560px){.class-mode-long{display:none}.unknown-choices.ms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .nmr-detailed-structure{display:block;width:100%;height:220px;border:1px solid #dce5f0;border-radius:14px;background:#f8fbff}.nmr-detail-bond{stroke:#1f2937;stroke-width:4;stroke-linecap:round}.nmr-detail-atom{fill:#172033;font-size:24px;font-weight:900;text-anchor:middle;dominant-baseline:middle}.nmr-detail-atom.selected{fill:#1d4ed8}.nmr-detail-halo.selected{fill:#dbeafe;stroke:#3b82f6;stroke-width:2}.nmr-detail-halo.neighbor{fill:#ffedd5;stroke:#f97316;stroke-width:2}.nmr-detail-h.selected{fill:#1d4ed8}.nmr-detail-h.neighbor{fill:#c2410c}.nmr-carbon-index{fill:#1d4ed8;font-size:10px;font-weight:900;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px}.nmr-h-legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;color:var(--ink2);font-size:10px;font-weight:800}.nmr-h-legend span::before{content:'';display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:50%;vertical-align:-2px}.nmr-h-legend .assigned::before{background:#dbeafe;border:2px solid #3b82f6}.nmr-h-legend .coupling::before{background:#ffedd5;border:2px solid #f97316}.nmr-coupling-note{padding:9px 11px;border-radius:9px;background:#f8fbff;color:var(--deep);font-size:11px;font-weight:800;line-height:1.55}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}footer{padding:0 20px 25px;text-align:center;color:#a3adbc;font-size:10px;font-weight:600}
 body.is-fullscreen{height:100vh;overflow:hidden;display:flex;flex-direction:column}body.is-fullscreen header{position:static;padding-top:9px;flex:0 0 auto}body.is-fullscreen .head-row{margin-bottom:7px}body.is-fullscreen h1{font-size:24px}body.is-fullscreen main{max-width:none;width:100%;padding:9px 22px 10px;flex:1;min-height:0;display:flex}body.is-fullscreen .panel.active{width:100%;min-height:0;display:flex;flex-direction:column}body.is-fullscreen .layout,body.is-fullscreen .beer-layout,body.is-fullscreen .quiz-layout{flex:1;min-height:0}body.is-fullscreen .card{min-height:0}body.is-fullscreen .chart{height:100%;min-height:350px}body.is-fullscreen .beer-controls{overflow:auto}body.is-fullscreen .ir-reference{max-height:45vh;overflow:auto;flex:0 0 auto}body.is-fullscreen footer{display:none}
@@ -71,7 +100,7 @@ body.is-fullscreen .answer-grid button{min-height:88px}
 <header>
   <div class="head-row">
     <div class="title-block"><a class="back-link" href="index.html">← 一覧に戻る</a><h1>機器分析（IR・MS・NMR）</h1></div>
-    <button class="site-fullscreen-btn" id="fullscreen" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+    <div class="head-actions"><button class="class-mode-btn" id="class-mode-toggle" type="button" aria-pressed="false" title="①〜③の物質名を「試料1〜8」に置き換え、構造式を伏せます">授業モード<span class="class-mode-long">（①〜③の物質名を隠す）</span><span class="class-mode-state">オフ</span></button><button class="site-fullscreen-btn" id="fullscreen" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist" aria-label="分析方法">
     <button type="button" role="tab" aria-selected="true" data-tab="ir">① IRスペクトル</button>
@@ -124,10 +153,11 @@ body.is-fullscreen .answer-grid button{min-height:88px}
 
   <section class="panel" id="panel-unknown">
     <h2 class="lesson-title">未知試料の構造決定</h2>
-    <div class="toolbar"><label class="field">問題<select id="unknown-select"><option value="u1">未知試料 A</option><option value="u2">未知試料 B</option><option value="u3">未知試料 C</option><option value="u4">未知試料 D</option><option value="u5">未知試料 E</option><option value="u6">未知試料 F</option><option value="u7">未知試料 G</option><option value="u8">未知試料 H</option></select></label><button class="action" id="reset-unknown" type="button">解答をリセット</button></div>
+    <div class="toolbar"><label class="field">問題<select id="unknown-select"><option value="u1">未知試料 A</option><option value="u2">未知試料 B</option><option value="u3">未知試料 C</option><option value="u4">未知試料 D</option><option value="u5">未知試料 E</option><option value="u6">未知試料 F</option><option value="u7">未知試料 G</option><option value="u8">未知試料 H</option></select></label><button class="action" id="reset-unknown" type="button">解答をリセット</button><button class="action" id="shuffle-unknown" type="button">問題を入れ替える</button><span class="unknown-seed" id="unknown-seed" title="この番号が入った URL を配ると、生徒の端末でも A〜H の並びと授業モードの試料番号がそろいます"></span></div>
+    <div class="mini-note" style="text-align:center;margin:-6px 0 10px">分子式を手がかりに、IR → 質量分析 → ¹H NMR の順に読み取って構造を決めます。<span id="unknown-order-note"></span></div>
     <div class="quiz-layout">
       <div class="card visual-card"><div class="unknown-analysis-tabs" role="group" aria-label="表示する分析結果"><button class="action primary" type="button" data-unknown-spectrum="ir" aria-pressed="true">IR</button><button class="action" type="button" data-unknown-spectrum="ms" aria-pressed="false">質量分析</button><button class="action" type="button" data-unknown-spectrum="nmr" aria-pressed="false">¹H NMR</button><button class="action" id="unknown-hint-toggle" type="button" aria-pressed="false">振動域を重ねる</button></div><p class="eyebrow" id="unknown-spectrum-title">IR SPECTRUM</p><svg class="chart unknown-chart" id="unknown-chart" role="img" aria-label="未知試料の分析スペクトル"></svg></div>
-      <aside class="card side-card"><p class="eyebrow">IDENTIFICATION</p><div class="detail">IR・質量分析・¹H NMRのグラフを切り替えて、未知試料を特定します。</div><div class="answer-grid" id="unknown-answers"></div><div class="detail feedback" id="unknown-feedback">候補を選んでください。</div></aside>
+      <aside class="card side-card unknown-side"><p class="eyebrow">MOLECULAR FORMULA</p><div class="signal-info" id="unknown-formula"></div><div class="mini-note" id="unknown-ihd"></div><ol class="unknown-steps" id="unknown-steps" aria-label="構造決定の段階"></ol><div class="unknown-found" id="unknown-found" hidden></div><p class="eyebrow" id="unknown-step-title">STEP 1　IR SPECTRUM</p><p class="unknown-question" id="unknown-question" tabindex="-1"></p><div class="unknown-choices" id="unknown-choices" role="group" aria-labelledby="unknown-question"></div><div class="answer-grid" id="unknown-answers" hidden></div><div class="detail feedback" id="unknown-feedback" aria-live="polite">選択肢から選んでください。</div><button class="action primary" id="unknown-next" type="button" hidden>次へ</button></aside>
     </div>
   </section>
   <div class="sr-only" id="live" aria-live="polite"></div>
@@ -637,9 +667,9 @@ $('split-step').addEventListener('click',()=>{const s=NMR[nmrKey].h1[nmrIndex],n
 const nmrRangeToggle=$('nmr-range-toggle');nmrRangeToggle.addEventListener('click',()=>{nmrOverlayVisible=!nmrOverlayVisible;nmrRangeToggle.setAttribute('aria-pressed',nmrOverlayVisible);nmrRangeToggle.textContent=nmrOverlayVisible?'化学シフト範囲を隠す':'化学シフト範囲を重ねる';$('nmr-range-info').hidden=!nmrOverlayVisible;if(!nmrOverlayVisible){nmrRangeIndex=-1;$('nmr-range-info').textContent=nmrNucleus.value==='h1'?'半透明の帯を選ぶと、¹Hの化学シフト範囲と代表的な環境を表示します。':'半透明の帯を選ぶと、¹³Cの化学シフト範囲と代表的な炭素環境を表示します。'}drawNMR()});$('nmr-overlay-opacity').addEventListener('input',e=>{$('nmr-opacity-out').textContent=`${Math.round(+e.target.value*100)}%`;if(nmrOverlayVisible)drawNMR()});
 
 const UNKNOWN={
-u1:{answer:'ethylAcetate',irKey:'ethylAcetate',nmrKey:'ethylAcetate',ms:{max:100,sdbsPeaks:SDBS_MS.ethylAcetate.peaks,peaks:SDBS_MS.ethylAcetate.peaks.map(([mz,int])=>({mz,int}))},reason:'IRのエステルC=OとC–O、分子イオンm/z 88、¹H NMRの3:2:3の水素環境が一致する。'},
+u1:{answer:'ethylAcetate',formula:'C₄H₈O₂',irKey:'ethylAcetate',nmrKey:'ethylAcetate',ms:{max:100,sdbsPeaks:SDBS_MS.ethylAcetate.peaks,peaks:SDBS_MS.ethylAcetate.peaks.map(([mz,int])=>({mz,int}))},reason:'IRのエステルC=OとC–O、分子イオンm/z 88、¹H NMRの面積比 2:3:3（δ の大きい左から、O–CH₂ の四重線・C=O 隣の CH₃ の一重線・CH₃ の三重線）が一致する。'},
 u2:{answer:'ethanol',irKey:'ethanol',nmrKey:'ethanol',ms:MS.ethanol,reason:'IRの幅広いO–H、分子イオンm/z 46と基準ピークm/z 31、CH₃CH₂–の三重線と四重線が一致する。'},
-u3:{answer:'acetone',irKey:'acetone',nmrKey:'acetone',ms:MS.acetone,reason:'IRの強いC=O、分子イオンm/z 58と基準ピークm/z 43、δ 2.17の6H一重線が一致する。'},
+u3:{answer:'acetone',irKey:'acetone',nmrKey:'acetone',ms:MS.acetone,reason:'IRの強いC=O、分子イオンm/z 58と基準ピークm/z 43、δ 2.15の6H一重線が一致する。'},
 u4:{answer:'methanol',irKey:'methanol',nmrKey:'methanol',ms:MS.methanol,reason:'IRの幅広いO–HとC–O、分子イオンm/z 32、¹H NMRの3H一重線と交換性OHが一致する。'},
 u5:{answer:'isopropanol',irKey:'isopropanol',nmrKey:'isopropanol',ms:MS.isopropanol,reason:'IRのO–Hと第二級アルコールのC–O、¹H NMRの6H二重線と1H七重線が一致する。MSでは分子イオン m/z 60 はごく弱くほとんど見えないが、m/z 59（M−H）と基準ピーク m/z 45（CH₃が外れたα開裂）から分子量60と推定できる。'},
 u6:{answer:'propanal',irKey:'propanal',nmrKey:'propanal',ms:MS.propanal,reason:'IRの強いC=Oと約2725 cm⁻¹のアルデヒドC–H、分子イオンm/z 58、¹H NMRのδ 9.75のアルデヒドHが一致する。'},
@@ -655,7 +685,76 @@ const ANSWERS=[
 {key:'isopropanol',name:'2-プロパノール',structure:'(CH₃)₂CHOH',mass:'60.10'},
 {key:'propanal',name:'プロパナール（プロピオンアルデヒド）',structure:'CH₃CH₂CHO',mass:'58.08'},
 {key:'acetic',name:'エタン酸（酢酸）',structure:'CH₃COOH',mass:'60.05'}];
-let unknownKey='u1',unknownSpectrum='ir',unknownHint=false,unknownAnswer=null;
+let unknownKey='u1',unknownSpectrum='ir',unknownHint=false,unknownAnswer=null,unknownStage=0,unknownChoice=[null,null,null],unknownSolved=[false,false,false];
+// 問題の並び：選択肢の値 u1〜u8（未知試料 A〜H）を UNKNOWN のどの物質に当てるか。並び番号（unknownSeed）から決める（setUnknownSeed）
+const UNKNOWN_IDS=Object.keys(UNKNOWN),STAGE_VIEWS=['ir','ms','nmr'];
+let unknownSlots=Object.fromEntries(UNKNOWN_IDS.map(id=>[id,id]));
+const currentUnknown=()=>UNKNOWN[unknownSlots[unknownKey]];
+function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffled(list,rand=Math.random){const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function shuffleUnknownSlots(rand){const order=shuffled(UNKNOWN_IDS,rand);unknownSlots=Object.fromEntries(UNKNOWN_IDS.map((id,i)=>[id,order[i]]))}
+function resetUnknownProgress(){unknownStage=0;unknownChoice=[null,null,null];unknownSolved=[false,false,false];unknownSpectrum='ir';unknownHint=false;unknownAnswer=null}
+// 分子式（MS の分子イオンの式から作る。MS にない物質だけ UNKNOWN に formula を書く）
+const SUBSCRIPTS='₀₁₂₃₄₅₆₇₈₉',NOMINAL_MASS={C:12,H:1,N:14,O:16,F:19,Cl:35,Br:79,I:127},ELEMENT_ORDER=['C','H','N','O','F','Cl','Br','I'];
+function formulaInfo(q){
+  const formula=(q.formula||MS[q.answer].formula).replace(/[⁺•]/g,''),plain=formula.replace(/[₀-₉]/g,c=>String(SUBSCRIPTS.indexOf(c))),counts={};
+  plain.replace(/([A-Z][a-z]?)(\d*)/g,(_,sym,n)=>{counts[sym]=(counts[sym]||0)+(n?+n:1);return ''});
+  const C=counts.C||0,H=counts.H||0,N=counts.N||0,X=['F','Cl','Br','I'].reduce((t,k)=>t+(counts[k]||0),0),
+    order=ELEMENT_ORDER.filter(k=>counts[k]),M=order.reduce((t,k)=>t+NOMINAL_MASS[k]*counts[k],0);
+  return{formula,counts,C,H,N,X,ihd:(2*C+2+N-H-X)/2,M,massText:order.map(k=>`${NOMINAL_MASS[k]}×${counts[k]}`).join(' + ')};
+}
+function ihdText(f){
+  let calc=`(2×${f.C} + 2${f.N?` + ${f.N}`:''} − ${f.H}${f.X?` − ${f.X}`:''}) ÷ 2 = ${f.ihd}`;
+  const meaning=f.ihd===0?'二重結合も環もない（単結合だけ）。':f.ihd===1?'二重結合（C=O か C=C）か環が1つある。':`二重結合や環が合わせて ${f.ihd} つある。`;
+  return `IHD = (2C + 2 + N − H − X) ÷ 2 = ${calc}。O は式に入らない。IHD ${f.ihd} なので、${meaning}`;
+}
+// 段階1 IR：官能基の判定は IR の peaks の label から自動で決める
+const IR_CHOICES=[{id:'alcohol',label:'O–H（アルコール）'},{id:'acid',label:'O–H（カルボン酸）と C=O'},{id:'carbonyl',label:'C=O（ケトン・アルデヒド）'},{id:'ester',label:'C=O と C–O（エステル）'},{id:'alkene',label:'C=C（アルケン）'}];
+function irCategory(key){const has=t=>IR[key].peaks.some(p=>p.label.includes(t)),oh=has('O–H'),co=has('C=O');if(oh&&co)return'acid';if(oh)return'alcohol';if(co&&has('C–O'))return'ester';if(co)return'carbonyl';return'alkene'}
+const IR_EXPLAIN={
+alcohol:'3200–3600 cm⁻¹ に幅広い O–H の吸収があり、1700–1750 cm⁻¹ の C=O の吸収はない。ヒドロキシ基をもつアルコールと考えられる。',
+acid:'2500–3000 cm⁻¹ を中心にとても幅広い O–H の吸収があり、1700–1750 cm⁻¹ に強い C=O の吸収もある。カルボキシ基をもつカルボン酸と考えられる。',
+carbonyl:'1700–1750 cm⁻¹ に強い C=O の吸収がある。幅広い O–H の吸収はなく、エステルのような強い C–O の吸収（1050–1410 cm⁻¹）もない。ケトンかアルデヒドと考えられる。どちらかは ¹H NMR で δ 9.0–10.0 のアルデヒド H があるかで確かめる。',
+ester:'1700–1750 cm⁻¹ に強い C=O、1050–1410 cm⁻¹ に強い C–O の吸収があり、幅広い O–H の吸収はない。エステルと考えられる。',
+alkene:'1620–1680 cm⁻¹ に C=C の吸収がある。'};
+function irExplain(q){
+  const peaks=IR[q.irKey].peaks,used=peaks.filter(p=>/O–H|C=O|C–O/.test(p.label)).sort((a,b)=>b.wn-a.wn),ald=peaks.filter(p=>p.label.includes('アルデヒドC–H')).map(p=>p.wn).sort((a,b)=>a-b);
+  let t=IR_EXPLAIN[irCategory(q.irKey)];
+  if(ald.length)t+=`約 ${ald.join('・')} cm⁻¹ の弱い吸収はアルデヒドの C–H（データブックにない参考の帯）で、アルデヒドの手がかりになる。`;
+  // C–O の帯（1050–1410 cm⁻¹）に入る CH₃ の変角は、C–O と取り違えやすいので一言そえる
+  const bend=peaks.filter(p=>p.label.includes('CH₃ 変角')&&p.wn>=1050&&p.wn<=1410).map(p=>p.wn);
+  if(bend.length)t+=`約 ${bend.join('・')} cm⁻¹ の吸収は CH₃ の変角（C–H の曲げ）で、C–O ではない。`;
+  return t+`<br>読み取った吸収：${used.map(p=>`${p.wn} cm⁻¹（${p.label}）`).join('、')}`;
+}
+const IR_HINT='「振動域を重ねる」を押すと、データブックの波数範囲が帯で重なる。3200–3600 cm⁻¹（アルコールの O–H）、2500–3000 cm⁻¹（カルボン酸の O–H）、1700–1750 cm⁻¹（C=O）、1050–1410 cm⁻¹（C–O）に強い吸収があるかを確かめて、もう一度選ぼう。なお、C–O の帯の中でも 1360–1390 cm⁻¹ 付近の吸収は、ふつう CH₃ の変角で、C–O ではない。';
+// 段階2 MS：分子イオンの m/z は分子式の質量数の和。候補は M と、グラフにある M より小さい m/z（M−1 を優先、残りは強い順）
+const msPlot=q=>q.ms.sdbsPeaks||q.ms.peaks.map(p=>[p.mz,p.int]);
+function msOptions(q,M){const plot=msPlot(q),picks=[],add=v=>{if(v>0&&v!==M&&!picks.includes(v)&&picks.length<3)picks.push(v)};if(plot.some(([mz])=>mz===M-1))add(M-1);plot.filter(([mz])=>mz<M).sort((a,b)=>b[1]-a[1]).forEach(([mz])=>add(mz));return[M,...picks].sort((a,b)=>a-b)}
+function msExplain(q,f){
+  const plot=msPlot(q),base=plot.reduce((a,b)=>b[1]>a[1]?b:a),mPeak=plot.find(([mz])=>mz===f.M),trace=!mPeak||((MS[q.answer]||{}).peaks||[]).some(p=>p.mz===f.M&&p.trace);
+  let t=`分子式 ${f.formula} の質量数の和は ${f.massText} = ${f.M}。分子から電子が1個とれただけの分子イオン M⁺ は m/z ${f.M} に出る。`;
+  if(trace){const top=plot.filter(([mz])=>mz<f.M).reduce((a,b)=>b[0]>a[0]?b:a),d=f.M-top[0];t+=`このスペクトルでは m/z ${f.M} の分子イオンはごく弱く、ほとんど見えない（SDBS の掲載ピークにない）。いちばん右の m/z ${top[0]} は${d===1?' H が1個とれた':''} M−${d} のイオンで、分子イオンではない。`}
+  else t+=`グラフの m/z ${f.M} の棒（相対強度 ${mPeak[1]}%）がこれにあたる。${mPeak[1]<10?'分子イオンのピークは小さいことが多い。':''}`;
+  // M より右の小さな棒：M+1 は ¹³C を含む分子、M+2 以上は不純物など（どちらも分子イオンではない）
+  plot.filter(([mz])=>mz>f.M).sort((a,b)=>a[0]-b[0]).forEach(([mz])=>{t+=mz===f.M+1?`m/z ${mz} は ¹³C を含む分子（M＋1）の小さな棒。`:`m/z ${mz} は不純物などの小さな棒で、分子イオンではない。`});
+  return t+`基準ピーク（いちばん高い棒）は m/z ${base[0]}。`;
+}
+const msHint=f=>`分子イオン M⁺ は、分子から電子が1個とれただけのイオン。分子式 ${f.formula} から質量数の和を計算しよう（C = 12、H = 1、O = 16）。いちばん高い棒（基準ピーク）が分子イオンとは限らない。`;
+// 段階3 ¹H NMR：シグナル数と面積比（δ の大きい左側から）は NMR の h1 の h から自動で作る
+const nmrSignalsSorted=key=>[...NMR[key].h1].sort((a,b)=>b.ppm-a.ppm),nmrPattern=key=>nmrSignalsSorted(key).map(x=>parseInt(x.h,10));
+const patternLabel=p=>p.length===1?'1本':`${p.length}本　面積比 ${p.join(' : ')}`;
+function nmrOptions(q){const own=nmrPattern(q.nmrKey),k=p=>p.join(':'),seen=new Set([k(own)]),out=[own],add=p=>{if(out.length<4&&!seen.has(k(p))){seen.add(k(p));out.push(p)}};add([...own].reverse());const others=UNKNOWN_IDS.map(id=>nmrPattern(UNKNOWN[id].nmrKey));others.filter(p=>p.length===own.length).forEach(add);others.forEach(add);return out.sort((a,b)=>a.length-b.length||k(a).localeCompare(k(b)))}
+function nmrExplain(q,f){
+  const sig=nmrSignalsSorted(q.nmrKey),p=sig.map(x=>parseInt(x.h,10)),sum=p.reduce((a,b)=>a+b,0);
+  let t=p.length===1?`シグナルは1本だけ。分子式の H ${f.H} 個がすべて同じ環境（等価）にある。`:`シグナルは ${p.length} 本で、H の環境が ${p.length} 種類ある。積分曲線の段の高さから、面積比は左（δ が大きい側）から ${p.join(' : ')}。合計 ${sum} は分子式の H の数 ${f.H} と一致する。`;
+  t+=sig.filter(x=>x.broad).map(x=>`δ ${x.ppm} の幅広いシグナルは O–H の H。`).join('');
+  return t+'化学シフトと分裂（多重度）も見ながら、次へ進んで物質を選ぼう。';
+}
+const nmrHint=f=>`積分曲線（階段状の線）の段の高さを比べよう。段の高さの比が H の数の比になる。シグナルの数は、δ の数字が付いたピークのまとまりの数。合計が分子式の H の数 ${f.H} になるかも確かめよう。`;
+function unknownQuiz(q,f){return[
+  {title:'STEP 1　IR SPECTRUM',step:'IR',question:'IR スペクトルから分かる主な官能基（functional group）は？',view:'ir',options:IR_CHOICES,correct:irCategory(q.irKey),explain:()=>irExplain(q),hint:IR_HINT,next:'次へ：質量分析',result:id=>IR_CHOICES.find(c=>c.id===id).label},
+  {title:'STEP 2　MASS SPECTRUM',step:'MS',question:'分子イオン（molecular ion, M⁺）の m/z は？',view:'ms',options:msOptions(q,f.M).map(v=>({id:String(v),label:`m/z ${v}`})),correct:String(f.M),explain:()=>msExplain(q,f),hint:msHint(f),next:'次へ：¹H NMR',result:id=>`分子イオン m/z ${id}`},
+  {title:'STEP 3　¹H NMR SPECTRUM',step:'¹H NMR',question:'シグナルの数と面積比（左から順に）は？',view:'nmr',options:nmrOptions(q).map(p=>({id:p.join(':'),label:patternLabel(p)})),correct:nmrPattern(q.nmrKey).join(':'),explain:()=>nmrExplain(q,f),hint:nmrHint(f),next:'次へ：物質を選ぶ',result:id=>patternLabel(id.split(':').map(Number))}]}
 function drawUnknownIRHint(svg,d,x){
   const plotH=d.h-d.top-d.bottom,lane=plotH/IR_RANGES.length;
   IR_RANGES.forEach((r,i)=>{
@@ -673,7 +772,7 @@ function drawUnknownNMRHint(svg,d,x){
   });
 }
 function drawUnknownSpectrum(){
-  const svg=$('unknown-chart'),d=dims(svg),q=UNKNOWN[unknownKey];
+  const svg=$('unknown-chart'),d=dims(svg),q=currentUnknown();
   clear(svg);
   if(unknownSpectrum==='ir'){
     const data=IR[q.irKey],x=v=>d.left+(4000-v)/3600*(d.w-d.left-d.right),y=v=>d.top+(100-v)/100*(d.h-d.top-d.bottom);
@@ -686,8 +785,8 @@ function drawUnknownSpectrum(){
   }else if(unknownSpectrum==='ms'){
     const data=q.ms,plot=data.sdbsPeaks||data.peaks.map(p=>[p.mz,p.int]),x=v=>d.left+v/data.max*(d.w-d.left-d.right),y=v=>d.h-d.bottom-v/110*(d.h-d.top-d.bottom),step=data.max>80?20:10;
     axes(svg,d,Array.from({length:Math.floor(data.max/step)+1},(_,i)=>i*step),[0,25,50,75,100],x,y,'m/z','相対強度 [%]');
-    // 分子イオン付近（3%以上のうち m/z が最大の棒）は強度が小さくても必ず m/z を書く。ほかのラベルと重なるときは上へずらす
-    const tall=plot.filter(([,v])=>v>=3),mTop=(tall.length?tall:plot).reduce((a,b)=>b[0]>a[0]?b:a)[0],placed=[];
+    // 分子イオンの棒（分子式から出した M）は強度が小さくても必ず m/z を書く。M の棒がないとき（2-プロパノールなど）は、3%以上のうち m/z が最大の棒に書く。ほかのラベルと重なるときは上へずらす
+    const M=formulaInfo(q).M,tall=plot.filter(([,v])=>v>=3),mTop=plot.some(([mz])=>mz===M)?M:(tall.length?tall:plot).reduce((a,b)=>b[0]>a[0]?b:a)[0],placed=[];
     plot.forEach(([mz,int])=>{svg.append(el('line',{x1:x(mz),y1:y(0),x2:x(mz),y2:y(int),stroke:'#2563eb','stroke-width':data.max>100?1.6:2}));if(int>=35||mz===mTop){let ty=y(int)-9;placed.forEach(([px,py])=>{if(Math.abs(px-x(mz))<24&&Math.abs(py-ty)<14)ty=py-14});placed.push([x(mz),ty]);svg.append(el('text',{x:x(mz),y:ty,'text-anchor':'middle',class:'tick-label'},mz))}});
     $('unknown-spectrum-title').textContent='MASS SPECTRUM';
     svg.setAttribute('aria-label','未知試料の質量スペクトル');
@@ -736,17 +835,90 @@ function drawAnswerStructure(svg,key){
   }
 }
 function renderUnknown(){
-  const q=UNKNOWN[unknownKey],host=$('unknown-answers'),hint=$('unknown-hint-toggle');
-  host.innerHTML='';
-  ANSWERS.forEach(({key,name,structure,mass})=>{const b=document.createElement('button'),formula=el('svg',{viewBox:'0 0 290 100',class:'answer-structure-svg','aria-hidden':'true'}),mw=document.createElement('span');b.type='button';b.className='fragment-option answer-choice';b.setAttribute('aria-pressed',key===unknownAnswer);b.setAttribute('aria-label',`${name}、${structure}、分子量 ${mass}`);drawAnswerStructure(formula,key);mw.className='fragment-option-meta';mw.textContent=`分子量 ${mass}`;b.append(formula,mw);b.addEventListener('click',()=>{unknownAnswer=key;renderUnknown();$('unknown-feedback').innerHTML=key===q.answer?`<strong>正解：${name}。</strong><br>${q.reason}`:'<strong>不正解。</strong><br>IRの官能基、MSの分子イオン、NMRのシグナル数と積分比をもう一度対応させよう。'});host.append(b)});
-  document.querySelectorAll('[data-unknown-spectrum]').forEach(b=>{const on=b.dataset.unknownSpectrum===unknownSpectrum;b.setAttribute('aria-pressed',on);b.classList.toggle('primary',on)});
+  const q=currentUnknown(),f=formulaInfo(q),quiz=unknownQuiz(q,f),host=$('unknown-answers'),hint=$('unknown-hint-toggle'),choices=$('unknown-choices'),fb=$('unknown-feedback'),next=$('unknown-next'),reach=Math.min(unknownStage,2);
+  $('unknown-formula').innerHTML=`<div><small>分子式（molecular formula）</small><strong>${f.formula}</strong></div><div><small>不飽和度（IHD）</small><strong>${f.ihd}</strong></div>`;
+  $('unknown-ihd').textContent=ihdText(f);
+  const steps=$('unknown-steps');steps.innerHTML='';
+  ['IR','質量分析','¹H NMR','物質を選ぶ'].forEach((name,i)=>{const li=document.createElement('li'),num=document.createElement('span');num.textContent=i+1;li.className=i<unknownStage?'done':i===unknownStage?'current':'';if(i===unknownStage)li.setAttribute('aria-current','step');li.append(num,name);steps.append(li)});
+  const found=$('unknown-found');found.innerHTML='';
+  quiz.forEach((s,i)=>{if(!unknownSolved[i])return;const line=document.createElement('div');line.textContent=`${s.step}：${s.result(unknownChoice[i])}`;found.append(line)});
+  found.hidden=!found.childElementCount;
+  choices.innerHTML='';host.innerHTML='';
+  if(unknownStage<3){
+    const s=quiz[unknownStage],picked=unknownChoice[unknownStage],solved=unknownSolved[unknownStage];
+    $('unknown-step-title').textContent=s.title;$('unknown-question').textContent=s.question;
+    choices.className=`unknown-choices ${s.view}`;choices.hidden=false;host.hidden=true;
+    s.options.forEach(o=>{const b=button(o.label,o.id===picked,()=>{if(unknownSolved[unknownStage])return;unknownChoice[unknownStage]=o.id;unknownSolved[unknownStage]=o.id===s.correct;renderUnknown()});if(o.id===picked)b.dataset.result=o.id===s.correct?'correct':'wrong';if(solved&&o.id!==picked)b.disabled=true;choices.append(b)});
+    fb.innerHTML=picked===null?'選択肢から選んでください。':solved?`<strong>正解。</strong><br>${s.explain()}`:`<strong>もう一度。</strong><br>${s.hint}`;
+    next.hidden=!solved;next.textContent=s.next;
+  }else{
+    $('unknown-step-title').textContent='STEP 4　IDENTIFICATION';$('unknown-question').textContent='分かったことに合う物質を、候補から選ぼう。';
+    choices.hidden=true;host.hidden=false;next.hidden=true;
+    ANSWERS.forEach(({key,name,structure,mass})=>{const b=document.createElement('button'),formula=el('svg',{viewBox:'0 0 290 100',class:'answer-structure-svg','aria-hidden':'true'}),mw=document.createElement('span');b.type='button';b.className='fragment-option answer-choice';b.setAttribute('aria-pressed',key===unknownAnswer);b.setAttribute('aria-label',`${name}、${structure}、分子量 ${mass}`);drawAnswerStructure(formula,key);mw.className='fragment-option-meta';mw.textContent=`分子量 ${mass}`;b.append(formula,mw);b.addEventListener('click',()=>{unknownAnswer=key;renderUnknown()});host.append(b)});
+    const chosen=ANSWERS.find(a=>a.key===unknownAnswer);
+    fb.innerHTML=!chosen?'候補を選んでください。':chosen.key===q.answer?`<strong>正解：${chosen.name}。</strong><br>${q.reason}`:'<strong>不正解。</strong><br>IRの官能基、MSの分子イオン、NMRのシグナル数と積分比をもう一度対応させよう。';
+  }
+  document.querySelectorAll('[data-unknown-spectrum]').forEach(b=>{const open=STAGE_VIEWS.indexOf(b.dataset.unknownSpectrum)<=reach,on=b.dataset.unknownSpectrum===unknownSpectrum;b.disabled=!open;b.title=open?'':'前の段階に正解すると見られます';b.setAttribute('aria-pressed',on);b.classList.toggle('primary',on)});
   hint.hidden=unknownSpectrum==='ms';hint.setAttribute('aria-pressed',unknownHint);hint.textContent=unknownSpectrum==='nmr'?(unknownHint?'化学シフト領域を隠す':'化学シフト領域を重ねる'):(unknownHint?'振動域を隠す':'振動域を重ねる');
   requestAnimationFrame(drawUnknownSpectrum);
 }
-document.querySelectorAll('[data-unknown-spectrum]').forEach(b=>b.addEventListener('click',()=>{unknownSpectrum=b.dataset.unknownSpectrum;unknownHint=false;renderUnknown()}));
+document.querySelectorAll('[data-unknown-spectrum]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;unknownSpectrum=b.dataset.unknownSpectrum;unknownHint=false;renderUnknown()}));
 $('unknown-hint-toggle').addEventListener('click',()=>{unknownHint=!unknownHint;renderUnknown()});
-$('unknown-select').addEventListener('change',e=>{unknownKey=e.target.value;unknownSpectrum='ir';unknownHint=false;unknownAnswer=null;$('unknown-feedback').textContent='候補を選んでください。';renderUnknown()});
-$('reset-unknown').addEventListener('click',()=>{unknownSpectrum='ir';unknownHint=false;unknownAnswer=null;$('unknown-feedback').textContent='候補を選んでください。';renderUnknown()});
+$('unknown-next').addEventListener('click',()=>{if(unknownStage>2||!unknownSolved[unknownStage])return;unknownStage++;unknownSpectrum=STAGE_VIEWS[Math.min(unknownStage,2)];unknownHint=false;renderUnknown();$('unknown-question').focus()});
+$('unknown-select').addEventListener('change',e=>{unknownKey=e.target.value;resetUnknownProgress();renderUnknown()});
+$('reset-unknown').addEventListener('click',()=>{resetUnknownProgress();renderUnknown()});
+$('shuffle-unknown').addEventListener('click',()=>{try{const u=new URL(location.href);u.searchParams.delete('unknownSample');history.replaceState(history.state,'',u.href)}catch(_){}setUnknownSeed(newSeed(),false);unknownKey='u1';$('unknown-select').value='u1';resetUnknownProgress();renderUnknown();$('live').textContent=`未知試料 A〜H の物質を入れ替えました。並び番号は ${unknownSeed} です。`});
+// 並び番号（シード）：A〜H の並びと授業モードの試料番号を決める整数。URL の unknownSeed に入れておくと、どの端末でも同じ並びになる
+// unknownFixed が true のときは A〜H を u1〜u8 の固定の並びにする（シードは授業モードの番号だけに使う）
+let unknownSeed=0,unknownFixed=false;
+const newSeed=()=>1000+Math.floor(Math.random()*9000);
+function writeSeedToURL(){try{const u=new URL(location.href);u.searchParams.set('unknownSeed',String(unknownSeed));if(unknownFixed)u.searchParams.set('unknownShuffle','0');else u.searchParams.delete('unknownShuffle');history.replaceState(history.state,'',u.href)}catch(_){}}
+function showUnknownSeed(){
+  $('unknown-seed').textContent=unknownFixed?'並び：固定':`並び番号 ${unknownSeed}`;
+  $('unknown-order-note').textContent=unknownFixed?'A〜H の並びは URL で固定しています。':'並び番号が同じ URL なら、どの端末でも A〜H の並びが同じになります。';
+}
+function setUnknownSeed(seed,fixed){
+  unknownSeed=seed;unknownFixed=fixed;
+  if(fixed)unknownSlots=Object.fromEntries(UNKNOWN_IDS.map(id=>[id,id]));else shuffleUnknownSlots(mulberry32(seed));
+  const wasOn=classMode;if(wasOn)setClassMode(false,false);
+  buildClassNames(seed);
+  if(wasOn)setClassMode(true,false);
+  showUnknownSeed();writeSeedToURL();
+}
+
+// 授業モード：①〜③（④も同じパネル）の物質名を「試料1〜8」に置き換える。番号は並び番号（unknownSeed）から決める
+const CLASS_MODE_KEY='analytical-spectroscopy-class-mode',
+  CLASS_NAMES={ethanol:['エタノール'],methanol:['メタノール'],propanol:['1-プロパノール'],isopropanol:['2-プロパノール'],propanal:['プロパナール（プロピオンアルデヒド）','プロピオンアルデヒド','プロパナール'],acetone:['プロパノン（アセトン）','プロパノン','アセトン'],acetic:['エタン酸（酢酸）','エタン酸','酢酸'],ethylAcetate:['エタン酸エチル（酢酸エチル）','エタン酸エチル','酢酸エチル']},
+  classPanels=['panel-ir','panel-ms','panel-nmr'].map($),
+  classSelects=['ir-select','ir-compare','ms-select','nmr-select'].map($);
+let classMode=false,classNumbers={},classNameMap=new Map(),classNameRe=/$^/g;
+// A〜H のシャッフルと別の乱数列にするため、シードを混ぜてから使う
+function buildClassNames(seed){
+  classNumbers=Object.fromEntries(shuffled(Object.keys(CLASS_NAMES),mulberry32((seed^0x5bd1e995)>>>0)).map((k,i)=>[k,i+1]));
+  const pairs=Object.entries(CLASS_NAMES).flatMap(([k,names])=>names.map(n=>[n,`試料${classNumbers[k]}`])).sort((a,b)=>b[0].length-a[0].length);
+  classNameMap=new Map(pairs);
+  classNameRe=new RegExp(pairs.map(([n])=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
+}
+classSelects.forEach(sel=>[...sel.options].forEach((o,i)=>{o.dataset.label=o.textContent;o.dataset.order=i}));
+function maskClassText(root){
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeType===1?(n.localName==='svg'||n.localName==='select'?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_SKIP):NodeFilter.FILTER_ACCEPT});
+  let n;while((n=walker.nextNode())){const t=n.nodeValue,r=t.replace(classNameRe,m=>classNameMap.get(m));if(r!==t)n.nodeValue=r}
+}
+const classObserver=new MutationObserver(records=>{if(!classMode)return;const outsideSvg=records.some(r=>{const t=r.target.nodeType===1?r.target:r.target.parentElement;return t&&!t.closest('svg')});if(outsideSvg)maskClassAll()});
+function observeClassPanels(){classPanels.forEach(p=>classObserver.observe(p,{childList:true,subtree:true,characterData:true}))}
+function maskClassAll(){classObserver.disconnect();classPanels.forEach(maskClassText);observeClassPanels()}
+function applyClassSelects(){
+  const rank=o=>!o.value?-1:classMode&&classNumbers[o.value]?classNumbers[o.value]:100+Number(o.dataset.order);
+  classSelects.forEach(sel=>{const value=sel.value,opts=[...sel.options];opts.forEach(o=>{o.textContent=classMode&&classNumbers[o.value]?`試料${classNumbers[o.value]}`:o.dataset.label});opts.sort((a,b)=>rank(a)-rank(b)).forEach(o=>sel.append(o));sel.value=value});
+}
+function setClassMode(on,save=true){
+  classMode=on;document.body.classList.toggle('class-mode',on);
+  const b=$('class-mode-toggle');b.setAttribute('aria-pressed',on);b.querySelector('.class-mode-state').textContent=on?'オン':'オフ';
+  applyClassSelects();
+  if(on)maskClassAll();else{classObserver.disconnect();drawIR();drawMS();drawNMR()}
+  if(save){try{localStorage.setItem(CLASS_MODE_KEY,on?'1':'0')}catch(_){}}
+}
+$('class-mode-toggle').addEventListener('click',()=>{setClassMode(!classMode);$('live').textContent=classMode?'授業モードをオンにしました。①〜③の物質名を試料番号に置き換えています。':'授業モードをオフにしました。'});
 
 const tabs=[...document.querySelectorAll('[role="tab"]')];function activateTab(index){const selected=tabs[index],key=selected.dataset.tab;tabs.forEach((t,i)=>{t.setAttribute('aria-selected',i===index);t.tabIndex=i===index?0:-1});document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));$(`panel-${key}`).classList.add('active');requestAnimationFrame(()=>{if(key==='ir')drawIR();if(key==='ms')drawMS();if(key==='nmr'){nmrNucleus.value=selected.dataset.nmrNucleus||'h1';syncNmrNucleus()}if(key==='unknown')renderUnknown()})}
 tabs.forEach((tab,i)=>{tab.addEventListener('click',()=>activateTab(i));tab.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight')n=(i+1)%tabs.length;if(e.key==='ArrowLeft')n=(i-1+tabs.length)%tabs.length;if(e.key==='Home')n=0;if(e.key==='End')n=tabs.length-1;if(n!==undefined){e.preventDefault();tabs[n].focus();activateTab(n)}})});
@@ -758,17 +930,27 @@ const params=new URLSearchParams(location.search),sample=params.get('sample'),
   nmrSample=params.get('nmrSample'),nmrSignal=Number(params.get('nmrSignal')),
   unknownSample=params.get('unknownSample'),unknownView=params.get('unknownSpectrum'),
   unknownHintParam=params.get('unknownHint');
-if(sample&&IR[sample]){irKey=sample;$('ir-select').value=sample}
+// URL の値は、そのオブジェクト自身のキーで、しかも選択肢にある値だけ受け付ける（constructor などの継承プロパティを弾く）
+const ownKey=(obj,k,sel)=>k!==null&&Object.prototype.hasOwnProperty.call(obj,k)&&(!sel||[...sel.options].some(o=>o.value===k));
+if(ownKey(IR,sample,$('ir-select'))){irKey=sample;$('ir-select').value=sample}
 if(Number.isInteger(peak)&&peak>=0&&peak<IR[irKey].peaks.length)irIndex=peak;
 if(rangeParam!==null){const range=Number(rangeParam);if(Number.isInteger(range)&&range>=0&&range<IR_RANGES.length)irRangeIndex=range}
-if(msSample&&MS[msSample]){msKey=msSample;$('ms-select').value=msSample}
+if(ownKey(MS,msSample,$('ms-select'))){msKey=msSample;$('ms-select').value=msSample}
 if(params.get('msPeak')!==null&&Number.isInteger(msPeak)&&msPeak>=0&&msPeak<MS[msKey].peaks.length)msIndex=msPeak;
-if(nmrSample&&NMR[nmrSample]){nmrKey=nmrSample;$('nmr-select').value=nmrSample}
+if(ownKey(NMR,nmrSample,$('nmr-select'))){nmrKey=nmrSample;$('nmr-select').value=nmrSample}
 if(params.get('nmrSignal')!==null&&Number.isInteger(nmrSignal)&&nmrSignal>=0&&nmrSignal<NMR[nmrKey].h1.length)nmrIndex=nmrSignal;
-if(unknownSample&&UNKNOWN[unknownSample]){unknownKey=unknownSample;$('unknown-select').value=unknownSample}
-if(['ir','ms','nmr'].includes(unknownView))unknownSpectrum=unknownView;
+// 問題の並び：unknownSeed=数字 ならその番号で並べる。なければ並び番号を作って URL に入れる。
+// unknownShuffle=0 なら A〜H を固定の並びにする。unknownSample を指定したリンクは、seed がなければ従来どおり固定の並びで開く
+const seedParam=params.get('unknownSeed'),seedOK=seedParam!==null&&/^\d{1,9}$/.test(seedParam),sampleOK=ownKey(UNKNOWN,unknownSample,$('unknown-select'));
+setUnknownSeed(seedOK?Number(seedParam):newSeed(),params.get('unknownShuffle')==='0'||(sampleOK&&!seedOK));
+if(sampleOK){unknownKey=unknownSample;$('unknown-select').value=unknownSample}
+// unknownSpectrum=ms/nmr で開いたときは、その前の段階を正解済みにしてから表示する
+if(['ir','ms','nmr'].includes(unknownView)){const idx=STAGE_VIEWS.indexOf(unknownView),q=currentUnknown(),quiz=unknownQuiz(q,formulaInfo(q));for(let i=0;i<idx;i++){unknownChoice[i]=quiz[i].correct;unknownSolved[i]=true}unknownStage=idx;unknownSpectrum=unknownView}
 if(unknownHintParam==='1'&&unknownSpectrum!=='ms')unknownHint=true;
 drawIR();drawMS();drawNMR();renderUnknown();
+let classStart=false;try{classStart=localStorage.getItem(CLASS_MODE_KEY)==='1'}catch(_){}
+if(params.get('classMode')==='1')classStart=true;if(params.get('classMode')==='0')classStart=false;
+if(classStart)setClassMode(true,false);
 const requested=params.get('tab'),startIndex=tabs.findIndex(t=>t.dataset.tab===requested);
 if(startIndex>0)activateTab(startIndex);
 if(params.get('reference')==='1')irReferenceToggle.click();
