@@ -122,3 +122,153 @@ body a:focus-visible {
     transition-duration: .01ms !important;
   }
 }
+
+/* ============================================================
+   平面デザインのシェル（2026-11）
+   白地＋紺の文字＋薄いグレーの面にそろえる。ページ上部（戻るリンク・
+   題・タブ・全画面ボタン）と背景だけを上書きし、図やカードの中身には
+   手を付けない。このファイルは全ページで最後に読まれるので、
+   ページ側の同名の指定より後ろで効く。
+   新しいトークンはキャッシュに古い tokens.css が残っても崩れないよう、
+   すべて既定値つきで参照する。
+   ============================================================ */
+:root {
+  --shell-navy: var(--t-navy, #0c1a2b);
+  --shell-link: var(--t-link, #2a5aa6);
+  --shell-soft: var(--t-soft, #f3f5f8);
+  --shell-soft-hover: var(--t-soft-hover, #e8eef7);
+  --shell-line: var(--t-line-flat, #e2e6eb);
+  --shell-font: var(--t-font-ui, 'Hiragino Sans', 'BIZ UDPGothic', 'Noto Sans JP', 'Yu Gothic Medium', 'Yu Gothic', Meiryo, sans-serif);
+}
+
+html body {
+  background: var(--shell-soft);
+}
+
+html body header {
+  background: rgba(255, 255, 255, .97);
+  border-bottom: 1px solid var(--shell-line);
+  box-shadow: none;
+  padding-bottom: 7px;
+}
+
+/* 戻るリンクはパンくず風の文字リンクにする */
+body header .back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--shell-link);
+  font-family: var(--shell-font);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+body header .back-link:hover {
+  color: var(--shell-navy);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+body header h1 {
+  color: var(--shell-navy);
+  font-family: var(--shell-font);
+  font-weight: 700;
+  letter-spacing: .03em;
+}
+
+/* タブは丸い切り替えボタンにし、選んだものを紺で塗る */
+/* 左右の余白はページ側（スマホで端まで広げる指定など）に任せ、上下だけ取る。
+   上下5pxはフォーカス枠（外側6px）がスクロール領域で切れないための余白 */
+body header .tabs {
+  gap: 6px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+body header .tabs [role="tab"] {
+  min-height: 38px;
+  padding: 8px 16px;
+  border: 1px solid var(--shell-line);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: none;
+  color: var(--shell-navy);
+  font-family: var(--shell-font);
+  font-weight: 600;
+  letter-spacing: .03em;
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease;
+}
+
+body header .tabs [role="tab"]:hover {
+  background: var(--shell-soft);
+  color: var(--shell-navy);
+}
+
+body header .tabs [role="tab"][aria-selected="true"] {
+  border-color: var(--shell-navy);
+  background: var(--shell-navy);
+  box-shadow: none;
+  color: #fff !important;
+}
+
+/* 分子の形の「比較」タブは左の区切り線を !important で持つので、選択中だけ紺に合わせる */
+body header .tabs .comparison-tab[aria-selected="true"] {
+  border-left-color: var(--shell-navy) !important;
+}
+
+body .site-fullscreen-btn {
+  min-height: 38px;
+  padding: 8px 16px;
+  border: 1px solid var(--shell-line);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: none;
+  color: var(--shell-navy);
+  font-family: var(--shell-font);
+  font-weight: 600;
+}
+
+body .site-fullscreen-btn:hover {
+  background: var(--shell-soft);
+  border-color: var(--shell-line);
+  color: var(--shell-navy);
+}
+
+/* 全画面（授業投影）では上部をさらに詰め、図の高さを確保する */
+html body.is-fullscreen header {
+  padding-bottom: 0;
+}
+
+body.is-fullscreen header .tabs {
+  padding-top: 3px;
+  padding-bottom: 4px;
+}
+
+body.is-fullscreen header .tabs [role="tab"] {
+  min-height: 32px;
+  padding: 5px 13px;
+}
+
+body.is-fullscreen .site-fullscreen-btn {
+  min-height: 32px;
+  padding: 5px 12px;
+}
+
+@media (max-width: 520px) {
+  body header .tabs [role="tab"] {
+    min-height: 36px;
+    padding: 7px 13px;
+  }
+
+  body .site-fullscreen-btn {
+    padding: 0;
+  }
+}

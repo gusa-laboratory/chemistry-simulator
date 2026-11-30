@@ -66,6 +66,15 @@
   /* ---- フォーカスリング -------------------------------- */
   --t-focus: rgba(37, 99, 235, .34);
 
+  /* ---- 平面デザイン（ハブ・ページ上部の共通シェル）------
+     白地＋紺の文字＋薄いグレーの面。図の配色（上の青系）とは分けて持つ */
+  --t-navy: #0c1a2b;              /* 見出し・選択中タブの面 */
+  --t-link: #2a5aa6;              /* 小見出し（英字ラベル）・リンク */
+  --t-soft: #f3f5f8;              /* カードの面 */
+  --t-soft-hover: #e8eef7;        /* カードのホバー・選択中の面 */
+  --t-line-flat: #e2e6eb;         /* 区切り線 */
+  --t-font-ui: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'BIZ UDPGothic', 'Noto Sans JP', 'Yu Gothic Medium', 'Yu Gothic', Meiryo, sans-serif;
+
   /* ---- 書体 -------------------------------------------- */
   --t-font: Inter, 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
 }

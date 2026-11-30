@@ -5,87 +5,183 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>化学インタラクティブ教材｜Interactive Lab</title>
 <meta name="description" content="原子・イオン半径、分子の形、結晶格子、反応の量的関係、酸・塩基と中和滴定、気体の法則、希薄溶液、コロイド、反応速度と化学平衡、錯体・有機化合物の立体構造、求核置換、機器分析を動かして学ぶ授業投影用インタラクティブ教材。">
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="tokens.css">
 <style>
-  /* ページ側の :root は tokens.css への別名を持つ。
-     `統一候補:` が付いた値は他ページとズレているもの。移行段階では
-     見た目を変えないため literal のまま残してある。 */
+  /* ハブ（入口）の見た目。白地に紺の文字、薄いグレーの面のカード、
+     丸いボタンという落ち着いた平面的なデザインにそろえる。
+     共通の色は tokens.css の --t-* を参照する。 */
   :root {
-    --curve: var(--t-blue); --accent: var(--t-accent); --ink: var(--t-ink); --ink2: var(--t-ink2);
-    --card: var(--t-card); --blue-soft: var(--t-blue-tint); --blue-deep: var(--t-blue-deep);
-    --shadow: var(--t-shadow); --shadow-sm: var(--t-shadow-sm);
-
-    --ink3: #8995a9;      /* 統一候補: var(--t-ink3) #8290a5 */
-    --bg: #f3f6fb;        /* 統一候補: var(--t-bg) #eef3f9 */
-    --border: #dce4f0;    /* 統一候補: var(--t-line) #d8e1ed */
+    --ink: var(--t-ink);
+    --ink2: var(--t-ink2);
+    --ink3: var(--t-ink3);
+    --navy: var(--t-navy, #0c1a2b);
+    --accent: var(--t-link, #2a5aa6);
+    --soft: var(--t-soft, #f3f5f8);
+    --soft-hover: var(--t-soft-hover, #e8eef7);
+    --line: var(--t-line-flat, #e2e6eb);
+    --radius: 20px;
+    --shell: 1200px;
   }
   * { box-sizing: border-box; }
-  html { min-width: 320px; }
+  html { min-width: 320px; scroll-behavior: smooth; scroll-padding-top: 84px; }
   body {
-    margin: 0; min-height: 100vh; color: var(--ink);
-    font-family: Inter, 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
+    margin: 0; min-height: 100vh; background: #fff; color: var(--ink);
+    font-family: var(--t-font-ui, 'Hiragino Sans', 'BIZ UDPGothic', 'Noto Sans JP', 'Yu Gothic Medium', 'Yu Gothic', Meiryo, sans-serif); letter-spacing: .04em; line-height: 1.7;
     -webkit-font-smoothing: antialiased;
-    background:
-      radial-gradient(circle at 6% -6%, rgba(37,99,235,.13), transparent 27rem),
-      radial-gradient(circle at 96% 2%, rgba(14,165,233,.09), transparent 25rem),
-      linear-gradient(180deg, #f6f9fd 0, var(--bg) 30rem);
   }
-  header { padding: 40px clamp(18px, 5vw, 60px) 0; }
-  .wrap { max-width: 1080px; margin: 0 auto; }
-  .badge {
-    display: inline-block; margin-bottom: 12px; padding: 5px 11px; border-radius: 999px;
-    background: var(--blue-soft); color: var(--curve);
-    font: 800 11px/1 Inter, Arial, sans-serif; letter-spacing: .14em;
-  }
-  h1 { margin: 0; text-align: center; font-size: clamp(26px, 4vw, 40px); font-weight: 800; letter-spacing: -.03em; color: var(--blue-deep); }
-  main { padding: 34px clamp(18px, 5vw, 60px) 60px; }
-  .grid { display: grid; grid-template-columns: 1fr; gap: 11px; max-width: 900px; }
+  a { color: inherit; }
+  .shell { width: 100%; max-width: var(--shell); margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px); }
+
+  .skip { position: absolute; left: 12px; top: -60px; z-index: 50; padding: 8px 14px; border-radius: 999px; background: var(--navy); color: #fff; font-weight: 700; text-decoration: none; }
+  .skip:focus { top: 12px; }
+  a:focus-visible { outline: 3px solid var(--t-focus); outline-offset: 3px; }
+
+  /* ---- 上部バー ---- */
+  .topbar { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.97); border-bottom: 1px solid var(--line); }
+  .topbar-in { display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 68px; }
+  .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: var(--navy); font-weight: 700; font-size: 16px; white-space: nowrap; }
+  .brand img { width: 32px; height: 32px; border-radius: 8px; }
+  .topnav { display: flex; align-items: center; gap: 6px; }
+  .topnav a { white-space: nowrap; padding: 8px 14px; border-radius: 999px; text-decoration: none; font-size: 14px; font-weight: 600; color: var(--ink); }
+  .topnav a:hover { background: var(--soft); }
+
+  /* ---- 本体（目次＋一覧）---- */
+  .page { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 56px; padding-top: 44px; padding-bottom: 72px; }
+  .toc { position: sticky; top: 100px; align-self: start; max-height: calc(100vh - 120px); overflow: auto; font-size: 14px; }
+  .toc ol { list-style: none; margin: 0; padding: 0; }
+  .toc-title { margin: 0 0 14px; color: var(--accent); font-weight: 700; font-size: 15px; }
+  .toc > ol > li { margin-bottom: 18px; }
+  .toc-sec { display: flex; align-items: baseline; justify-content: space-between; text-decoration: none; color: var(--navy); font-size: 16px; font-weight: 700; }
+  .toc-n { color: var(--ink2); font-size: 12px; font-weight: 600; }
+  .toc li ol { margin-top: 6px; border-left: 1px solid var(--line); }
+  .toc li ol a { display: block; padding: 5px 0 5px 14px; text-decoration: none; color: var(--ink2); line-height: 1.5; }
+  .toc li ol a:hover { color: var(--accent); }
+
+  .hero { padding: 4px 0 40px; border-bottom: 1px solid var(--line); margin-bottom: 44px; }
+  .eyebrow { margin: 0 0 8px; color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: .06em; }
+  h1 { margin: 0 0 16px; color: var(--navy); font-size: clamp(28px, 4vw, 40px); line-height: 1.35; font-weight: 700; letter-spacing: .02em; }
+  .lead { margin: 0 0 22px; max-width: 40em; color: var(--ink2); font-size: 16px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .hero-tags a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; font-size: 14px; font-weight: 600; color: var(--navy); }
+  .hero-tags a span { color: var(--ink2); font-size: 12px; }
+  .hero-tags a:hover { background: var(--soft); }
+
+  .sec-block { margin-bottom: 56px; }
+  .sec-head { margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .sec-head h2 { display: flex; align-items: baseline; gap: 14px; margin: 0; color: var(--navy); font-size: clamp(22px, 2.6vw, 28px); font-weight: 700; line-height: 1.4; }
+  .sec-n { color: var(--ink2); font-size: 13px; font-weight: 600; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
   .sim {
-    display: flex; flex-direction: row; align-items: center; gap: 16px; text-decoration: none; color: inherit;
-    background: var(--card); border: 1px solid var(--border); border-radius: 22px;
-    height: 76px; padding: 14px 22px; box-shadow: var(--shadow); position: relative; overflow: hidden;
-    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    display: flex; flex-direction: column; gap: 6px; min-height: 100%;
+    padding: 22px 24px 20px; border-radius: var(--radius); background: var(--soft);
+    text-decoration: none; color: inherit; transition: background-color .18s ease;
   }
-  .sim::after {
-    content: ''; position: absolute; right: -40px; top: -46px; width: 130px; height: 130px;
-    border: 22px solid rgba(37,99,235,.05); border-radius: 50%;
+  .sim:hover { background: var(--soft-hover); }
+  .sim .ico {
+    display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 10px;
+    border-radius: 16px; background: #fff; font-size: 34px; line-height: 1;
   }
-  .sim:hover { transform: translateY(-4px); border-color: #b7cdf0; box-shadow: 0 26px 60px rgba(31,55,89,.16); }
-  .sim:focus-visible { outline: 3px solid rgba(37,99,235,.32); outline-offset: 3px; }
-  .sim .ico { width: 48px; display: grid; place-items: center; font-size: 35px; line-height: 1; flex: 0 0 auto; }
   .sim .ico svg { display: block; width: 46px; height: 46px; }
-  .sim-body { position: relative; z-index: 1; flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(190px, .7fr) minmax(280px, 1.3fr); align-items: center; gap: 18px; }
-  .sim h3 { margin: 0; font-size: 19px; font-weight: 800; color: var(--blue-deep); }
-  .sec { margin: 20px 0 1px; color: var(--ink3); font-size: 11.5px; font-weight: 800; letter-spacing: .16em; }
-  .sec:first-child { margin-top: 0; }
-  .sim-desc { margin: 0; color: var(--ink2); font-size: 13px; line-height: 1.55; font-weight: 600; }
-  .credit { max-width: 1080px; margin: 0 auto; padding: 8px clamp(18px, 5vw, 60px) 40px; text-align: center; color: #dbe0e8; font-size: 10.5px; font-weight: 500; letter-spacing: .05em; }
+  .sim h3 { margin: 0; color: var(--navy); font-size: 18px; font-weight: 700; line-height: 1.5; }
+  .sim-desc { flex: 1; margin: 0; color: var(--ink2); font-size: 14px; line-height: 1.75; }
+  .go { margin-top: 10px; color: var(--navy); font-size: 14px; font-weight: 700; }
+  .go span { display: inline-block; transition: transform .18s ease; }
+  .sim:hover .go span { transform: translateX(4px); }
+
+  .site-foot { background: var(--soft); border-top: 1px solid var(--line); }
+  .foot-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-top: 28px; padding-bottom: 32px; font-size: 13px; color: var(--ink2); }
+  .foot-name { color: var(--navy); font-weight: 700; }
+
+  @media (max-width: 960px) {
+    .page { grid-template-columns: 1fr; gap: 0; padding-top: 32px; }
+    .toc { display: none; }
+  }
   @media (max-width: 560px) {
-    header { padding-top: 28px; } main { padding-top: 24px; }
-    .grid { gap: 11px; }
-    .sim { height: 86px; padding: 11px 17px; gap: 13px; }
-    .sim .ico { width: 40px; font-size: 31px; }
-    .sim .ico svg { width: 40px; height: 40px; }
-    .sim-body { grid-template-columns: 1fr; gap: 3px; }
-    .sim h3 { font-size: 17px; }
-    .sec { margin: 16px 0 1px; font-size: 11px; }
-    .sim-desc { font-size: 11.5px; line-height: 1.45; }
+    .topbar-in { height: 58px; }
+    .brand span { font-size: 14px; }
+    .topnav { display: none; }
+    .hero { padding-bottom: 28px; margin-bottom: 32px; }
+    .lead { font-size: 15px; }
+    .sim { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 14px; padding: 16px 18px; }
+    .sim .ico { width: 52px; height: 52px; margin: 0; font-size: 28px; }
+    .sim .ico svg { width: 38px; height: 38px; }
+    .sim h3 { flex: 1; font-size: 17px; }
+    .sim-desc { flex-basis: 100%; font-size: 13.5px; }
+    .go { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .sim, .go span { transition: none; }
   }
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <h1>化学インタラクティブ教材</h1>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="topbar">
+  <div class="shell topbar-in">
+    <a class="brand" href="./"><img src="icons/icon-192.png" alt="" width="32" height="32"><span>化学インタラクティブ教材</span></a>
+    <nav class="topnav" aria-label="区分">
+      <a href="#kiso">化学基礎</a>
+      <a href="#kagaku">化学</a>
+      <a href="#ib">IB</a>
+    </nav>
   </div>
 </header>
-<main class="wrap">
-  <div class="grid">
-    <h2 class="sec">化学基礎</h2>
-    <a class="sim" href="atomic-ionic-radii.html">
-      <div class="ico" aria-hidden="true">
+
+<div class="shell page">
+  <aside class="toc" aria-label="目次">
+    <p class="toc-title">教材一覧</p>
+    <ol>
+      <li><a class="toc-sec" href="#kiso">化学基礎<span class="toc-n">5</span></a>
+        <ol>
+          <li><a href="atomic-ionic-radii.html">原子半径・イオン半径</a></li>
+          <li><a href="molecular-shapes.html">分子の形</a></li>
+          <li><a href="crystals.html">結晶格子</a></li>
+          <li><a href="stoichiometry.html">化学反応の量的関係</a></li>
+          <li><a href="acid-base.html">酸・塩基と中和滴定</a></li>
+        </ol>
+      </li>
+      <li><a class="toc-sec" href="#kagaku">化学<span class="toc-n">5</span></a>
+        <ol>
+          <li><a href="gas-laws.html">気体の法則</a></li>
+          <li><a href="solutions.html">希薄溶液・コロイド</a></li>
+          <li><a href="reaction-rate.html">反応速度と化学平衡</a></li>
+          <li><a href="coordination-compounds-3d.html">配位化合物の立体構造</a></li>
+          <li><a href="organic-compound-stereochemistry.html">有機化合物の立体構造</a></li>
+        </ol>
+      </li>
+      <li><a class="toc-sec" href="#ib">IB<span class="toc-n">2</span></a>
+        <ol>
+          <li><a href="substitution.html">求核置換と求電子置換</a></li>
+          <li><a href="analytical-spectroscopy.html">機器分析（IR・MS・NMR）</a></li>
+        </ol>
+      </li>
+    </ol>
+  </aside>
+
+  <main id="main">
+    <section class="hero">
+      <p class="eyebrow">Interactive Lab</p>
+      <h1>化学インタラクティブ教材</h1>
+      <p class="lead">グラフ・粒子モデル・3Dモデルを動かして確かめる、授業投影用の教材集です。全画面表示にすると、図が画面いっぱいに広がります。</p>
+      <ul class="hero-tags">
+        <li><a href="#kiso">化学基礎<span>5</span></a></li>
+        <li><a href="#kagaku">化学<span>5</span></a></li>
+        <li><a href="#ib">IB<span>2</span></a></li>
+      </ul>
+    </section>
+
+    <section class="sec-block" id="kiso" aria-labelledby="kiso-h">
+      <div class="sec-head">
+        <p class="eyebrow">Basic Chemistry</p>
+        <h2 id="kiso-h">化学基礎<span class="sec-n">5 教材</span></h2>
+      </div>
+      <div class="cards">
+        <a class="sim" href="atomic-ionic-radii.html">
+          <div class="ico" aria-hidden="true">
         <svg viewBox="0 0 56 56">
           <circle cx="28" cy="28" r="22" fill="none" stroke="#8da3bd" stroke-width="1.35"/>
           <circle cx="28" cy="28" r="16" fill="none" stroke="#8da3bd" stroke-width="1.35"/>
@@ -102,13 +198,12 @@
           </g>
         </svg>
       </div>
-      <div class="sim-body">
-        <h3>原子半径・イオン半径</h3>
-        <p class="sim-desc">電子配置と核電荷を見比べ、原子・イオン半径の周期性を比較。</p>
-      </div>
-    </a>
-    <a class="sim" href="molecular-shapes.html">
-      <div class="ico" aria-hidden="true">
+          <h3>原子半径・イオン半径</h3>
+          <p class="sim-desc">電子配置と核電荷を見比べ、原子・イオン半径の周期性を比較。</p>
+          <span class="go">開く<span aria-hidden="true"> →</span></span>
+        </a>
+        <a class="sim" href="molecular-shapes.html">
+          <div class="ico" aria-hidden="true">
         <svg viewBox="0 0 56 56">
           <path d="M28 27 12 42M28 27l18 14" fill="none" stroke="#8da3bd" stroke-width="7" stroke-linecap="round"/>
           <circle cx="28" cy="25" r="11" fill="#ef4444"/>
@@ -117,20 +212,18 @@
           <circle cx="24" cy="21" r="3" fill="#fff" opacity=".72"/>
         </svg>
       </div>
-      <div class="sim-body">
-        <h3>分子の形</h3>
-        <p class="sim-desc">構造式と3Dモデルを見比べ、電子対の反発と結合角を確認。</p>
-      </div>
-    </a>
-    <a class="sim" href="crystals.html">
-      <div class="ico">💎</div>
-      <div class="sim-body">
-        <h3>結晶格子</h3>
-        <p class="sim-desc">単位格子を回転し、配位数・充填率・断面を立体的に理解。</p>
-      </div>
-    </a>
-    <a class="sim" href="stoichiometry.html">
-      <div class="ico" aria-hidden="true">
+          <h3>分子の形</h3>
+          <p class="sim-desc">構造式と3Dモデルを見比べ、電子対の反発と結合角を確認。</p>
+          <span class="go">開く<span aria-hidden="true"> →</span></span>
+        </a>
+        <a class="sim" href="crystals.html">
+          <div class="ico" aria-hidden="true">💎</div>
+          <h3>結晶格子</h3>
+          <p class="sim-desc">単位格子を回転し、配位数・充填率・断面を立体的に理解。</p>
+          <span class="go">開く<span aria-hidden="true"> →</span></span>
+        </a>
+        <a class="sim" href="stoichiometry.html">
+          <div class="ico" aria-hidden="true">
         <svg viewBox="0 0 56 56">
           <!-- 2H₂ + O₂ → 2H₂O。上段に反応物を横一列、下段に生成物。
                すべて viewBox の内側（線幅ぶんの余白を含む）に収める -->
@@ -154,13 +247,12 @@
           </g>
         </svg>
       </div>
-      <div class="sim-body">
-        <h3>化学反応の量的関係</h3>
-        <p class="sim-desc">mol の大きさ、分子に含まれる原子の mol、係数＝個数比、過不足のある反応を粒子で確認。</p>
-      </div>
-    </a>
+          <h3>化学反応の量的関係</h3>
+          <p class="sim-desc">mol の大きさ、分子に含まれる原子の mol、係数＝個数比、過不足のある反応を粒子で確認。</p>
+          <span class="go">開く<span aria-hidden="true"> →</span></span>
+        </a>
         <a class="sim" href="acid-base.html">
-      <div class="ico" aria-hidden="true">
+          <div class="ico" aria-hidden="true">
         <svg viewBox="0 0 56 56">
           <!-- ビュレットから1滴落ちる中和滴定。フラスコの液は
                フェノールフタレインの赤。すべて viewBox の内側に収める -->
@@ -172,41 +264,44 @@
           <path d="M21.8 43 H34.2 L42 51 H14 Z" fill="#f9a8d4" stroke="#ec4899" stroke-width="1" stroke-linejoin="round"/>
         </svg>
       </div>
-      <div class="sim-body">
-        <h3>酸・塩基と中和滴定</h3>
-        <p class="sim-desc">中和の粒子モデルから、滴定曲線、指示薬の選び方、濃度を求める計算まで。</p>
+          <h3>酸・塩基と中和滴定</h3>
+          <p class="sim-desc">中和の粒子モデルから、滴定曲線、指示薬の選び方、濃度を求める計算まで。</p>
+          <span class="go">開く<span aria-hidden="true"> →</span></span>
+        </a>
       </div>
-    </a>
-    <h2 class="sec">化学</h2>
-    <a class="sim" href="gas-laws.html">
-      <div class="ico">🎈</div>
-      <div class="sim-body">
-        <h3>気体の法則</h3>
-        <p class="sim-desc">状態量を動かし、グラフと粒子モデルの変化を同時に観察。</p>
+    </section>
+    <section class="sec-block" id="kagaku" aria-labelledby="kagaku-h">
+      <div class="sec-head">
+        <p class="eyebrow">Chemistry</p>
+        <h2 id="kagaku-h">化学<span class="sec-n">5 教材</span></h2>
       </div>
-    </a>
-    <a class="sim" href="solutions.html">
-      <div class="ico">🧪</div>
-      <div class="sim-body">
-        <h3>希薄溶液・コロイド</h3>
-        <p class="sim-desc">束一的性質とコロイドの挙動をグラフ・模式図で確認。</p>
-      </div>
-    </a>
-    <a class="sim" href="reaction-rate.html">
-      <div class="ico" aria-hidden="true">
+      <div class="cards">
+        <a class="sim" href="gas-laws.html">
+          <div class="ico" aria-hidden="true">🎈</div>
+          <h3>気体の法則</h3>
+          <p class="sim-desc">状態量を動かし、グラフと粒子モデルの変化を同時に観察。</p>
+          <span class="go">開く<span aria-hidden="true"> →</span></span>
+        </a>
+        <a class="sim" href="solutions.html">
+          <div class="ico" aria-hidden="true">🧪</div>
+          <h3>希薄溶液・コロイド</h3>
+          <p class="sim-desc">束一的性質とコロイドの挙動をグラフ・模式図で確認。</p>
+          <span class="go">開く<span aria-hidden="true"> →</span></span>
+        </a>
+        <a class="sim" href="reaction-rate.html">
+          <div class="ico" aria-hidden="true">
         <svg viewBox="0 0 56 56">
           <!-- 活性化エネルギーの山と、頂上にさしかかった粒子 -->
           <path d="M4 31 C15 31 18 13 28 13 C38 13 41 41 52 41" fill="none" stroke="#8da3bd" stroke-width="3" stroke-linecap="round"/>
           <circle cx="28" cy="13" r="5.5" fill="#f97316" stroke="#b45309" stroke-width="1.3"/>
         </svg>
       </div>
-      <div class="sim-body">
-        <h3>反応速度と化学平衡</h3>
-        <p class="sim-desc">衝突と活性化エネルギーから、平衡の移動とルシャトリエの原理まで。</p>
-      </div>
-    </a>
-    <a class="sim" href="coordination-compounds-3d.html">
-      <div class="ico" aria-hidden="true">
+          <h3>反応速度と化学平衡</h3>
+          <p class="sim-desc">衝突と活性化エネルギーから、平衡の移動とルシャトリエの原理まで。</p>
+          <span class="go">開く<span aria-hidden="true"> →</span></span>
+        </a>
+        <a class="sim" href="coordination-compounds-3d.html">
+          <div class="ico" aria-hidden="true">
         <svg viewBox="0 0 56 56">
           <path d="M28 28 28 7M28 28 28 49M28 28 10 18M28 28 46 18M28 28 10 38M28 28 46 38" fill="none" stroke="#8da3bd" stroke-width="3.2" stroke-linecap="round"/>
           <circle cx="28" cy="28" r="9" fill="#2563eb" stroke="#173b75" stroke-width="1.5"/>
@@ -219,13 +314,12 @@
           <text x="28" y="31" text-anchor="middle" fill="#fff" font-size="8" font-weight="800">Co</text>
         </svg>
       </div>
-      <div class="sim-body">
-        <h3>配位化合物の立体構造</h3>
-        <p class="sim-desc">配位数と異性体を2D構造式・3Dモデルで見比べ、錯体の空間配置を理解。</p>
-      </div>
-    </a>
-    <a class="sim" href="organic-compound-stereochemistry.html">
-      <div class="ico" aria-hidden="true">
+          <h3>配位化合物の立体構造</h3>
+          <p class="sim-desc">配位数と異性体を2D構造式・3Dモデルで見比べ、錯体の空間配置を理解。</p>
+          <span class="go">開く<span aria-hidden="true"> →</span></span>
+        </a>
+        <a class="sim" href="organic-compound-stereochemistry.html">
+          <div class="ico" aria-hidden="true">
         <svg viewBox="0 0 56 56">
           <path d="M23 23 12 14M23 33 12 42" fill="none" stroke="#8da3bd" stroke-width="4" stroke-linecap="round"/>
           <path d="M33 24 43 7 51 13Z" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2" stroke-linejoin="round"/>
@@ -243,14 +337,20 @@
           <text x="28" y="31" text-anchor="middle" fill="#fff" font-size="8" font-weight="800">C</text>
         </svg>
       </div>
-      <div class="sim-body">
-        <h3>有機化合物の立体構造</h3>
-        <p class="sim-desc">2D構造式と3Dモデルを回転し、結合の形・立体異性・配座を比較。</p>
+          <h3>有機化合物の立体構造</h3>
+          <p class="sim-desc">2D構造式と3Dモデルを回転し、結合の形・立体異性・配座を比較。</p>
+          <span class="go">開く<span aria-hidden="true"> →</span></span>
+        </a>
       </div>
-    </a>
-    <h2 class="sec">IB</h2>
-    <a class="sim" href="substitution.html">
-      <div class="ico" aria-hidden="true">
+    </section>
+    <section class="sec-block" id="ib" aria-labelledby="ib-h">
+      <div class="sec-head">
+        <p class="eyebrow">IB DP Chemistry</p>
+        <h2 id="ib-h">IB<span class="sec-n">2 教材</span></h2>
+      </div>
+      <div class="cards">
+        <a class="sim" href="substitution.html">
+          <div class="ico" aria-hidden="true">
         <svg viewBox="0 0 56 56">
           <!-- Sn2 の背面攻撃。求核剤（左）→ 炭素 → 脱離基（右）を横一列に並べ、
                炭素からの3本の結合を下に出す -->
@@ -271,13 +371,12 @@
           <text x="28" y="25.4" text-anchor="middle" fill="#fff" font-size="9" font-weight="800">C</text>
         </svg>
       </div>
-      <div class="sim-body">
-        <h3>求核置換と求電子置換</h3>
-        <p class="sim-desc">3Dモデルを1段階ずつ進め、S<sub>N</sub>2の立体反転とS<sub>N</sub>1のラセミ化を比較。</p>
-      </div>
-    </a>
-    <a class="sim" href="analytical-spectroscopy.html">
-      <div class="ico" aria-hidden="true">
+          <h3>求核置換と求電子置換</h3>
+          <p class="sim-desc">3Dモデルを1段階ずつ進め、S<sub>N</sub>2の立体反転とS<sub>N</sub>1のラセミ化を比較。</p>
+          <span class="go">開く<span aria-hidden="true"> →</span></span>
+        </a>
+        <a class="sim" href="analytical-spectroscopy.html">
+          <div class="ico" aria-hidden="true">
         <svg viewBox="0 0 56 56">
           <path d="M6 46 H50" fill="none" stroke="#9fb0c5" stroke-width="2.2" stroke-linecap="round"/>
           <path d="M6 44 V16" fill="none" stroke="#9fb0c5" stroke-width="2.2" stroke-linecap="round"/>
@@ -287,13 +386,20 @@
           <circle cx="35.5" cy="23" r="2.6" fill="#f6a24b"/>
         </svg>
       </div>
-      <div class="sim-body">
-        <h3>機器分析（IR・MS・NMR）</h3>
-        <p class="sim-desc">IR・質量・NMRのスペクトルを見比べ、未知試料の構造を決定。</p>
+          <h3>機器分析（IR・MS・NMR）</h3>
+          <p class="sim-desc">IR・質量・NMRのスペクトルを見比べ、未知試料の構造を決定。</p>
+          <span class="go">開く<span aria-hidden="true"> →</span></span>
+        </a>
       </div>
-    </a>
+    </section>
+  </main>
 </div>
-</main>
-<footer class="credit">大阪女学院中学校・高等学校　Yuto Yamaguchi</footer>
+
+<footer class="site-foot">
+  <div class="shell foot-in">
+    <span class="foot-name">化学インタラクティブ教材</span>
+    <span class="credit">大阪女学院中学校・高等学校　Yuto Yamaguchi</span>
+  </div>
+</footer>
 </body>
 </html>
