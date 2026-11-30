@@ -838,8 +838,8 @@ const EAS = new Mol3D($('cv-eas'), { yaw: -0.30, pitch: -1.12 });
 let eat = 0, eKind = 'no2';
 const E_KINDS = {
   no2: { label: 'NO₂', e: 'N', eq: 'C₆H₆ ＋ HNO₃ → C₆H₅NO₂ ＋ H₂O', make: '濃硝酸と濃硫酸から NO₂⁺（ニトロニウムイオン）ができる。これが求電子剤。', name: 'ニトロ化' },
-  br:  { label: 'Br', e: 'Br', eq: 'C₆H₆ ＋ Br₂ → C₆H₅Br ＋ HBr', make: 'Br₂ と触媒（FeBr₃）から Br⁺ ができる。これが求電子剤。', name: '臭素化' },
-  me:  { label: 'CH₃', e: 'R', eq: 'C₆H₆ ＋ CH₃Cl → C₆H₅CH₃ ＋ HCl', make: 'CH₃Cl と触媒（AlCl₃）から CH₃⁺ ができる。これが求電子剤（フリーデル・クラフツ反応）。', name: 'アルキル化' },
+  br:  { label: 'Br', e: 'Br', eq: 'C₆H₆ ＋ Br₂ → C₆H₅Br ＋ HBr', make: 'Br₂ と触媒（FeBr₃）から Br⁺ ができる。これが求電子剤。実際には FeBr₃ で分極した Br₂ が攻撃し、Br⁺ は簡略化した書き方。', name: '臭素化' },
+  me:  { label: 'CH₃', e: 'R', eq: 'C₆H₆ ＋ CH₃Cl → C₆H₅CH₃ ＋ HCl', make: 'CH₃Cl と触媒（AlCl₃）から CH₃⁺ ができる。これが求電子剤（フリーデル・クラフツ反応）。実際には AlCl₃ で分極した CH₃Cl が攻撃し、CH₃⁺ は簡略化した書き方。', name: 'アルキル化' },
 };
 const RING = 1.40, CHR = 1.09;
 

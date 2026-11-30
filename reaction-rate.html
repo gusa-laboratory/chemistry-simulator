@@ -136,7 +136,7 @@
   <section class="panel" id="panel-energy" role="tabpanel" aria-labelledby="tab-energy">
     <div class="layout">
       <div class="chart-card" data-label="ENERGY DIAGRAM" id="chartwrap-energy">
-        <svg id="chart-energy" viewBox="0 0 760 480" role="img" aria-label="反応の進み方とエネルギーの関係。活性化エネルギーの山と反応熱"></svg>
+        <svg id="chart-energy" viewBox="0 0 760 480" role="img" aria-label="反応の進み方とエネルギーの関係。活性化エネルギーの山と反応エンタルピー"></svg>
         <div class="tooltip" id="tip-energy"></div>
       </div>
       <div class="side">
@@ -158,7 +158,7 @@
             <input type="range" id="en-ea" min="10" max="120" step="1" value="60">
           </div>
           <div class="ctrl">
-            <label>反応熱 ΔH <span class="val"><span id="en-dh-val">−50.0</span> kJ/mol</span></label>
+            <label>反応エンタルピー ΔH <span class="val"><span id="en-dh-val">−50.0</span> kJ/mol</span></label>
             <input type="range" id="en-dh" min="-100" max="60" step="1" value="-50">
           </div>
           <div class="row">
@@ -484,7 +484,7 @@
             <input type="range" id="st-T" min="250" max="800" step="5" value="400">
           </div>
           <div class="ctrl">
-            <label>反応熱の大きさ <span class="val"><span id="st-H-val">50</span> kJ/mol</span></label>
+            <label>反応エンタルピーの大きさ <span class="val"><span id="st-H-val">50</span> kJ/mol</span></label>
             <input type="range" id="st-H" min="10" max="120" step="5" value="50">
           </div>
           <div class="row"><button class="btn" id="st-reset" type="button">初期値</button></div>
@@ -953,7 +953,7 @@ function drawEnergy() {
   s += `<path d="M${fmt(ax,1)} ${fmt(sy(0),1)} l-4.5 -9 h9 z" fill="var(--blue)"/>`;
   s += put(ax - 8, (sy(0) + sy(p.Ea)) / 2 + 5, `Eₐ ${fmt(p.Ea, 0)}`, 'end', 14, 'var(--blue)', 850);
 
-  // 反応熱の矢印（反応物 → 生成物）
+  // 反応エンタルピーの矢印（反応物 → 生成物）
   if (Math.abs(p.dH) > 0.5) {
     const hx = sx(0.88);
     const col2 = p.dH < 0 ? 'var(--ok)' : 'var(--accent)';
@@ -1007,7 +1007,7 @@ function drawEnergy() {
   setReadout($('en-readout'), [
     ['活性化エネルギー（正）', fmt(p.Ea, 1) + ' kJ/mol'],
     ['活性化エネルギー（逆）', fmt(p.Ea - p.dH, 1) + ' kJ/mol'],
-    ['反応熱 ΔH', p.dH === 0 ? '0 kJ/mol' : (p.dH < 0 ? '−' : '+') + fmt(Math.abs(p.dH), 1) + ' kJ/mol'],
+    ['反応エンタルピー ΔH', p.dH === 0 ? '0 kJ/mol' : (p.dH < 0 ? '−' : '+') + fmt(Math.abs(p.dH), 1) + ' kJ/mol'],
     ['山まであと', ok ? '0（越えた）' : fmt(p.Ea - p.E, 1) + ' kJ/mol', !ok],
   ]);
   $('en-verdict').textContent = ok ? '山を越えられる。反応が起こる。' : '山の途中で戻ってしまう。反応は起こらない。';
@@ -1233,7 +1233,7 @@ function drawCat() {
   $('ct-ea0-val').textContent = fmt(ea0, 1);
   $('ct-ea1-val').textContent = fmt(ea1, 1);
   $('ct-t-val').textContent = fmt(T, 0);
-  const dH = -50;                            // 反応そのものは同じなので反応熱は固定
+  const dH = -50;                            // 反応そのものは同じなので反応エンタルピーは固定
 
   const yMin = dH - 20, yMax = ea0 + 30;
   const f = frame({
@@ -1267,7 +1267,7 @@ function drawCat() {
     ], `触媒あり ${fmt(ea1, 0)}`, 14, taken);
     s += put(spot.x, spot.y, `触媒あり ${fmt(ea1, 0)}`, spot.anchor, 14, 'var(--ok)', 850);
   }
-  // 反応熱は触媒があってもなくても同じ
+  // 反応エンタルピーは触媒があってもなくても同じ
   const hx = sx(0.9);
   s += `<line x1="${fmt(hx,1)}" y1="${fmt(sy(0),1)}" x2="${fmt(hx,1)}" y2="${fmt(sy(dH),1)}" stroke="var(--ink3)" stroke-width="2"/>`;
   s += `<path d="M${fmt(hx,1)} ${fmt(sy(dH),1)} l-4.5 -9 h9 z" fill="var(--ink3)"/>`;
@@ -1319,7 +1319,7 @@ function drawCat() {
     ['平衡までの時間', cat.on ? `${fmtSci(t99 / factor)} s` : `${fmt(t99, 1)} s`, cat.on],
     ['平衡での [HI]', fmt(hiEq, 2) + ' mol/L'],
     ['平衡定数 K', fmt(EQ_KF / EQ_KR, 1)],
-    ['反応熱 ΔH', '−50.0 kJ/mol'],
+    ['反応エンタルピー ΔH', '−50.0 kJ/mol'],
   ]);
   $('ct-verdict').textContent = cat.on
     ? `越えられる分子が ${times} 倍に増え、平衡に達するのが ${times} 倍速くなった。K も [HI] も ΔH も変わらない。`

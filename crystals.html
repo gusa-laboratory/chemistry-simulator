@@ -132,7 +132,7 @@
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true"  data-tab="bcc">① 体心立方格子</button>
     <button role="tab" aria-selected="false" data-tab="fcc">② 面心立方格子</button>
-    <button role="tab" aria-selected="false" data-tab="hcp">③ 六方最密充填</button>
+    <button role="tab" aria-selected="false" data-tab="hcp">③ 六方最密構造</button>
     <button role="tab" aria-selected="false" data-tab="diamond">④ ダイヤモンド構造</button>
     <button role="tab" aria-selected="false" data-tab="nacl">⑤ NaCl 型</button>
     <button role="tab" aria-selected="false" data-tab="cscl">⑥ CsCl 型</button>
@@ -1222,7 +1222,7 @@ const LATTICES={
     diagName:'面の対角面（√2 a = 4r）',
     stack:'<b>立方最密構造</b>ともいう。最密の層を A → B → C → A → B → C… と 3 種類ずらして積み重ねた形。',
     steps:['① 単位格子（立方体）の体積： V = a³','② 原子半径： r = √2 a / 4（面対角線 √2 a に原子 4 個ぶん）','③ 原子 4 個の体積： 4 ×(4/3)π r³ = (√2/6)π a³','④ 充填率 = (√2/6)π ≒ 0.740 → 74.0 %']},
-  hcp:{name:'六方最密充填',en:'Hexagonal Close-Packed (HCP)',count:2,coord:12,packing:Math.PI/(3*SQRT2),
+  hcp:{name:'六方最密構造',en:'Hexagonal Close-Packed (HCP)',count:2,coord:12,packing:Math.PI/(3*SQRT2),
     countText:'正六角柱で数えると 6 個。単位格子はその 1/3 なので 2 個',aFormula:'a = 2r（底面の一辺）, c = 2r·√(8/3) ≒ 1.63 a',rFormula:'r = a / 2',
     touchText:'底面では隣り合う原子が接し（距離 = a = 2r）、層と層の間でも接して最密に積む。',examples:'Mg・Zn・Cd、Ti、Co',diagram:'hcp',
     diagName:'底面（a = 2r）',

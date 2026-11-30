@@ -380,7 +380,7 @@ function drawMol() {
 
   // 途中は文字を出さない。量れる大きさに達したときだけ結論を出す
   if (weighable) {
-    g += `<text x="380" y="370" text-anchor="middle" font-size="15" font-weight="850" fill="#15803d">1 mol の質量 ＝ 分子量に g をつけた値（モル質量）。質量をはかれば粒子の個数が分かる</text>`;
+    g += `<text x="380" y="370" text-anchor="middle" font-size="15" font-weight="850" fill="#15803d">1 mol の質量 ＝ 分子量に g をつけた値（モル質量。単位 g/mol）。質量をはかれば粒子の個数が分かる</text>`;
   }
 
   $('chart-mol').innerHTML = g;
