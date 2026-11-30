@@ -220,6 +220,10 @@ const GLYPH = {
   'CaCO₃': [['O', .3, -1.35], ['O', 1.5, .75], ['O', -.9, .75], ['Ca', -1.85, 0], ['C', .3, 0]],
   'C₆H₁₂O₆': (() => {
     const a = [];
+    // H 12個は外側に小さく置く（O の奥に少し隠れる。先に描いて後ろへ回す）
+    for (let i = 0; i < 6; i++) {
+      for (const d of [-17, 17]) { const t = i * Math.PI / 3 + d * Math.PI / 180; a.push(['H', Math.cos(t) * 3.0, Math.sin(t) * 3.0]); }
+    }
     for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3; a.push(['O', Math.cos(t) * 2.1, Math.sin(t) * 2.1]); }
     for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3; a.push(['C', Math.cos(t) * 1.15, Math.sin(t) * 1.15]); }
     return a;
@@ -433,6 +437,10 @@ function packGrid(count, w, h, maxCell, maxRows) {
   return best || { rows: 1, cols: 1, cell: maxCell };
 }
 
+// ラベルのおおよその幅（文字の大きさ 1 あたり。太字の見積もり）
+const labelEm = t => [...t].reduce((w, ch) =>
+  w + (/[　-鿿]/.test(ch) ? 1.0 : /[ ]/.test(ch) ? .3 : /[0-9]/.test(ch) ? .62 : /[A-Z]/.test(ch) ? .75 : /[m]/.test(ch) ? .95 : /[×]/.test(ch) ? .65 : .6), 0);
+
 function drawAtoms() {
   const s = ATOM_SUBS[+$('a-sub').value];
   const cap = atomCap(s);
@@ -498,8 +506,15 @@ function drawAtoms() {
       if (from === focus) g += `<circle cx="${fmt(cx,1)}" cy="${fmt(cy,1)}" r="${fmt(p.cell * 0.42,1)}" fill="var(--accent)" opacity=".26"/>`;
       g += `<g opacity="${dim(from === focus)}">${drawAtomCircle(c.el, cx, cy, p.cell * 0.36)}</g>`;
     }
-    g += `<text x="${fmt(gx + c.w / 2,1)}" y="${BOX_Y + BOX_H + 28}" text-anchor="middle" font-size="19" font-weight="850" fill="var(--prod)">${c.el}　${c.count} mol</text>`;
-    g += `<text x="${fmt(gx + c.w / 2,1)}" y="${BOX_Y + BOX_H + 49}" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--ink3)">${n} mol × ${c.per}</text>`;
+    // 箱が狭いと隣のラベルとくっつくので、箱の幅に収まる文字の大きさにする
+    const wide = `${c.el}　${c.count} mol`, narrow = `${c.el} ${c.count} mol`;
+    const room = c.w + gap - 10;
+    const label = labelEm(wide) * 19 <= room ? wide : narrow;
+    const fs1 = clamp(room / labelEm(label), 11, 19);
+    const sub2 = `${n} mol × ${c.per}`;
+    const fs2 = clamp(room / labelEm(sub2), 10, 12.5);
+    g += `<text x="${fmt(gx + c.w / 2,1)}" y="${BOX_Y + BOX_H + 28}" text-anchor="middle" font-size="${fmt(fs1,1)}" font-weight="850" fill="var(--prod)">${label}</text>`;
+    g += `<text x="${fmt(gx + c.w / 2,1)}" y="${BOX_Y + BOX_H + 49}" text-anchor="middle" font-size="${fmt(fs2,1)}" font-weight="800" fill="var(--ink3)">${sub2}</text>`;
     gx += c.w + gap;
   });
 
@@ -671,30 +686,40 @@ function drawLimit() {
 
   // 反応式の各項を列にして、その真下に分子を置く。
   // 1行＝1組。行が横に揃うので、どちらが先に組をつくれなくなるかが見える
+  // これ以上反応が進まない状態（最後まで進めた／そもそも1組もつくれない）
+  const done = st.step >= st.sets;
+  // 使い切る物質の赤は、反応が止まってから付ける（先に答えを見せない）
   const terms = st.rx.sp.map(s => ({
     s, text: (s.c === 1 ? '' : s.c) + s.f,
-    color: s === st.limiting ? 'var(--limit)' : (s.side < 0 ? 'var(--react)' : 'var(--prod)'),
+    color: done && s === st.limiting ? 'var(--limit)' : (s.side < 0 ? 'var(--react)' : 'var(--prod)'),
   }));
   const seps = [];
   for (let i = 0; i < terms.length - 1; i++) {
     seps.push(terms[i].s.side !== terms[i + 1].s.side ? { t: '→', w: 62 } : { t: '＋', w: 46 });
   }
   const sepW = seps.reduce((a, s) => a + s.w, 0);
-  const rows = Math.max(st.setsA, st.setsB, 1);
+  const rows = Math.max(st.setsA, st.setsB);        // 0 mol どうしなら行を描かない
   const totalCols = st.rx.sp.reduce((t, s) => t + s.c, 0);
 
-  const BAND_W = 700, EQ_Y = 60, GLYPH_TOP = 108, MAX_H = 268;
+  const EQ_Y = 60, GLYPH_TOP = 108, MAX_H = 268, TAG_RIGHT = 80;
   const textW = s => [...s].reduce((w, ch) => w + (/[₀-₉]/.test(ch) ? 9 : /[0-9]/.test(ch) ? 15 : 17), 0);
   const slotsFor = c => terms.map(t => Math.max(t.s.c * c, textW(t.text) + 10));
-  let cell = Math.min((BAND_W - sepW) / totalCols, MAX_H / rows, 72);
-  for (let k = 0; k < 24; k++) {
-    if (slotsFor(cell).reduce((a, b) => a + b, 0) + sepW <= BAND_W || cell <= 12) break;
-    cell = Math.max(12, cell * 0.94);
-  }
-  const slots = slotsFor(cell);
-  const totalW = slots.reduce((a, b) => a + b, 0) + sepW;
-  let x = 380 - totalW / 2;
-  const x0 = x;
+  // 幅 bandW・中心 center に収まる大きさを探す
+  const fit = (bandW, center) => {
+    let c = Math.min((bandW - sepW) / totalCols, MAX_H / Math.max(rows, 1), 72);
+    for (let k = 0; k < 24; k++) {
+      if (slotsFor(c).reduce((a, b) => a + b, 0) + sepW <= bandW || c <= 12) break;
+      c = Math.max(12, c * 0.94);
+    }
+    const sl = slotsFor(c);
+    const w = sl.reduce((a, b) => a + b, 0) + sepW;
+    return { cell: c, slots: sl, totalW: w, x0: center - w / 2 };
+  };
+  // 左に「○組目」の札を置く場所が残らないとき（項の多い反応）は、図を右へ寄せて札の場所をあける
+  let L = fit(700, 380);
+  if (L.x0 < TAG_RIGHT + 16) L = fit(656, 422);
+  const { cell, slots, totalW, x0 } = L;
+  let x = x0;
   terms.forEach((t, i) => {
     t.cx = x + slots[i] / 2;
     x += slots[i];
@@ -712,8 +737,6 @@ function drawLimit() {
   seps.forEach(s => {
     g += `<text x="${fmt(s.cx,1)}" y="${EQ_Y}" text-anchor="middle" font-size="25" font-weight="850" fill="var(--ink3)">${s.t}</text>`;
   });
-  // これ以上反応が進まない状態（最後まで進めた／そもそも1組もつくれない）
-  const done = st.step >= st.sets;
   g += `<text x="380" y="86" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--ink3)">${
     st.sets === 0 ? '組がそろわないので反応は起こらない'
     : done ? '反応が止まった。組をつくれなかった分が残る'
@@ -729,10 +752,11 @@ function drawLimit() {
       : state === 'pending' ? { f: '#fff', s: '#dbe4ef', d: '' }
       : { f: '#f8fafc', s: '#d8e1ed', d: ' stroke-dasharray="6 5"' };
     g += `<rect x="${fmt(x0 - 8,1)}" y="${fmt(yTop + 2,1)}" width="${fmt(totalW + 16,1)}" height="${fmt(cell - 4,1)}" rx="9" fill="${band.f}" stroke="${band.s}" stroke-width="1.6"${band.d}/>`;
-    if (x0 > 82) {
+    {
       const tag = state === 'reacted' ? `${k + 1} 組目 済` : state === 'pending' ? `${k + 1} 組目` : '余り';
       const col = state === 'reacted' ? '#15803d' : state === 'pending' ? 'var(--ink3)' : 'var(--leftover)';
-      g += `<text x="${fmt(x0 - 16,1)}" y="${fmt(yc + 5,1)}" text-anchor="end" font-size="12.5" font-weight="850" fill="${col}">${tag}</text>`;
+      const fs = Math.min(12.5, Math.max(10, cell * 0.5));   // 行が低いときは札も小さくする
+      g += `<text x="${fmt(x0 - 16,1)}" y="${fmt(yc + fs * 0.4,1)}" text-anchor="end" font-size="${fmt(fs,1)}" font-weight="850" fill="${col}">${tag}</text>`;
     }
     terms.forEach(t => {
       const s = t.s;
@@ -758,7 +782,7 @@ function drawLimit() {
     const now = s.side < 0 ? start - st.step * s.c : st.step * s.c;
     g += `<text x="${fmt(t.cx,1)}" y="${fmt(labelY,1)}" text-anchor="middle" font-size="15.5" font-weight="850" fill="${t.color}">${now} mol</text>`;
     const note = s.side < 0
-      ? (done && now > 0 ? `余った（はじめ ${start}）` : `はじめ ${start} mol`)
+      ? (done && now > 0 ? `余った（はじめ ${start} mol）` : `はじめ ${start} mol`)
       : `${sig3(now * s.M)} g`;
     g += `<text x="${fmt(t.cx,1)}" y="${fmt(labelY + 19,1)}" text-anchor="middle" font-size="12.5" font-weight="800" fill="${s.side < 0 && done && now > 0 ? 'var(--leftover)' : 'var(--ink3)'}">${note}</text>`;
   });

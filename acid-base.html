@@ -204,8 +204,8 @@
   <!-- ② 強酸を滴定する ------------------------------------------- -->
   <section class="panel" id="panel-strong">
     <div class="panel-tools">
-      <button class="btn primary" id="st-drop" type="button">▼ 1滴（0.5 mL）落とす</button>
-      <button class="btn" id="st-ten" type="button">10滴まとめて</button>
+      <button class="btn primary" id="st-drop" type="button">▼ 0.5 mL 加える</button>
+      <button class="btn" id="st-ten" type="button">5 mL まとめて</button>
       <button class="btn" id="st-all" type="button">最後まで</button>
       <button class="btn" id="st-reset" type="button">最初から</button>
     </div>
@@ -226,7 +226,7 @@
         </div>
         <div class="card print-only" hidden>
           <h2>考えてみよう</h2>
-          <p>9.9 mL から 10.1 mL までのわずか 0.2 mL で、pH はいくつからいくつまで変化したか。</p>
+          <p>9.8 mL から 10.2 mL までのわずか 0.4 mL で、pH はいくつからいくつまで変化したか。</p>
           <span class="write-line"></span>
         </div>
       </div>
@@ -236,8 +236,8 @@
   <!-- ③ 弱酸を滴定する ------------------------------------------- -->
   <section class="panel" id="panel-weak">
     <div class="panel-tools">
-      <button class="btn primary" id="wk-drop" type="button">▼ 1滴（0.5 mL）落とす</button>
-      <button class="btn" id="wk-ten" type="button">10滴まとめて</button>
+      <button class="btn primary" id="wk-drop" type="button">▼ 0.5 mL 加える</button>
+      <button class="btn" id="wk-ten" type="button">5 mL まとめて</button>
       <button class="btn" id="wk-all" type="button">最後まで</button>
       <button class="btn" id="wk-reset" type="button">最初から</button>
     </div>
@@ -373,7 +373,7 @@ function solveH(Ca, Ka, Cb) {
 const pHof = (Ca, Ka, Cb) => -Math.log10(solveH(Ca, Ka, Cb));
 
 /* 滴定: 酸 VA mL（濃度 C0・酸解離定数 Ka）に 同濃度の塩基を vb mL 加えた点 */
-const C0 = 0.100, VA = 10.0, VEQ = 10.0, DROP = 0.5;   // 1滴 0.5 mL → 当量点は20滴
+const C0 = 0.100, VA = 10.0, VEQ = 10.0, DROP = 0.5;   // 1回 0.5 mL → 当量点は20回
 const titrate = (vb, Ka) => {
   const V = VA + vb;
   return pHof(C0 * VA / V, Ka, C0 * vb / V);
@@ -598,7 +598,7 @@ function drawMix() {
   else v.textContent = `OH⁻ が ${oh} 個 余っている。塩基性になった。`;
 
   $('mix-drop').disabled = added >= MIX_N * 2;
-  $('mix-all').disabled = added >= MIX_N * 2;
+  $('mix-all').disabled = added >= MIX_N;      // 中和点を過ぎたら戻さない
 }
 
 /* ============================================================
@@ -629,7 +629,8 @@ function drawBeakerCard(svgId, vb, Ka) {
        そこで「いま電離している1個」を赤で描き、残りは分子のままとする。
        実際の電離の割合は下の注記に数値で出して、絵と食い違わせない。 */
     const remaining = Math.max(0, N - nW);        // まだ中和されていない酸
-    const nFreeH = remaining > 0 ? 1 : 0;         // いま電離している分
+    // 残りが1個だけのときは分子のまま描く（電離はごく一部なので、全部電離して見えないように）
+    const nFreeH = remaining > 1 ? 1 : 0;         // いま電離している分
     const nHA = remaining - nFreeH;               // 分子のまま
     const pct = (h / (C0 * VA / (VA + vb)) * 100);
     groups = [
@@ -641,7 +642,7 @@ function drawBeakerCard(svgId, vb, Ka) {
     note = `CH₃COOH（分子のまま）${nHA} ／ いま電離している H⁺ ${nFreeH} ／ できた H₂O ${nW}`
       + (nOH > 0 ? ` ／ 余った OH⁻ ${Math.min(nOH, N)}` : '')
       + (remaining > 0
-        ? `。1個ずつ電離しては OH⁻ に取られ、また次が電離する。実際に電離しているのは酸全体の ${pct < 0.01 ? '0.01%未満' : (pct < 0.1 ? pct.toFixed(2) + '%' : pct.toFixed(1) + '%')}（図では1個で表している）。`
+        ? `。1個ずつ電離しては OH⁻ に取られ、また次が電離する。実際に電離しているのは酸全体の ${pct < 0.01 ? '0.01%未満' : (pct < 0.1 ? pct.toFixed(2) + '%' : pct.toFixed(1) + '%')}（図では${nFreeH ? '1個で表している' : '少なすぎるので描いていない'}）。`
         : '');
   } else {
     const nH = Math.max(0, N - nW);                                  // 残った H⁺
@@ -712,7 +713,7 @@ function makeTitration({ key, Ka, chartId, beakerId }) {
     s += `<text x="${f.x0 + 14}" y="${f.y1 + 34}" font-size="30" font-weight="850"
             fill="${p < 6.5 ? 'var(--acid)' : p > 7.5 ? 'var(--base)' : 'var(--neutral)'}">pH ${p.toFixed(2)}</text>`;
     s += `<text x="${f.x0 + 14}" y="${f.y1 + 56}" font-size="12.5" font-weight="800" fill="var(--ink2)">`
-      + `加えた量 ${vb.toFixed(1)} mL（${drops} 滴）</text>`;
+      + `加えた量 ${vb.toFixed(1)} mL</text>`;
 
     $(chartId).innerHTML = s;
 
@@ -757,7 +758,7 @@ function drawIndicator() {
   s += `<rect x="${f.x0}" y="${f.Y(ind.hi)}" width="${f.x1 - f.x0}" height="${f.Y(ind.lo) - f.Y(ind.hi)}" fill="${ind.color}" fill-opacity=".2"/>`;
   s += `<line x1="${f.x0}" y1="${f.Y(ind.lo)}" x2="${f.x1}" y2="${f.Y(ind.lo)}" stroke="${ind.color}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
   s += `<line x1="${f.x0}" y1="${f.Y(ind.hi)}" x2="${f.x1}" y2="${f.Y(ind.hi)}" stroke="${ind.color}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-  s += `<text x="${f.x1 - 6}" y="${f.Y(ind.hi) - 6}" text-anchor="end" fill="${ind.color}" font-size="11.5" font-weight="850">${esc(ind.name)}　${ind.lo}–${ind.hi}</text>`;
+  s += `<text x="${f.x1 - 6}" y="${f.Y(ind.hi) - 6}" text-anchor="end" fill="${ind.color}" font-size="11.5" font-weight="850">${esc(ind.name)}　${ind.lo.toFixed(1)}〜${ind.hi.toFixed(1)}</text>`;
 
   s += `<polyline class="curve" points="${curvePath(v => titrate(v, inAcid), 20, f.X, f.Y)}"/>`;
   s += `<line class="eqmark" x1="${f.X(VEQ)}" y1="${f.y0}" x2="${f.X(VEQ)}" y2="${f.y1}"/>`;
@@ -765,12 +766,12 @@ function drawIndicator() {
   $('chart-indicator').innerHTML = s;
   $('in-lo').textContent = jumpLo.toFixed(2);
   $('in-hi').textContent = jumpHi.toFixed(2);
-  $('in-range').textContent = `${ind.name}：pH ${ind.lo} 〜 ${ind.hi} で ${ind.change}`;
+  $('in-range').textContent = `${ind.name}：pH ${ind.lo.toFixed(1)} 〜 ${ind.hi.toFixed(1)} で ${ind.change}`;
 
   const inside = ind.lo >= jumpLo && ind.hi <= jumpHi;
   const overlap = ind.hi > jumpLo && ind.lo < jumpHi;
   const v = $('in-verdict');
-  if (inside) v.textContent = `変色域が跳びの中にすっぽり入っている。1滴で色が変わるので使える。`;
+  if (inside) v.textContent = `変色域が跳びの中にすっぽり入っている。9.8〜10.2 mL のわずか 0.4 mL（数滴）の間で変わりきるので使える。`;
   else if (overlap) v.textContent = `変色域が跳びの範囲からはみ出している。色が変わりきるまでに何滴も要るので、中和点を読み違える。`;
   else v.textContent = `変色域が跳びの範囲の外にある。中和点とまったく違うところで色が変わってしまう。`;
 
@@ -787,7 +788,7 @@ function drawIndicator() {
 
    問題の濃度は「読み取る体積が 0.1 mL の目盛りにきれいに乗る」
    ように選んである（node で全通り確かめた）。
-   強酸では指示薬が色づくのは中和点の1滴（0.1 mL）あと。そのため
+   強酸では指示薬が色づくのは中和点の 0.1 mL あと。そのため
    求めた濃度は真の値より 1% ほど大きく出る。これは実験でも必ず
    起きることなので、最後の段階で触れる。
    ============================================================ */
@@ -891,7 +892,7 @@ function drawQuant() {
     `③ 中和では H⁺ と OH⁻ が同じ物質量で結びつく　→　酸の物質量も <b>${sci(nB)} mol</b>`,
     `④ 酸の濃度　${sci(nB)} mol ÷ ${QVA.toFixed(1)}/1000 L ＝ <b style="font-size:15px">${cA.toFixed(3)} mol/L</b>`,
     q.Ka === KA_STRONG
-      ? `⑤ ただし指示薬が色づくのは中和点をほんの少し過ぎたところ。1滴（0.1 mL）ぶん多く読むので、答えは実際より約1%大きく出る。`
+      ? `⑤ ただし指示薬が色づくのは中和点をほんの少し過ぎたところ。0.1 mL ぶん多く読むので、答えは実際より約1%大きく出る。`
       : `⑤ 弱酸でも計算は同じ。中和点の pH は 7 ではない（${titrateQ().toFixed(2)}）が、<b>使った物質量の関係は変わらない</b>。`,
   ];
   // 最後に 1 mL まとめて加えて色が変わったときだけ、読み過ぎの注意を別の行で足す
@@ -932,7 +933,7 @@ $('mix-ph-toggle').addEventListener('click', e => {
 });
 
 $('mix-drop').addEventListener('click', () => { mixAdded = Math.min(MIX_N * 2, mixAdded + 1); drawMix(); });
-$('mix-all').addEventListener('click', () => { mixAdded = MIX_N; drawMix(); });
+$('mix-all').addEventListener('click', () => { if (mixAdded < MIX_N) mixAdded = MIX_N; drawMix(); });
 $('mix-reset').addEventListener('click', () => { mixAdded = 0; drawMix(); });
 
 $('st-drop').addEventListener('click', () => ST.add(1));

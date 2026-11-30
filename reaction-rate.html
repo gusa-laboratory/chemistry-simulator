@@ -1007,7 +1007,7 @@ function drawEnergy() {
   setReadout($('en-readout'), [
     ['活性化エネルギー（正）', fmt(p.Ea, 1) + ' kJ/mol'],
     ['活性化エネルギー（逆）', fmt(p.Ea - p.dH, 1) + ' kJ/mol'],
-    ['反応熱 ΔH', (p.dH < 0 ? '−' : '+') + fmt(Math.abs(p.dH), 1) + ' kJ/mol'],
+    ['反応熱 ΔH', p.dH === 0 ? '0 kJ/mol' : (p.dH < 0 ? '−' : '+') + fmt(Math.abs(p.dH), 1) + ' kJ/mol'],
     ['山まであと', ok ? '0（越えた）' : fmt(p.Ea - p.E, 1) + ' kJ/mol', !ok],
   ]);
   $('en-verdict').textContent = ok ? '山を越えられる。反応が起こる。' : '山の途中で戻ってしまう。反応は起こらない。';
@@ -1037,7 +1037,7 @@ function drawDist() {
   const f = frame({
     xMin: 0, xMax, yMin: 0, yMax,
     xTicks: ticks(0, xMax, 10, 0), yTicks: [],
-    xLabel: '分子のもつエネルギー（kJ/mol）', yLabel: '分子の数',
+    xLabel: '分子のもつエネルギー（kJ/mol）', yLabel: '分子の数の割合',
   });
   const { sx, sy } = f;
   let s = f.axesSvg;
@@ -1068,7 +1068,8 @@ function drawDist() {
 
   s += chartLegend([
     { color: 'var(--blue)', label: `${fmt(T, 0)} K` },
-    { color: 'var(--no)', label: `${DIST_REF_T} K（基準）` },
+    // 基準の曲線を描かないとき（T＝基準温度）は凡例からも外す
+    ...(T !== DIST_REF_T ? [{ color: 'var(--no)', label: `${DIST_REF_T} K（基準）` }] : []),
     { color: 'var(--accent)', label: 'Eₐ を超えた分子' },
   ], ML + 8, MT + 18);
 
@@ -1600,6 +1601,13 @@ function kcEq() {
   const x = solveHI(kc.a, kc.b, 0, KC_K);
   return [kc.a - x, kc.b - x, 2 * x];
 }
+// 濃度は有効数字3桁で見せ、K はその表示値から計算して小数第1位まで。
+// 画面の数字をそのまま電卓に入れても同じ K になる
+function kcShown(e) {
+  const c = e.map(v => (+v).toPrecision(3));
+  const K = (+c[2]) * (+c[2]) / ((+c[0]) * (+c[1]));
+  return { c, K: K.toFixed(1) };
+}
 
 function drawKconst() {
   const e = kcEq();
@@ -1618,10 +1626,10 @@ function drawKconst() {
   ], { wf: 3.5, hf: 2.6, baseR: 22 });
 
   // 計算を数字のまま見せる
-  const K = e[2] * e[2] / (e[0] * e[1]);
+  const sh = kcShown(e);
   const cy = 350;
   s += `<text x="${W / 2}" y="${cy}" text-anchor="middle" font-size="26" font-weight="850" fill="var(--deep)">`
-     + `${fmt(e[2], 2)}² ÷ ( ${fmt(e[0], 2)} × ${fmt(e[1], 2)} ) = <tspan fill="var(--accent)">${fmt(K, 2)}</tspan></text>`;
+     + `${sh.c[2]}² ÷ ( ${sh.c[0]} × ${sh.c[1]} ) = <tspan fill="var(--accent)">${sh.K}</tspan></text>`;
   s += `<text x="${W / 2}" y="${cy + 30}" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink3)">[HI]²　　　[H₂]　　[I₂]</text>`;
   s += stackBar(140, cy + 56, W - 280, 30, [
     { v: e[0], color: 'var(--h2)', label: 'H₂' },
@@ -1631,9 +1639,9 @@ function drawKconst() {
   $('chart-kconst').innerHTML = s;
 
   const rows = kc.log.map(r =>
-    `<tr><td>${fmt(r.a, 2)}</td><td>${fmt(r.b, 2)}</td><td>${fmt(r.e[0], 2)}</td><td>${fmt(r.e[2], 2)}</td><td class="kv">${fmt(r.K, 2)}</td></tr>`).join('');
-  $('kc-table').innerHTML = '<tr><th>[H₂]₀</th><th>[I₂]₀</th><th>[H₂]</th><th>[HI]</th><th>K</th></tr>'
-    + (rows || '<tr class="empty"><td colspan="5">「記録する」で表に追加されます</td></tr>');
+    `<tr><td>${fmt(r.a, 2)}</td><td>${fmt(r.b, 2)}</td><td>${r.c[0]}</td><td>${r.c[1]}</td><td>${r.c[2]}</td><td class="kv">${r.K}</td></tr>`).join('');
+  $('kc-table').innerHTML = '<tr><th>[H₂]₀</th><th>[I₂]₀</th><th>[H₂]</th><th>[I₂]</th><th>[HI]</th><th>K</th></tr>'
+    + (rows || '<tr class="empty"><td colspan="6">「記録する」で表に追加されます</td></tr>');
   $('kc-verdict').textContent = kc.log.length >= 2
     ? 'はじめの濃度を変えても、K の列だけは同じ値が並ぶ。'
     : '';
@@ -2058,7 +2066,8 @@ $('kc-b-minus').addEventListener('click', () => kcStep('b', -KC_STEP));
 $('kc-b-plus').addEventListener('click', () => kcStep('b', KC_STEP));
 $('kc-record').addEventListener('click', () => {
   const e = kcEq();
-  kc.log.unshift({ a: kc.a, b: kc.b, e, K: e[2] * e[2] / (e[0] * e[1]) });
+  const sh = kcShown(e);
+  kc.log.unshift({ a: kc.a, b: kc.b, c: sh.c, K: sh.K });
   if (kc.log.length > 7) kc.log.pop();
   drawKconst();
 });

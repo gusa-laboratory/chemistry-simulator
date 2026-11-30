@@ -198,7 +198,7 @@
       <div class="chart-card" data-label="3D BALL AND STICK">
         <div class="stage-bar" id="s1-bar"></div>
         <div class="stage">
-          <canvas id="cv-sn1" tabindex="0" aria-label="第三級ハロゲン化アルキルから臭化物イオンが外れて平面のカルボカチオンができ、水酸化物イオンが上下どちらの面からも攻撃できる様子の3Dモデル。ドラッグで回転"></canvas>
+          <canvas id="cv-sn1" tabindex="0" aria-label="第三級ハロゲン化アルキルから臭化物イオンが外れて平面のカルボカチオンができ、水酸化物イオンが平面のどちらの面からも攻撃できる様子の3Dモデル。ドラッグで回転"></canvas>
           <button class="reset-view" type="button" data-reset="cv-sn1" aria-label="視点をリセット">↺</button>
           <span class="stage-hint">ドラッグ：回転　ホイール：拡大</span>
         </div>
@@ -217,8 +217,8 @@
         <div class="card">
           <h2>どちらの面から攻めるか</h2>
           <div class="pick">
-            <button type="button" id="s1-face-a" aria-pressed="true">上から</button>
-            <button type="button" id="s1-face-b" aria-pressed="false">下から</button>
+            <button type="button" id="s1-face-a" aria-pressed="true">Br が抜けた側の反対から</button>
+            <button type="button" id="s1-face-b" aria-pressed="false">Br が抜けた側から</button>
           </div>
           <p class="note">カルボカチオンは平面なので、どちらの面からも同じ確率で攻撃できる。できる2つは<b>鏡像の関係</b>＝ラセミ体。</p>
         </div>
@@ -395,7 +395,7 @@ class Mol3D {
     canvas.addEventListener('keydown', e => {
       const k = e.key;
       if (k === 'ArrowLeft') this.yaw -= .13; else if (k === 'ArrowRight') this.yaw += .13;
-      else if (k === 'ArrowUp') this.pitch -= .11; else if (k === 'ArrowDown') this.pitch += .11;
+      else if (k === 'ArrowUp') this.pitch = Math.max(-1.45, this.pitch - .11); else if (k === 'ArrowDown') this.pitch = Math.min(1.45, this.pitch + .11);
       else return;
       e.preventDefault(); this.draw();
     });
@@ -621,9 +621,13 @@ const R_FILLS = ['#0891b2', '#7c3aed', '#0f766e'];
 const CHAIN = [['CH₃'], ['CH₂', 'CH₃'], ['CH₂', 'CH₂', 'CH₃']];
 
 function sn1Model(t, face) {
-  let px, dBr, dO;
-  if (t < .5) { const u = t / .5; px = -1 / 3 * (1 - u); dBr = 1.95 + (5.4 - 1.95) * u * u; dO = 6.4; }
-  else { const u = (t - .5) / .5; px = (1 / 3) * u * (-face); dBr = 5.4; dO = 1.43 + (6.4 - 1.43) * (1 - u) * (1 - u); }
+  let px, dBr, dO, liftBr;
+  // 外れた Br⁻ は x 軸から +y 側へよけていく。Br が抜けた側から OH⁻ が来る場合も重ならないようにするため
+  if (t < .5) {
+    const u = t / .5, w = Math.min(1, Math.max(0, (u - .35) / .65));
+    px = -1 / 3 * (1 - u); dBr = 1.95 + (5.4 - 1.95) * u * u; dO = 6.4; liftBr = 2.6 * w * w * (3 - 2 * w);
+  }
+  else { const u = (t - .5) / .5; px = (1 / 3) * u * (-face); dBr = 5.4; dO = 1.43 + (6.4 - 1.43) * (1 - u) * (1 - u); liftBr = 2.6; }
   const r = Math.sqrt(Math.max(0, 1 - px * px)), L = 1.52;
   const cation = t > .42 && t < .62;
   const atoms = [atom('C', 0, 0, 0, {
@@ -653,12 +657,13 @@ function sn1Model(t, face) {
     });
   }
 
-  const iBr = push(atom('Br', dBr, 0, 0, { chip: t > .35 ? '−' : '', chipColor: '#b45309', alpha: t > .5 ? .6 : 1 }));
+  const iBr = push(atom('Br', dBr, liftBr, 0, { chip: t > .35 ? '−' : '', chipColor: '#b45309', alpha: t > .5 ? .6 : 1 }));
   const iO = push(atom('O', -dO * face, 0, 0, { chip: t < .9 ? '−' : '', chipColor: '#16a34a' }));
   const iH = push(atom('H', -(dO + .58) * face, -.80, 0, { rad: .38 }));
   const gone = Math.min(1, Math.max(0, (t - .2) / .3));
   const near = Math.min(1, Math.max(0, (t - .62) / .3));
-  bonds.push(bond(0, iBr, { style: t < .1 ? 'solid' : 'dash', width: lerp(7, 2, gone), color: `rgba(180,83,9,${lerp(.95, .18, gone)})` }));
+  const fade = Math.min(1, Math.max(0, (t - .5) / .08));   // 外れきったら C…Br の点線も消す
+  bonds.push(bond(0, iBr, { style: t < .1 ? 'solid' : 'dash', width: lerp(7, 2, gone), color: `rgba(180,83,9,${lerp(.95, .18, gone) * (1 - fade)})` }));
   bonds.push(bond(0, iO, { style: t > .92 ? 'solid' : 'dash', width: lerp(2, 7, near), color: `rgba(22,163,74,${lerp(.18, .95, near)})` }));
   bonds.push(bond(iO, iH, { width: 5 }));
 
@@ -680,9 +685,9 @@ function drawSN1() {
   const texts = [
     ['出発物', '中心の炭素は四面体。3つの置換基は全部違うので、この炭素は不斉炭素。'],
     ['C–Br が切れていく（遅い）', 'OH⁻ とは無関係に、C–Br だけが切れていく。ここが律速段階。'],
-    ['カルボカチオン（平面）', '炭素は sp² になり、3つの置換基とともに完全な平面。正電荷をもつ。上下は空いている。'],
-    ['OH⁻ が攻撃（速い）', `${s1face > 0 ? '上' : '下'}の面から OH⁻ が入る。平面なのでどちらからでも同じように入れる。`],
-    ['生成物', `${s1face > 0 ? '上' : '下'}から入った場合の生成物。逆の面から入るともう一方の鏡像ができる。半分ずつできるのでラセミ体になる。`],
+    ['カルボカチオン（平面）', '炭素は sp² になり、3つの置換基とともに完全な平面。正電荷をもつ。平面の両側とも空いている。'],
+    ['OH⁻ が攻撃（速い）', `${s1face > 0 ? 'Br が抜けた側の反対' : 'Br が抜けた側'}の面から OH⁻ が入る。平面なのでどちらからでも同じように入れる。`],
+    ['生成物', `${s1face > 0 ? 'Br が抜けた側の反対' : 'Br が抜けた側'}から入った場合の生成物。逆の面から入るともう一方の鏡像ができる。半分ずつできるのでラセミ体になる。`],
   ];
   $('s1-now').textContent = texts[st][0];
   $('s1-note').textContent = texts[st][1];
@@ -746,9 +751,9 @@ function drawWhich() {
   });
   $('w-steric').setAttribute('aria-pressed', String(wMode === 'steric'));
   $('w-cation').setAttribute('aria-pressed', String(wMode === 'cation'));
-  $('w-lead').textContent = wMode === 'steric'
-    ? 'Sₙ2 は背面から入るので、中心の炭素のまわりが混んでいると進めない。3つを回して、Br の反対側がどれだけ空いているか見比べる。'
-    : 'Sₙ1 はカルボカチオンを経由する。隣のアルキル基が多いほど正電荷が分散して安定になり、できやすくなる。';
+  $('w-lead').innerHTML = wMode === 'steric'
+    ? 'S<sub>N</sub>2 は背面から入るので、中心の炭素のまわりが混んでいると進めない。3つを回して、Br の反対側がどれだけ空いているか見比べる。'
+    : 'S<sub>N</sub>1 はカルボカチオンを経由する。隣のアルキル基が多いほど正電荷が分散して安定になり、できやすくなる。';
   $('w-sum').innerHTML = wMode === 'steric'
     ? 'S<sub>N</sub>2 は <b>第一級 ＞ 第二級 ＞ 第三級</b><small>背面が空いているほど速い。第三級ではほぼ進まない。</small>'
     : 'S<sub>N</sub>1 は <b>第三級 ＞ 第二級 ＞ 第一級</b><small>カルボカチオンが安定なほど速い。第一級ではほぼ進まない。</small>';
@@ -806,12 +811,12 @@ function drawEnergy() {
   const lx = X(.72), ly = y1 + 6;
   if (eShow !== 'sn1') {
     s += `<line x1="${lx}" y1="${ly}" x2="${lx + 26}" y2="${ly}" stroke="var(--blue)" stroke-width="3.2"/>`;
-    s += `<text x="${lx + 32}" y="${ly + 4}" fill="var(--blue)" font-size="12.5" font-weight="850">Sₙ2（1段階）</text>`;
+    s += `<text x="${lx + 32}" y="${ly + 4}" fill="var(--blue)" font-size="12.5" font-weight="850">S<tspan baseline-shift="sub" font-size="9.5">N</tspan>2（1段階）</text>`;
   }
   if (eShow !== 'sn2') {
     const y = ly + (eShow === 'both' ? 20 : 0);
     s += `<line x1="${lx}" y1="${y}" x2="${lx + 26}" y2="${y}" stroke="var(--elec)" stroke-width="3.2" stroke-dasharray="8 5"/>`;
-    s += `<text x="${lx + 32}" y="${y + 4}" fill="var(--elec)" font-size="12.5" font-weight="850">Sₙ1（2段階）</text>`;
+    s += `<text x="${lx + 32}" y="${y + 4}" fill="var(--elec)" font-size="12.5" font-weight="850">S<tspan baseline-shift="sub" font-size="9.5">N</tspan>1（2段階）</text>`;
   }
   s += `<text x="${X(.0)}" y="${Y(.30) + 20}" fill="var(--ink2)" font-size="11.5" font-weight="800">出発物</text>`;
   s += `<text x="${X(.93)}" y="${Y(.12) + 20}" fill="var(--ink2)" font-size="11.5" font-weight="800">生成物</text>`;
@@ -868,7 +873,8 @@ function easModel(t) {
   const eIdx = atoms.length - 1;
   const near = Math.min(1, Math.max(0, (t - .2) / .3));
   bonds.push(bond(0, eIdx, { style: t > .55 ? 'solid' : 'dash', width: lerp(2, 7, near), color: `rgba(220,38,38,${lerp(.2, .95, near)})` }));
-  if (u2 > .5) bonds[1].style = 'dash';                // 外れかけの C–H
+  if (u2 > .9) bonds.splice(1, 1);                    // H⁺ が外れきったら C–H 結合は描かない
+  else if (u2 > .5) bonds[1].style = 'dash';          // 外れかけの C–H
 
   // 芳香環の非局在化。中間体のあいだは切れている
   const planes = [];

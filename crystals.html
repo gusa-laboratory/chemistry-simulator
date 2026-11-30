@@ -1264,6 +1264,14 @@ function ionRadii(key){
                  :{Rp:rho,Rm:1,lim,rho,stable:false};
 }
 
+// 半径比 ρ に合う配位数（限界半径比 0.225／0.414／0.732 で区切る）。不安定バッジの行き先に使う
+function coordFor(rho){
+  if(rho<Math.sqrt(1.5)-1)return '（4配位の ZnS 型でも不安定）';   // 0.2247
+  if(rho<SQRT2-1)return ' → 4配位（ZnS型）へ';
+  if(rho<SQRT3-1)return ' → 6配位（NaCl型）へ';
+  return ' → 8配位（CsCl型）へ';
+}
+
 /* ---------- 幾何 ---------- */
 const HCP_A=1.3,HCP_C=HCP_A*Math.sqrt(8/3),HCP_HC=HCP_C/2;
 function geom(key){
@@ -1418,9 +1426,10 @@ function setBadges(key){
   if(L.packing)s+=`<span class="badge hl">充填率 <strong>${fmt(L.packing*100,1)} %</strong></span>`;
   if(key==='nacl'||key==='cscl'){const ir=ionRadii(key);
     s+=`<span class="badge">半径比 r₊/r₋ = <strong>${fmt(ir.rho,3)}</strong>（限界 ${fmt(ir.lim,3)}）</span>`;
+    const better=key==='nacl'&&ir.rho>=SQRT3-1;   // 0.732 以上なら 8配位のほうが有利
     s+=ir.stable
-      ?`<span class="badge" style="background:#dcfce7;border-color:#86efac;color:#166534">安定：陽イオンと陰イオンが接触（この配位数でOK）</span>`
-      :`<span class="badge" style="background:#fee2e2;border-color:#fca5a5;color:#991b1b">不安定：陰イオンどうしが接触し陽イオンがすき間でガタつく → ${key==='cscl'?'6配位（NaCl型）':'4配位（ZnS型）'}へ</span>`;
+      ?`<span class="badge" style="background:#dcfce7;border-color:#86efac;color:#166534">安定：陽イオンと陰イオンが接触${better?'（8配位の CsCl 型のほうが有利）':'（この配位数でOK）'}</span>`
+      :`<span class="badge" style="background:#fee2e2;border-color:#fca5a5;color:#991b1b">不安定：陰イオンどうしが接触し陽イオンがすき間でガタつく${coordFor(ir.rho)}</span>`;
   }
   if(st.cut)s+=key==='hcp'?`<span class="badge">正六角柱で切り取った表示（頂点＝1/6球・上下の面＝半球）</span>`
     :`<span class="badge">単位格子で切り取った表示（頂点＝1/8球・面＝半球${key==='nacl'?'・辺＝1/4球':''}）</span>`;
@@ -1629,7 +1638,7 @@ function buildPanel(key){
     if(key==='hcp'){$('hcp-layer').setAttribute('aria-pressed','false');$('hcp-layer').textContent='積層 A-B-A：色分け';}
     else{$(key+'-color').setAttribute('aria-pressed','true');$(key+'-color').textContent=`${L.colorLabel||'色分け（頂点/中心）'}：オン`;}
     $('panel-'+key).classList.remove('section-on');
-    buildScene(key);setTimeout(resize,60);
+    buildScene(key,true);setTimeout(resize,60);
   });
   $('panel-'+key).querySelector('[data-exit]').addEventListener('click',async()=>{try{await document.exitFullscreen();}catch(_){}});
 }
