@@ -1338,6 +1338,10 @@ function cubeEdges(H){const v=[];for(const x of[-H,H])for(const y of[-H,H])for(c
   const e=[];for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const d=Math.abs(v[i][0]-v[j][0])+Math.abs(v[i][1]-v[j][1])+Math.abs(v[i][2]-v[j][2]);if(Math.abs(d-2*H)<1e-6)e.push([v[i],v[j]]);}return e;}
 /* ---------- Three.js ---------- */
 let renderer,camera,controls,scene,group,canvas,curKey=null;
+// 「視差効果を減らす」（prefers-reduced-motion: reduce）のときは慣性（damping）で回り続けない
+const reduceMotion=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+function wantDamping(){return !reduceMotion.matches;}
+function onMotionPref(){if(!controls)return;controls.enableDamping=false;controls.update();controls.enableDamping=wantDamping();renderNow();}
 function initRenderer(){
   renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
@@ -1347,6 +1351,9 @@ function initRenderer(){
   camera=new THREE.PerspectiveCamera(42,1,0.1,100);
   controls=new THREE.OrbitControls(camera,canvas);
   controls.enablePan=false;controls.minDistance=3;controls.maxDistance=14;
+  controls.enableDamping=wantDamping();controls.dampingFactor=0.12;   // 指を離したあと少しだけ回り続ける（控えめ。reduce のときは回らない）
+  controls.addEventListener('change',requestRender);          // 回転・拡大のたびに次のフレームで描く
+  canvas.addEventListener('webglcontextrestored',()=>renderNow());   // GPU のリセットなどで WebGL が復帰したら描き直す（three.js 側の復帰処理のあとに走る）
   scene.add(new THREE.HemisphereLight(0xffffff,0xb8c6da,0.95));
   const dir=new THREE.DirectionalLight(0xffffff,0.6);dir.position.set(4,7,6);scene.add(dir);
   const dir2=new THREE.DirectionalLight(0xffffff,0.28);dir2.position.set(-5,-2,-4);scene.add(dir2);
@@ -1354,6 +1361,8 @@ function initRenderer(){
 }
 function planeObjs(planes){return planes.map(p=>new THREE.Plane(new THREE.Vector3(p.n[0],p.n[1],p.n[2]),p.c));}
 const CLR={blue:0x3b82f6,orange:0xf6a24b,green:0x22c55e,purple:0xa855f7,single:0x7c89a0};
+// 切り口（キャップ円盤）の色：元の色の明度を 2 割ほど下げる
+function capColor(hex){const c=new THREE.Color(hex),hsl={h:0,s:0,l:0};c.getHSL(hsl);return c.setHSL(hsl.h,hsl.s,hsl.l*0.8);}
 function atomColor(key,at,st){
   if(key==='hcp')return (st.layer&&at.layer==='B')?CLR.orange:CLR.blue;
   if(!st.color)return CLR.single;
@@ -1390,8 +1399,8 @@ function buildScene(key,resetCam){
         if(d>=-1e-4&&d<rWorld-6e-3){
           const rad=Math.sqrt(Math.max(0,rWorld*rWorld-d*d));if(rad<0.02)continue;
           const others=[];for(let j=0;j<g.planes.length;j++)if(j!==i){const q=g.planes[j];others.push(new THREE.Plane(new THREE.Vector3(q.n[0],q.n[1],q.n[2]),q.c));}
-          // 切り口は外側と同じ色（黒板投影でも見やすいように）
-          const capMat=new THREE.MeshStandardMaterial({color:col,roughness:0.5,metalness:0.05,side:THREE.DoubleSide,clippingPlanes:others,clipIntersection:false});
+          // 切り口は外側より少し濃い色（同じ色相で明度だけ下げる）。切り口だと分かるように
+          const capMat=new THREE.MeshStandardMaterial({color:capColor(col),roughness:0.5,metalness:0.05,side:THREE.DoubleSide,clippingPlanes:others,clipIntersection:false});
           const cap=new THREE.Mesh(new THREE.CircleGeometry(rad,48),capMat);
           const foot=P.clone().addScaledVector(N,-d).addScaledVector(N,0.006);
           cap.position.copy(foot);cap.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),N.clone().negate());
@@ -1421,9 +1430,13 @@ function buildScene(key,resetCam){
     const rim=quad.map(p=>new THREE.Vector3(p[0],p[1],p[2]));rim.push(rim[0]);
     group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(rim),new THREE.LineBasicMaterial({color:0xef4444})));
   }
-  if(resetCam){camera.position.set(g.span*1.7,g.span*1.15,g.span*2.0);controls.target.set(0,0,0);}
+  if(resetCam){
+    controls.enableDamping=false;controls.update();controls.enableDamping=wantDamping();   // 残っている慣性を捨ててから視点を戻す
+    camera.position.set(g.span*1.7,g.span*1.15,g.span*2.0);controls.target.set(0,0,0);
+  }
   controls.update();
   setBadges(key);
+  renderNow();
 }
 function setBadges(key){
   const L=LATTICES[key],st=STATE[key],layerColor=(key==='hcp'&&st.layer);
@@ -1450,10 +1463,22 @@ function setBadges(key){
   if(layerColor)s+=`<span class="badge">積み重なり <strong style="color:#1e40af">A層</strong>／<strong style="color:#c2410c">B層</strong>／A層…</span>`;
   $(key+'-badges').innerHTML=s;
 }
-function resize(){if(!curKey)return;const s=$(curKey+'-stage'),w=s.clientWidth,h=s.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}}
-function mount(key){$(key+'-stage').appendChild(canvas);curKey=key;resize();buildScene(key,true);}
-function loop(){requestAnimationFrame(loop);if(controls)controls.update();if(curKey)renderer.render(scene,camera);}
-window.addEventListener('resize',resize);
+/* 描画は必要なときだけ行う（静止中は描かない）。
+   renderNow：すぐ描く（シーンの作り直し・リサイズ）。
+   requestRender：次のフレームで描く（OrbitControls の change）。frame の中で controls.update() が
+   damping で動き続けている間は change が出て次のフレームを予約し、止まれば予約されずに終わる。 */
+let rafId=0;
+function renderNow(){if(curKey&&renderer)renderer.render(scene,camera);}
+function requestRender(){if(!rafId)rafId=requestAnimationFrame(frame);}
+function frame(){rafId=0;controls.update();renderNow();}
+let lastW=0,lastH=0;
+function resize(){if(!curKey)return;const s=$(curKey+'-stage'),w=s.clientWidth,h=s.clientHeight;
+  if(w&&h&&(w!==lastW||h!==lastH)){lastW=w;lastH=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();renderNow();}}
+function mount(key){$(key+'-stage').appendChild(canvas);curKey=key;lastW=lastH=0;resize();buildScene(key,true);}
+// 表示中のステージの大きさの変化（ウィンドウ・全画面・断面図カードの開閉）を追う。setSize で描画が消えるので resize の中で描き直す
+// ResizeObserver がない古いブラウザでは、window の resize と、全画面・断面図の切り替えのあとの resizeSoon で代わりに追う
+const stageObserver=(typeof ResizeObserver!=='undefined')?new ResizeObserver(()=>resize()):null;
+function resizeSoon(){if(stageObserver)return;requestAnimationFrame(resize);setTimeout(resize,250);}
 
 /* ---------- 断面図（切り口の2D図） ---------- */
 const SECTION_CAP={
@@ -1646,7 +1671,7 @@ function buildPanel(key){
     </div>
   </div>`;
   $(key+'-cut').addEventListener('click',e=>{st.cut=!st.cut;e.currentTarget.setAttribute('aria-pressed',st.cut);e.currentTarget.textContent=st.cut?'原子をまるごと表示':cellWord(key)+'で切り取る';buildScene(key);});
-  $(key+'-secbtn').addEventListener('click',e=>{st.section=!st.section;e.currentTarget.setAttribute('aria-pressed',st.section);e.currentTarget.textContent=secLabel(st.section);$(key+'-seccard').hidden=!st.section;$('panel-'+key).classList.toggle('section-on',st.section);if(st.section)drawSection(key);buildScene(key);setTimeout(resize,60);});
+  $(key+'-secbtn').addEventListener('click',e=>{st.section=!st.section;e.currentTarget.setAttribute('aria-pressed',st.section);e.currentTarget.textContent=secLabel(st.section);$(key+'-seccard').hidden=!st.section;$('panel-'+key).classList.toggle('section-on',st.section);if(st.section)drawSection(key);buildScene(key);resizeSoon();});
   $(key+'-frame').addEventListener('click',e=>{st.frame=!st.frame;e.currentTarget.setAttribute('aria-pressed',st.frame);e.currentTarget.textContent=`${cellWord(key)}の枠：${st.frame?'表示':'非表示'}`;buildScene(key);});
   if(key==='diamond'){
     $('diamond-bonds').addEventListener('click',e=>{st.bonds=!st.bonds;e.currentTarget.setAttribute('aria-pressed',st.bonds);e.currentTarget.textContent=`結合の棒：${st.bonds?'表示':'非表示'}`;buildScene(key);});
@@ -1671,14 +1696,19 @@ function buildPanel(key){
     if(key==='hcp'){$('hcp-layer').setAttribute('aria-pressed','false');$('hcp-layer').textContent='積層 A-B-A：色分け';}
     else{$(key+'-color').setAttribute('aria-pressed','true');$(key+'-color').textContent=`${L.colorLabel||'色分け（頂点/中心）'}：オン`;}
     $('panel-'+key).classList.remove('section-on');
-    buildScene(key,true);setTimeout(resize,60);
+    buildScene(key,true);resizeSoon();
   });
   $('panel-'+key).querySelector('[data-exit]').addEventListener('click',async()=>{try{await document.exitFullscreen();}catch(_){}});
 }
 /* ---------- 起動 ---------- */
 initRenderer();
 ['bcc','fcc','hcp','diamond','nacl','cscl'].forEach(buildPanel);
-mount('bcc');loop();
+if(stageObserver)['bcc','fcc','hcp','diamond','nacl','cscl'].forEach(k=>stageObserver.observe($(k+'-stage')));
+else window.addEventListener('resize',resize);
+if(reduceMotion.addEventListener)reduceMotion.addEventListener('change',onMotionPref);   // 設定の変更に追従
+else if(reduceMotion.addListener)reduceMotion.addListener(onMotionPref);                 // 古い Safari
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){resize();renderNow();}});   // 別タブから戻ったら描き直す
+mount('bcc');
 document.querySelectorAll('.tabs button').forEach(btn=>btn.addEventListener('click',()=>{
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b===btn));
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+btn.dataset.tab));
@@ -1686,7 +1716,7 @@ document.querySelectorAll('.tabs button').forEach(btn=>btn.addEventListener('cli
 }));
 const cbtn=$('classroom-mode');
 cbtn.addEventListener('click',async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen();}catch(_){}});
-document.addEventListener('fullscreenchange',()=>{const a=!!document.fullscreenElement;document.body.classList.toggle('is-fullscreen',a);cbtn.querySelector('.btn-text').textContent=a?'全画面を終了':'全画面表示';cbtn.setAttribute('aria-label',a?'全画面を終了':'全画面表示');setTimeout(resize,60);});
+document.addEventListener('fullscreenchange',()=>{const a=!!document.fullscreenElement;document.body.classList.toggle('is-fullscreen',a);cbtn.querySelector('.btn-text').textContent=a?'全画面を終了':'全画面表示';cbtn.setAttribute('aria-label',a?'全画面を終了':'全画面表示');resize();resizeSoon();});
 </script>
 <script src="site-shell.js"></script>
 </body>

@@ -64,6 +64,8 @@ main{max-width:1560px;margin:0 auto;padding:22px clamp(16px,4vw,54px) 50px}.tool
 .panel{display:none}.panel.active{display:block}.lesson-head{margin-bottom:12px;text-align:center}.lesson-head h2{margin:0;color:var(--blue-deep);font-size:clamp(21px,2.4vw,29px);letter-spacing:-.025em}
 .compare-tools{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 14px;flex-wrap:wrap}.compare-tools button{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink2);padding:7px 11px;font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:var(--shadow-sm);transition:.16s ease}.compare-tools button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}.compare-tools button:hover{border-color:#9db9df;color:var(--blue)}.compare-tools button[aria-pressed="true"]:hover{color:#fff}
 .molecules{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:15px;align-items:stretch}.molecule-card{min-width:0;border:1px solid rgba(210,221,236,.95);border-top:4px solid var(--teal);border-radius:20px;background:linear-gradient(145deg,#fff 0%,#fbfdff 100%);box-shadow:var(--shadow);padding:12px}.molecule-title{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin:0 2px 7px}.molecule-title h3{min-width:0;margin:0;color:var(--blue-deep);font-size:15px;line-height:1.35;overflow-wrap:anywhere}.config{flex:0 0 auto;color:var(--orange);font:850 11px/1.4 Inter,Arial,sans-serif;white-space:nowrap}.vsepr-facts{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin:-1px 2px 7px}.vsepr-fact{max-width:100%;padding:3px 7px;border:1px solid #cfe0ee;border-radius:999px;background:#f7fbff;color:#526079;font-size:10px;line-height:1.35;font-weight:800;white-space:normal;text-align:center;overflow-wrap:anywhere}.molecule-display{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0}.view-block{min-width:0;position:relative;border:1px solid #e0e7f0;border-radius:14px;background:radial-gradient(circle at 50% 40%,#fff,#edf3fa);overflow:hidden}.view-label{position:absolute;z-index:2;top:8px;left:9px;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.88);color:var(--ink3);font:850 9px/1.2 Inter,Arial,sans-serif;letter-spacing:.09em;pointer-events:none}.two-d{height:clamp(350px,calc(100vh - 340px),620px);min-height:350px;display:grid;place-items:center;padding:28px 5px 5px;background:#fff}.two-d svg{width:100%;height:100%;display:block}.three-d{height:clamp(350px,calc(100vh - 340px),620px);min-height:350px}.mol-canvas{display:block;width:100%;height:100%;min-height:350px;cursor:grab;touch-action:none}.mol-canvas:active{cursor:grabbing}.canvas-help{position:absolute;bottom:7px;left:50%;max-width:calc(100% - 18px);transform:translateX(-50%);color:#526079;background:rgba(255,255,255,.9);border-radius:7px;padding:3px 7px;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}.reset-view{position:absolute;z-index:3;right:7px;top:7px;width:30px;height:30px;border:1px solid #d8e1ed;border-radius:9px;background:rgba(255,255,255,.9);color:var(--blue-deep);cursor:pointer;font-size:15px;font-weight:900}.reset-view:hover{color:var(--blue);border-color:#9db9df}
+.axes-view{position:absolute;z-index:3;right:43px;top:7px;height:30px;padding:0 7px;border:1px solid #d8e1ed;border-radius:9px;background:rgba(255,255,255,.9);color:var(--ink3);cursor:pointer;font-size:11px;font-weight:850}
+.axes-view[aria-pressed="true"]{color:var(--blue-deep);border-color:#9db9df}
 body[data-view="2d"] .three-d{display:none}body[data-view="2d"] .molecule-display{grid-template-columns:1fr}body[data-view="3d"] .two-d{display:none}body[data-view="3d"] .molecule-display{grid-template-columns:1fr}.only-3d-display{grid-template-columns:minmax(0,1fr)!important}body[data-tab="bidentate"] .view-switch{display:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}footer{padding:0 20px 28px;text-align:center;color:#a3adbc;font-size:10px;font-weight:600;letter-spacing:.04em}
 body.is-fullscreen{height:100vh;overflow:hidden;display:flex;flex-direction:column}body.is-fullscreen header{position:static;padding:9px clamp(14px,2.5vw,34px) 0;flex:0 0 auto}body.is-fullscreen .head-row{margin-bottom:7px}body.is-fullscreen h1{font-size:clamp(20px,2vw,27px)}body.is-fullscreen .tabs button{padding-top:7px;padding-bottom:9px}body.is-fullscreen main{padding:8px clamp(12px,2vw,30px) 10px;max-width:none;width:100%;flex:1;min-height:0;display:flex;flex-direction:column}body.is-fullscreen footer{display:none}body.is-fullscreen .toolbar{flex:0 0 auto;margin-bottom:8px}body.is-fullscreen #coord-panels{display:flex;flex:1;min-height:0;flex-direction:column}body.is-fullscreen .panel.active{display:flex;flex:1;min-height:0;flex-direction:column;overflow:hidden}body.is-fullscreen .lesson-head{flex:0 0 auto;margin-bottom:7px}body.is-fullscreen .lesson-head h2{font-size:clamp(19px,1.8vw,25px)}body.is-fullscreen .compare-tools{flex:0 0 auto;margin-bottom:7px}body.is-fullscreen .model-set:not([hidden]){display:flex;flex:1;min-height:0}body.is-fullscreen .molecules{flex:1;min-height:0;height:100%;grid-auto-rows:minmax(0,1fr)}
   /* 投影面積を図へ回す。全画面ではヘッダー・タブ・見出し・バッジを詰める。
@@ -88,6 +90,7 @@ body.is-fullscreen{height:100vh;overflow:hidden;display:flex;flex-direction:colu
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition-duration:.01ms!important}}@media(prefers-contrast:more){:root{--ink2:#344055;--line:#aebaca}.molecule-card,.view-block{border-color:#aebaca}}
 </style>
 
+<script src="chem3d.js"></script>
 <script>
 (()=>{
 const root=document.body;
@@ -211,42 +214,142 @@ lessons.forEach((lesson,li)=>{
 });
 
 const sphereColors={metal:{highlight:'#ffffff',base:'#60a5fa',outline:'#1d4ed8'},NH3:{highlight:'#ffffff',base:'#f5b84b',outline:'#a16207'},Cl:{highlight:'#ffffff',base:'#4ade80',outline:'#15803d'},CN:{highlight:'#ffffff',base:'#22d3ee',outline:'#0e7490'},OH:{highlight:'#ffffff',base:'#ef4444',outline:'#b91c1c'},H2O:{highlight:'#ffffff',base:'#818cf8',outline:'#4338ca'},enN:{highlight:'#ffffff',base:'#c084fc',outline:'#7e22ce'},edtaN:{highlight:'#ffffff',base:'#c084fc',outline:'#7e22ce'},edtaO:{highlight:'#ffffff',base:'#fb7185',outline:'#be123c'},oxo:{highlight:'#ffffff',base:'#ef4444',outline:'#b91c1c'},carbon:{highlight:'#ffffff',base:'#64748b',outline:'#334155'},A:{highlight:'#ffffff',base:'#4ade80',outline:'#15803d'},B:{highlight:'#ffffff',base:'#818cf8',outline:'#4338ca'}};
-const outerIonScreen={1:[[.09,.5]],2:[[.09,.35],[.09,.65]],3:[[.09,.24],[.09,.5],[.09,.76]]};
+/* ------------------------------------------------------------
+   3D の球棒モデル。投影・陰影・奥行き順・霧・操作（回転・拡大・
+   ピンチ・慣性・キー）・向き表示・同期は共通部品 chem3d.js に任せる。
+   ここではこのページの書式（配位子の色と px の半径、補助図形、
+   キレート環と CH₂、外圏の Cl⁻）だけを足す。
+   座標は右手系で、画面では x が右・y が上・z が手前（Δ/Λ の向きは
+   旧版と同じ）。
+   ------------------------------------------------------------ */
+// 外圏の Cl⁻ を置く向き。正八面体の頂点（座標軸の上）から離れた向きで、
+// 初期の向きで配位子と重ならない所を選んだ（左下・右上・右下に見える）。
+// 1個なら先頭だけ、2個なら先頭の2つを使う。
+const OUTER_DIRS=[[-1,-1,1],[1,1,-1],[.643,-.627,-.441]];
+const OUTER_DIST=1.9;    // 中心からの距離（配位子は 1.15）。初期の向きで配位子の球と重ならず、回しても枠からほぼはみ出さない
 let guidesVisible=true;
 const views=new Map();
+const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const len3=v=>Math.hypot(v[0],v[1],v[2]);
+const bezier3=(p,c,q,t)=>{const u=1-t;return[0,1,2].map(k=>p[k]*u*u+2*c[k]*u*t+q[k]*t*t)};
 class ModelView{
- constructor(canvas,model){this.c=canvas;this.ctx=canvas.getContext('2d');this.m=model;this.yaw=-.62;this.pitch=this.m.geometry==='square'?.15:.42;this.roll=0;this.zoom=1;this.drag=null;this.bind();this.resize()}
- bind(){
-  this.c.addEventListener('pointerdown',e=>{this.c.setPointerCapture(e.pointerId);this.drag={x:e.clientX,y:e.clientY}});
-  this.c.addEventListener('pointermove',e=>{if(!this.drag)return;const dx=e.clientX-this.drag.x,dy=e.clientY-this.drag.y,r=this.c.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,a0=Math.atan2(this.drag.y-cy,this.drag.x-cx),a1=Math.atan2(e.clientY-cy,e.clientX-cx),radius=Math.hypot(this.drag.x-cx,this.drag.y-cy),edge=Math.max(0,Math.min(1,(radius/(Math.min(r.width,r.height)*.5)-.2)/.8));let da=a1-a0;if(da>Math.PI)da-=Math.PI*2;if(da< -Math.PI)da+=Math.PI*2;if(e.shiftKey){this.roll+=dx*.012;this.pitch+=dy*.006}else{this.yaw+=dx*.011;this.pitch+=dy*.011;this.roll+=da*.65*edge}this.drag={x:e.clientX,y:e.clientY};this.changed()});
-  ['pointerup','pointercancel','lostpointercapture'].forEach(type=>this.c.addEventListener(type,()=>this.drag=null));
-  this.c.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.6,Math.min(1.9,this.zoom*(e.deltaY>0?.92:1.08)));this.changed()},{passive:false});
-  this.c.addEventListener('keydown',e=>{let used=true;if(e.shiftKey&&e.key==='ArrowLeft')this.roll-=.14;else if(e.shiftKey&&e.key==='ArrowRight')this.roll+=.14;else if(e.key==='ArrowLeft')this.yaw-=.14;else if(e.key==='ArrowRight')this.yaw+=.14;else if(e.key==='ArrowUp')this.pitch-=.14;else if(e.key==='ArrowDown')this.pitch+=.14;else if(e.key==='+'||e.key==='=')this.zoom=Math.min(1.9,this.zoom*1.1);else if(e.key==='-')this.zoom=Math.max(.6,this.zoom/1.1);else if(e.key.toLowerCase()==='r')this.reset();else used=false;if(used){e.preventDefault();this.changed()}})
+ constructor(canvas,model){
+  this.c=canvas;this.m=model;
+  const m=model;
+  // 1 モデル単位あたりの px（旧版の spread をそのまま使う）
+  const spread=m.outerCount?.22:(m.chelates?.length?.34:(m.edta6?.32:(m.axialLong?.22:.29)));
+  this.view=new Chem3D.View(canvas,{
+   yaw:-.62,pitch:m.geometry==='square'?.15:.42,zoom:1,
+   zoomMin:.6,zoomMax:1.9,wheelStep:1.08,
+   unit:v=>Math.min(v.w,v.h)*spread,
+   perspective:.07,perspClamp:[.72,1.3],
+   trackball:true,shiftDragRoll:true,pitchLimit:1.45,
+   group:m.sync||null,
+   bondColor:'#708197',bondWidth:7,bondCut:.95,
+   radiusPx:(a,q,v)=>a.px*this.canvasScale()*q.f*v.zoom,
+   labelSize:(a,r,label)=>{const fs=(label.length>2?(a.small?9:13):16)*this.canvasScale()*this.view.zoom;return Math.max(a.small?8:11,Math.min(25,fs))},
+   atomStroke:v=>Math.max(1.5,v.zoom*1.4),
+   background:(ctx,w,h)=>{const g=ctx.createRadialGradient(w*.5,h*.38,5,w*.5,h*.45,Math.max(w,h)*.65);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#eaf1f8');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)},
+   onChange:()=>this.syncAxesButton(),
+   onAxes:()=>this.syncAxesButton()
+  });
+  const stage=canvas.parentElement;
+  if(stage){const b=document.createElement('button');b.type='button';b.className='axes-view';b.textContent='xyz';b.setAttribute('aria-label',`${m.name}の向きの表示（x・y・z）を切り替え`);b.addEventListener('click',()=>{this.view.setAxes(!this.view.showAxes);this.syncAxesButton()});stage.appendChild(b);this.axesBtn=b}
+  this.syncAxesButton();
+  this.build();
  }
- changed(){this.draw();if(this.m.sync)views.forEach(v=>{if(v!==this&&v.m.sync===this.m.sync){v.yaw=this.yaw;v.pitch=this.pitch;v.roll=this.roll;v.zoom=this.zoom;v.draw()}})}
- reset(){this.yaw=-.62;this.pitch=this.m.geometry==='square'?.15:.42;this.roll=0;this.zoom=1;this.changed()}
- resize(){const r=this.c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(r.width<2||r.height<2)return;this.c.width=Math.round(r.width*d);this.c.height=Math.round(r.height*d);this.ctx.setTransform(d,0,0,d,0,0);this.w=r.width;this.h=r.height;this.draw()}
- point(v){const cy=Math.cos(this.yaw),sy=Math.sin(this.yaw),cx=Math.cos(this.pitch),sx=Math.sin(this.pitch),cr=Math.cos(this.roll),sr=Math.sin(this.roll),x=v[0]*cy+v[2]*sy,z=-v[0]*sy+v[2]*cy,y=v[1]*cx-z*sx,zz=v[1]*sx+z*cx,screenY=-y,rx=x*cr-screenY*sr,ry=x*sr+screenY*cr,spread=this.m.outerCount?.22:(this.m.chelates?.length?.34:(this.m.edta6?.32:(this.m.axialLong?.22:.29))),scale=Math.min(this.w,this.h)*spread*this.zoom;return{x:this.w/2+rx*scale,y:this.h/2+ry*scale,z:zz,scale:Math.max(.72,Math.min(1.3,1+zz*.07))}}
- guide(points){if(!guidesVisible||this.m.noGuide)return;const ctx=this.ctx;ctx.save();ctx.strokeStyle='rgba(220,38,38,.56)';ctx.fillStyle='rgba(239,68,68,.07)';ctx.lineWidth=2.2;
-  const polygon=indices=>{ctx.beginPath();indices.forEach((i,n)=>n?ctx.lineTo(points[i].x,points[i].y):ctx.moveTo(points[i].x,points[i].y));ctx.closePath();ctx.fill();ctx.stroke()};
-  if(this.m.specialGuide==='fac')polygon(this.m.guideIndices);
-  else if(this.m.specialGuide==='mer')polygon(this.m.guideIndices);
-  else if(this.m.geometry==='linear'){ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);ctx.lineTo(points[1].x,points[1].y);ctx.lineWidth=14;ctx.globalAlpha=.48;ctx.stroke()}
-  else if(this.m.geometry==='square')polygon([0,2,1,3]);
-  else if(this.m.geometry==='tetra')[[0,1,2],[0,1,3],[0,2,3],[1,2,3]].forEach(polygon);
-  else [[0,2,4],[2,1,4],[1,3,4],[3,0,4],[0,2,5],[2,1,5],[1,3,5],[3,0,5]].forEach(polygon);ctx.restore()
+ canvasScale(){return Math.max(.72,Math.min(1.12,Math.min(this.view.w,this.view.h)/330))}
+ syncAxesButton(){if(this.axesBtn)this.axesBtn.setAttribute('aria-pressed',String(this.view.showAxes))}
+ reset(){this.view.reset()}
+ resize(){this.view.resize()}
+ draw(){this.view.draw()}
+ /* 原子の並び: 0 = 中心金属、1〜n = 配位子、続いて CH₂、最後に外圏の Cl⁻ */
+ build(){
+  const m=this.m,T='#111827';
+  const lig=pos[m.geometry].map((v,i)=>m.axialLong&&i>3?v.map(c=>c*1.4):v.slice());
+  this.lig=lig;
+  const atoms=[{e:'M',x:0,y:0,z:0,label:centerLabel(m),palette:sphereColors.metal,text:T,px:37}];
+  lig.forEach((v,i)=>atoms.push({e:m.ligands[i],x:v[0],y:v[1],z:v[2],label:sub(m.ligands[i]),palette:sphereColors[m.ligands[i]]||sphereColors.metal,text:T,px:33}));
+  // 中心から配位子への線。軸方向に長い配位水は細く薄くする
+  const bonds=lig.map((v,i)=>m.axialLong&&i>3?{a:0,b:i+1,width:4,alpha:.58}:{a:0,b:i+1});
+  // キレート環: 2つの配位原子を結ぶ2次曲線。制御点は2点の中点を中心から 1.26 倍に延ばした点
+  this.chelates=(m.chelates||[]).map(([a,b])=>{
+   const p=lig[a],q=lig[b],c=[0,1,2].map(k=>(p[k]+q[k])/2*1.26),ch2=[];
+   if(m.enStructure)[.38,.62].forEach(t=>{const v=bezier3(p,c,q,t);ch2.push(atoms.length);atoms.push({e:'CH2',x:v[0],y:v[1],z:v[2],label:'CH₂',palette:sphereColors.carbon,text:T,px:18,small:true})});
+   return{p,c,q,ends:[a+1,b+1],ch2,label:m.enStructure?'':'en'};
+  });
+  // EDTA（今は使っている錯体がない。旧版の描き方を3Dに移したもの）
+  if(m.edta6){
+   const edge=(a,b,opposite)=>{const p=lig[a],q=lig[b];const c=opposite?[.64,-.64,0]:[0,1,2].map(k=>(p[k]+q[k])/2*1.35);this.chelates.push({p,c,q,ends:[a+1,b+1],ch2:[],label:''})};
+   edge(4,0);edge(4,2);edge(4,5,true);edge(5,1);edge(5,3);
+  }
+  // 外圏の Cl⁻（配位していないイオン）。錯イオンと一緒に回る
+  OUTER_DIRS.slice(0,m.outerCount||0).forEach(d=>{const s=OUTER_DIST/len3(d);atoms.push({e:'outerCl',x:d[0]*s,y:d[1]*s,z:d[2]*s,label:'Cl⁻',palette:sphereColors.Cl,text:T,px:29})});
+  this.view.set({atoms,bonds,prims:[(v,P)=>this.guideItems(v,P),(v,P)=>this.chelateItems(v,P)]});
  }
- draw(){if(!this.w)return;const ctx=this.ctx;ctx.clearRect(0,0,this.w,this.h);const grad=ctx.createRadialGradient(this.w*.5,this.h*.38,5,this.w*.5,this.h*.45,Math.max(this.w,this.h)*.65);grad.addColorStop(0,'#ffffff');grad.addColorStop(1,'#eaf1f8');ctx.fillStyle=grad;ctx.fillRect(0,0,this.w,this.h);
-  const raw=pos[this.m.geometry].map((v,i)=>this.m.axialLong&&i>3?v.map(c=>c*1.4):v),p=raw.map(v=>this.point(v));this.guide(p);const center={x:this.w/2,y:this.h/2,z:0,scale:1},backboneAtoms=[];
-  const curve=(q,r,control,label)=>{ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.quadraticCurveTo(control.x,control.y,r.x,r.y);ctx.strokeStyle='#0f766e';ctx.lineWidth=Math.max(7,9*this.zoom);ctx.lineCap='round';ctx.globalAlpha=.78;ctx.stroke();ctx.globalAlpha=1;if(label){ctx.font=`900 ${Math.max(12,14*this.zoom)}px Inter,Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.96)';ctx.lineWidth=4;ctx.strokeText(label,control.x,control.y);ctx.fillStyle='#0f5132';ctx.fillText(label,control.x,control.y)}};
-  (this.m.chelates||[]).forEach(([a,b])=>{const q=p[a],r=p[b],mx=(q.x+r.x)/2,my=(q.y+r.y)/2,k=1.26,control={x:center.x+(mx-center.x)*k,y:center.y+(my-center.y)*k};curve(q,r,control,this.m.enStructure?'': 'en');if(this.m.enStructure)[.38,.62].forEach(t=>{const u=1-t;backboneAtoms.push({label:'CH₂',palette:sphereColors.carbon,small:true,q:{x:q.x*u*u+2*control.x*u*t+r.x*t*t,y:q.y*u*u+2*control.y*u*t+r.y*t*t,z:q.z*u+r.z*t,scale:.9}})})});
-  if(this.m.edta6){const edtaEdge=(a,b,opposite=false)=>{const q=p[a],r=p[b],mx=(q.x+r.x)/2,my=(q.y+r.y)/2;let control={x:center.x+(mx-center.x)*1.35,y:center.y+(my-center.y)*1.35};if(opposite){const dx=r.x-q.x,dy=r.y-q.y,len=Math.hypot(dx,dy)||1,offset=Math.min(this.w,this.h)*.28;control={x:center.x-dy/len*offset,y:center.y+dx/len*offset}}curve(q,r,control,'')};edtaEdge(4,0);edtaEdge(4,2);edtaEdge(4,5,true);edtaEdge(5,1);edtaEdge(5,3)}
-  p.map((q,i)=>({q,i})).sort((a,b)=>a.q.z-b.q.z).forEach(({q,i})=>{const dx=q.x-center.x,dy=q.y-center.y,len=Math.hypot(dx,dy)||1,pad=this.m.axialLong&&i>3?18:12,ex=q.x-dx/len*pad,ey=q.y-dy/len*pad;ctx.beginPath();ctx.moveTo(center.x,center.y);ctx.lineTo(ex,ey);ctx.strokeStyle='#708197';ctx.globalAlpha=this.m.axialLong&&i>3?.58:1;ctx.lineWidth=this.m.axialLong&&i>3?4:7;ctx.lineCap='round';ctx.stroke();ctx.globalAlpha=1});
-  const outer=(outerIonScreen[this.m.outerCount]||[]).map(([x,y],i)=>({label:'Cl⁻',palette:sphereColors.Cl,q:{x:this.w*x,y:this.h*y,z:-2+i*.01,scale:1},outer:true}));
-  const atoms=[{label:centerLabel(this.m),palette:sphereColors.metal,q:center,center:true},...p.map((q,i)=>({label:sub(this.m.ligands[i]),palette:sphereColors[this.m.ligands[i]]||sphereColors.metal,q})),...backboneAtoms,...outer].sort((a,b)=>a.q.z-b.q.z);
-  const zoomScale=this.zoom;
-  const canvasScale=Math.max(.72,Math.min(1.12,Math.min(this.w,this.h)/330));
-  atoms.forEach(a=>{const radius=(a.center?37:a.outer?29:a.small?18:33)*canvasScale*a.q.scale*zoomScale,gr=ctx.createRadialGradient(a.q.x-radius*.34,a.q.y-radius*.38,radius*.12,a.q.x,a.q.y,radius);gr.addColorStop(0,a.palette.highlight);gr.addColorStop(.24,a.palette.base);gr.addColorStop(1,a.palette.outline);ctx.beginPath();ctx.arc(a.q.x,a.q.y,radius,0,Math.PI*2);ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle=a.palette.outline;ctx.lineWidth=Math.max(1.5,zoomScale*1.4);ctx.stroke();const fontSize=Math.max(a.small?8:11,Math.min(25,(a.label.length>2?(a.small?9:13):16)*canvasScale*zoomScale));ctx.font=`900 ${fontSize}px Inter,Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.96)';ctx.lineWidth=Math.max(3,fontSize*.22);ctx.strokeText(a.label,a.q.x,a.q.y+.5);ctx.fillStyle='#111827';ctx.fillText(a.label,a.q.x,a.q.y+.5)});
+ /* 3D 座標の点 v が、番号 ids の球の内側（表面の cut 倍まで）にあるか */
+ inside(v,ids,cut){const view=this.view,atoms=view.model.atoms;return ids.some(i=>{const a=atoms[i],r=view.R[i]/view.P[i].s;return len3(sub3(v,[a.x,a.y,a.z]))<r*cut})}
+ /* 3D の曲線（点の列）を、球に隠れる部分で切って、つながった区間ごとの item にする */
+ pathItems(view,pts,ids,style){
+  const runs=[];let run=[];
+  pts.forEach(v=>{if(this.inside(v,ids,style.cut??.92)){if(run.length>1)runs.push(run);run=[]}else run.push(v)});
+  if(run.length>1)runs.push(run);
+  return runs.map(r=>{const Q=r.map(v=>view.project(v)),zs=Q.map(q=>q.z);
+   return{z:(style.zMode==='min'?Math.min(...zs)-.01:zs.reduce((s,z)=>s+z,0)/zs.length),pri:style.pri??1,draw:(ctx,fx)=>style.draw(ctx,fx,Q)}});
+ }
+ chelateItems(view){
+  const items=[],zoom=view.zoom,N=28;
+  this.chelates.forEach(ch=>{
+   const pts=[];for(let k=0;k<=N;k++)pts.push(bezier3(ch.p,ch.c,ch.q,k/N));
+   items.push(...this.pathItems(view,pts,[...ch.ends,...ch.ch2],{draw:(ctx,fx,Q)=>{
+    ctx.beginPath();Q.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));
+    ctx.strokeStyle=fx.tint('#0f766e');ctx.lineWidth=Math.max(7,9*zoom);ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=.78*fx.alpha;ctx.stroke();
+   }}));
+   if(ch.label){const q=view.project(ch.c);items.push({z:q.z,pri:3,draw:(ctx)=>{const fs=Math.max(12,14*zoom);ctx.font=`900 ${fs}px Inter,Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.96)';ctx.lineWidth=4;ctx.strokeText(ch.label,q.x,q.y);ctx.fillStyle='#0f5132';ctx.fillText(ch.label,q.x,q.y)}})}
+  });
+  return items;
+ }
+ /* 補助図形。面は1枚ずつ、辺は4つに分けて、それぞれの奥行きで原子と混ぜて描く */
+ guideItems(view,P){
+  const m=this.m;
+  if(!guidesVisible||m.noGuide)return[];
+  let faces;
+  if(m.specialGuide==='fac'||m.specialGuide==='mer')faces=[m.guideIndices];
+  else if(m.geometry==='linear')faces=null;
+  else if(m.geometry==='square')faces=[[0,2,1,3]];
+  else if(m.geometry==='tetra')faces=[[0,1,2],[0,1,3],[0,2,3],[1,2,3]];
+  else faces=[[0,2,4],[2,1,4],[1,3,4],[3,0,4],[0,2,5],[2,1,5],[1,3,5],[3,0,5]];
+  const lig=this.lig,items=[];
+  // 中心を通る辺（向かい合う2つの配位子を結ぶ辺）か
+  const through=(a,b)=>{const u=lig[a],v=lig[b];return(u[0]*v[0]+u[1]*v[1]+u[2]*v[2])<-.99*len3(u)*len3(v)};
+  const edgeItems=(a,b,width,alpha)=>{
+   const pts=[];for(let k=0;k<=24;k++){const t=k/24;pts.push([0,1,2].map(n=>lig[a][n]+(lig[b][n]-lig[a][n])*t))}
+   // 4つに分けて、分けた区間ごとに奥の端の深さで並べる（同じ所を通る結合の線より先に描く）
+   [[0,6],[6,12],[12,18],[18,24]].forEach(([s,e])=>items.push(...this.pathItems(view,pts.slice(s,e+1),[a+1,b+1],{cut:1,zMode:'min',pri:0,draw:(ctx,fx,Q)=>{
+    ctx.beginPath();Q.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));
+    ctx.strokeStyle=fx.tint('rgb(220,38,38)');ctx.globalAlpha=alpha*fx.alpha;ctx.lineWidth=width;ctx.lineCap='butt';ctx.lineJoin='round';ctx.stroke();
+   }})));
+  };
+  if(!faces){edgeItems(0,1,14,.48*.56);return items}
+  // 辺は面どうしで共有されるので1回だけ描き、旧版で重ね塗りになっていた濃さに合わせる
+  const edges=new Map();
+  faces.forEach(f=>f.forEach((a,k)=>{const b=f[(k+1)%f.length],key=a<b?a+'-'+b:b+'-'+a;edges.set(key,(edges.get(key)||0)+1)}));
+  edges.forEach((n,key)=>{const[a,b]=key.split('-').map(Number);edgeItems(a,b,2.2,1-Math.pow(1-.56,n))});
+  faces.forEach(f=>{
+   const Q=f.map(i=>P[i+1]),zs=Q.map(q=>q.z);
+   // 中心を含む面（正方形・mer）は結合の線より奥に置く
+   const flat=f.some((a,k)=>f.some((b,j)=>j>k&&through(a,b)))||m.geometry==='square';
+   const z=flat?Math.min(...zs)-.02:zs.reduce((s,v)=>s+v,0)/zs.length;
+   items.push({z,pri:0,draw:(ctx,fx)=>{
+    ctx.save();
+    // 頂点の球の上は塗らない
+    ctx.beginPath();ctx.rect(0,0,view.w,view.h);f.forEach(i=>{const q=P[i+1],r=view.R[i+1];ctx.moveTo(q.x+r,q.y);ctx.arc(q.x,q.y,r,0,Math.PI*2)});ctx.clip('evenodd');
+    ctx.beginPath();Q.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();
+    ctx.fillStyle=fx.tint('rgba(239,68,68,.07)');ctx.globalAlpha=fx.alpha;ctx.fill();
+    ctx.restore();
+   }});
+  });
+  return items;
  }
 }
 function visibleCanvases(){document.querySelectorAll('.panel.active .model-set:not([hidden]) .mol-canvas').forEach(c=>{if(!views.has(c.dataset.model))views.set(c.dataset.model,new ModelView(c,modelMap.get(c.dataset.model)));else views.get(c.dataset.model).resize()})}

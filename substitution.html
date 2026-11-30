@@ -46,6 +46,9 @@
     font-size:10.5px;font-weight:800;background:rgba(255,255,255,.86);border-radius:7px;padding:3px 8px;pointer-events:none}
   .reset-view{position:absolute;right:8px;top:8px;width:30px;height:30px;border:1px solid var(--line);
     border-radius:9px;background:rgba(255,255,255,.92);color:var(--deep);font-size:15px;font-weight:900;cursor:pointer}
+  .axes-view{position:absolute;right:44px;top:8px;height:30px;padding:0 7px;border:1px solid var(--line);
+    border-radius:9px;background:rgba(255,255,255,.92);color:var(--ink3);font-size:11px;font-weight:850;cursor:pointer}
+  .axes-view[aria-pressed="true"]{color:var(--deep);border-color:var(--t-blue-hover)}
 
   /* 反応の段階を示す帯 */
   .stage-bar{display:flex;gap:6px;margin-bottom:10px}
@@ -159,7 +162,7 @@
         <div class="stage">
           <canvas id="cv-sn2" tabindex="0" aria-label="臭化メチルに水酸化物イオンが背面から近づき、五配位の遷移状態を経て、水素3個の傘が反転する3Dモデル。ドラッグで回転"></canvas>
           <button class="reset-view" type="button" data-reset="cv-sn2" aria-label="視点をリセット">↺</button>
-          <span class="stage-hint">ドラッグ：回転　ホイール：拡大</span>
+          <span class="stage-hint">ドラッグ：回転　ホイール・2本指：拡大</span>
         </div>
       </div>
       <div class="side">
@@ -200,7 +203,7 @@
         <div class="stage">
           <canvas id="cv-sn1" tabindex="0" aria-label="第三級ハロゲン化アルキルから臭化物イオンが外れて平面のカルボカチオンができ、水酸化物イオンが平面のどちらの面からも攻撃できる様子の3Dモデル。ドラッグで回転"></canvas>
           <button class="reset-view" type="button" data-reset="cv-sn1" aria-label="視点をリセット">↺</button>
-          <span class="stage-hint">ドラッグ：回転　ホイール：拡大</span>
+          <span class="stage-hint">ドラッグ：回転　ホイール・2本指：拡大</span>
         </div>
       </div>
       <div class="side">
@@ -315,7 +318,7 @@
         <div class="stage">
           <canvas id="cv-eas" tabindex="0" aria-label="ベンゼンに求電子剤が面の上から近づいて結合し、その炭素がsp3になって面から浮き、水素が外れて芳香族性が戻る3Dモデル。ドラッグで回転"></canvas>
           <button class="reset-view" type="button" data-reset="cv-eas" aria-label="視点をリセット">↺</button>
-          <span class="stage-hint">ドラッグ：回転　ホイール：拡大</span>
+          <span class="stage-hint">ドラッグ：回転　ホイール・2本指：拡大</span>
         </div>
       </div>
       <div class="side">
@@ -349,6 +352,7 @@
 <footer>大阪女学院中学校・高等学校　Yuto Yamaguchi</footer>
 
 <script src="ui.js"></script>
+<script src="chem3d.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 
@@ -357,18 +361,21 @@ const $ = id => document.getElementById(id);
 
    このリポジトリの3Dは2系統ある。crystals.html だけが three.js を
    インライン（665KB）で持っていて、分子系のページ（分子の形・配位
-   化合物・有機立体）は canvas に自前で描いている（42〜77KB）。
-   ここは後者に倣う。原子と結合の座標を渡すだけの薄いレンダラ。
+   化合物・有機立体・このページ）は canvas に自前で描いている。
+   投影・陰影・奥行き順の描画・霧・操作（回転・拡大・ピンチ・慣性・
+   キー）・向き表示・札の配置は共通部品 chem3d.js にまとめてある。
+   ここではこのページの書式（元素の色、sp² の面、矢印）だけを足す。
 
    反応の進行は「原子座標を反応座標 t の関数にする」方式で表す。
    requestAnimationFrame は使わない（ブラウザプレビューでは
    document.hidden 扱いで発火しないため動作確認ができない。
    reaction-rate.html で確立した作法）。t は整数の段数で持つので、
-   何度描き直しても同じ絵になる。
+   何度描き直しても同じ絵になる。例外は指を離したあとの慣性だけで、
+   chem3d.js が短く回して止める。
    ============================================================ */
 const ELEM = {
   C:  { r: .62, fill: '#59667a', ring: '#394454', text: '#fff' },
-  H:  { r: .40, fill: '#eef3f9', ring: '#9fb0c5', text: '#475569' },
+  H:  { r: .40, fill: '#eef3f9', ring: '#9fb0c5', text: '#334155' },
   O:  { r: .58, fill: '#dc2626', ring: '#8b1027', text: '#fff' },
   N:  { r: .58, fill: '#2563eb', ring: '#173b75', text: '#fff' },
   Br: { r: .82, fill: '#b45309', ring: '#7c3d06', text: '#fff' },
@@ -377,162 +384,56 @@ const ELEM = {
 const atom = (e, x, y, z, o = {}) => ({ e, x, y, z, ...o });
 const bond = (a, b, o = {}) => ({ a, b, order: o.order || 1, style: o.style || 'solid', ...o });
 
+/* model の形（各反応の関数が返すもの）
+     atoms  … 原子。alpha・hidden・chip（電荷の札）・badge（文字の札）も持てる
+     bonds  … 結合。width・color（rgba で透明度も）・style（'dash' で部分結合）
+     planes … 面。pts は3D座標の並び。面の上に原子が載るので、旧版どおり原子・結合より先（underlay）に敷く。
+              奥行き順に混ぜると、重心より奥の原子にだけ面の色がかぶってしまう
+     arrows … 3D の矢印（求核剤・求電子剤の近づく向き）
+     span   … 画面の半分に収める大きさ */
 class Mol3D {
   constructor(canvas, home = {}) {
-    this.c = canvas; this.ctx = canvas.getContext('2d');
-    this.home = { yaw: home.yaw ?? -0.55, pitch: home.pitch ?? 0.26, zoom: home.zoom ?? 1 };
-    this.yaw = this.home.yaw; this.pitch = this.home.pitch; this.zoom = this.home.zoom;
-    this.model = { atoms: [], bonds: [] };
-    let drag = false, px = 0, py = 0;
-    canvas.addEventListener('pointerdown', e => { drag = true; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); });
-    canvas.addEventListener('pointermove', e => {
-      if (!drag) return;
-      this.yaw += (e.clientX - px) * .011;
-      this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch + (e.clientY - py) * .011));
-      px = e.clientX; py = e.clientY; this.draw();
+    this.c = canvas;
+    this.planes = [];
+    this.view = new Chem3D.View(canvas, {
+      yaw: home.yaw ?? -0.55, pitch: home.pitch ?? 0.26, zoom: home.zoom ?? 1,
+      zoomMin: .55, zoomMax: 2.4, span: 4.2, perspective: .045, atomScale: .92,
+      keyStep: .13, keyPitchStep: .11, elements: ELEM,
+      underlay: (ctx, v) => this.drawPlanes(ctx, v),
+      onChange: () => this.syncAxesButton(),
+      onAxes: () => this.syncAxesButton(),
     });
-    const stop = () => { drag = false; };
-    canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
-    canvas.addEventListener('wheel', e => {
-      e.preventDefault();
-      this.zoom = Math.max(.55, Math.min(2.4, this.zoom * (e.deltaY < 0 ? 1.09 : .917)));
-      this.draw();
-    }, { passive: false });
-    canvas.addEventListener('keydown', e => {
-      const k = e.key;
-      if (k === 'ArrowLeft') this.yaw -= .13; else if (k === 'ArrowRight') this.yaw += .13;
-      else if (k === 'ArrowUp') this.pitch = Math.max(-1.45, this.pitch - .11); else if (k === 'ArrowDown') this.pitch = Math.min(1.45, this.pitch + .11);
-      else return;
-      e.preventDefault(); this.draw();
-    });
-    if (window.ResizeObserver) new ResizeObserver(() => this.resize()).observe(canvas);
+    // 向き表示（x・y・z）のオン・オフ。視点リセットの左に置く
+    const stage = canvas.parentElement;
+    if (stage) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'axes-view'; b.textContent = 'xyz';
+      b.setAttribute('aria-label', '向きの表示（x・y・z）を切り替え');
+      b.addEventListener('click', () => { this.view.setAxes(!this.view.showAxes); this.syncAxesButton(); });
+      stage.appendChild(b);
+      this.axesBtn = b;
+      this.syncAxesButton();
+    }
   }
-  reset() { this.yaw = this.home.yaw; this.pitch = this.home.pitch; this.zoom = this.home.zoom; this.draw(); }
-  set(model) { this.model = model; this.draw(); }
-  resize() {
-    const r = this.c.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
-    if (r.width < 2 || r.height < 2) return;
-    this.c.width = Math.round(r.width * d); this.c.height = Math.round(r.height * d);
-    this.ctx.setTransform(d, 0, 0, d, 0, 0);
-    this.w = r.width; this.h = r.height; this.draw();
-  }
-  /* 3D座標 → 画面座標。yaw(Y軸) → pitch(X軸) の順に回し、
-     奥行きでわずかに拡縮して遠近感を出す */
-  point(p) {
-    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
-    const x1 = p.x * cy + p.z * sy, z1 = -p.x * sy + p.z * cy;
-    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
-    const y2 = p.y * cp - z1 * sp, z2 = p.y * sp + z1 * cp;
-    const span = this.model.span || 4.2;
-    const base = Math.min(this.w, this.h) / (2 * span) * .92 * this.zoom;
-    const s = base * (1 + z2 * .045);
-    return { x: this.w / 2 + x1 * s, y: this.h / 2 - y2 * s, z: z2, s };
-  }
-  draw() {
-    if (!this.w) return;
-    const ctx = this.ctx, m = this.model;
-    const g = ctx.createRadialGradient(this.w * .5, this.h * .36, 6, this.w * .5, this.h * .45, Math.max(this.w, this.h) * .68);
-    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e9f0f8');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, this.w, this.h);
-    const P = m.atoms.map(a => this.point(a));
-
-    // 面（sp² の平面や環の面）を先に敷く
-    (m.planes || []).forEach(pl => {
-      const pts = pl.pts.map(v => this.point({ x: v[0], y: v[1], z: v[2] }));
-      ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath();
+  syncAxesButton() { if (this.axesBtn) this.axesBtn.setAttribute('aria-pressed', String(this.view.showAxes)); }
+  reset() { this.view.reset(); }
+  resize() { this.view.resize(); }
+  // 面（sp² の平面・遷移状態の面・環の面）を原子と結合より先に敷く
+  drawPlanes(ctx, v) {
+    this.planes.forEach(pl => {
+      const Q = pl.pts.map(p => v.project(p));
+      if (Q.length < 3) return;
+      ctx.beginPath(); Q.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath();
       ctx.fillStyle = pl.fill || 'rgba(14,165,233,.10)'; ctx.fill();
-      ctx.strokeStyle = pl.stroke || 'rgba(14,165,233,.55)'; ctx.lineWidth = 1.6;
+      ctx.strokeStyle = pl.stroke || 'rgba(14,165,233,.55)'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
       ctx.setLineDash(pl.dash || [6, 5]); ctx.stroke(); ctx.setLineDash([]);
     });
-
-    // 結合（奥のものから）
-    [...m.bonds].sort((u, v) => (P[u.a].z + P[u.b].z) - (P[v.a].z + P[v.b].z)).forEach(b => {
-      const a = P[b.a], z = P[b.b];
-      if (a.hidden || z.hidden) return;
-      const dx = z.x - a.x, dy = z.y - a.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
-      const depth = (a.z + z.z) / 2;
-      for (let k = 0; k < b.order; k++) {
-        const off = (k - (b.order - 1) / 2) * 6 * this.zoom;
-        ctx.beginPath();
-        ctx.moveTo(a.x + nx * off, a.y + ny * off); ctx.lineTo(z.x + nx * off, z.y + ny * off);
-        ctx.strokeStyle = b.color || `rgba(101,118,140,${Math.max(.45, Math.min(.95, .75 + depth * .09))})`;
-        ctx.lineWidth = (b.width || 7) * this.zoom * (1 + depth * .04);
-        ctx.lineCap = 'round';
-        ctx.setLineDash(b.style === 'dash' ? [7 * this.zoom, 6 * this.zoom] : []);
-        ctx.stroke(); ctx.setLineDash([]);
-      }
-    });
-
-    // 矢印（求核剤の攻撃など）
-    (m.arrows || []).forEach(ar => {
-      const a = this.point({ x: ar.from[0], y: ar.from[1], z: ar.from[2] });
-      const b = this.point({ x: ar.to[0], y: ar.to[1], z: ar.to[2] });
-      const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x - ux * 13, b.y - uy * 13);
-      ctx.strokeStyle = ar.color || '#16a34a'; ctx.lineWidth = 3.4 * this.zoom;
-      ctx.setLineDash([8, 6]); ctx.lineCap = 'round'; ctx.stroke(); ctx.setLineDash([]);
-      ctx.beginPath();
-      ctx.moveTo(b.x, b.y);
-      ctx.lineTo(b.x - ux * 15 - uy * 7, b.y - uy * 15 + ux * 7);
-      ctx.lineTo(b.x - ux * 15 + uy * 7, b.y - uy * 15 - ux * 7);
-      ctx.closePath(); ctx.fillStyle = ar.color || '#16a34a'; ctx.fill();
-    });
-
-    // 原子（奥のものから）
-    m.atoms.map((a, i) => ({ a, q: P[i] })).sort((u, v) => u.q.z - v.q.z).forEach(({ a, q }) => {
-      if (a.hidden) return;
-      const st = ELEM[a.e] || ELEM.C;
-      const r = (a.rad || st.r) * q.s * .92;
-      const gr = ctx.createRadialGradient(q.x - r * .34, q.y - r * .36, r * .12, q.x, q.y, r);
-      const fill = a.fill || st.fill;
-      gr.addColorStop(0, '#ffffff'); gr.addColorStop(.28, fill); gr.addColorStop(1, fill);
-      ctx.globalAlpha = a.alpha ?? 1;
-      ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = gr; ctx.fill();
-      ctx.strokeStyle = a.ring || st.ring; ctx.lineWidth = Math.max(1, 1.4 * this.zoom); ctx.stroke();
-      const label = a.label ?? a.e;
-      if (label) {
-        const fs = Math.max(9, r * (label.length > 2 ? .52 : .78));
-        ctx.fillStyle = a.text || st.text;
-        ctx.font = `900 ${fs}px Inter,Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(label, q.x, q.y + .5);
-      }
-      if (a.chip) {
-        /* 電荷のチップ。球の右上に色付きの角丸で出す。
-           結合の上に文字を置く方式は、球が大きいと埋もれるのでやめた。
-           文字幅に合わせて幅を決めるので δ＋ のような2文字も入る。 */
-        const fs = Math.max(11, r * .52);
-        ctx.font = `900 ${fs.toFixed(1)}px Inter,Arial`;
-        const tw = ctx.measureText(a.chip).width;
-        const pw = tw + fs * .8, ph = fs * 1.5;
-        const cx2 = q.x + r * .70, cy2 = q.y - r * .70;
-        const x0 = cx2 - pw / 2, y0 = cy2 - ph / 2, rr = ph / 2;
-        ctx.beginPath();
-        ctx.moveTo(x0 + rr, y0); ctx.lineTo(x0 + pw - rr, y0);
-        ctx.quadraticCurveTo(x0 + pw, y0, x0 + pw, y0 + rr);
-        ctx.lineTo(x0 + pw, y0 + ph - rr);
-        ctx.quadraticCurveTo(x0 + pw, y0 + ph, x0 + pw - rr, y0 + ph);
-        ctx.lineTo(x0 + rr, y0 + ph);
-        ctx.quadraticCurveTo(x0, y0 + ph, x0, y0 + ph - rr);
-        ctx.lineTo(x0, y0 + rr);
-        ctx.quadraticCurveTo(x0, y0, x0 + rr, y0);
-        ctx.closePath();
-        ctx.fillStyle = a.chipColor || '#16a34a'; ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.stroke();
-        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(a.chip, cx2, cy2 + .5);
-      }
-      if (a.badge) {   // δ− や ＋ などの札
-        ctx.font = `900 ${Math.max(11, r * .62)}px Inter,Arial`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
-        ctx.strokeText(a.badge, q.x, q.y - r - 11 * this.zoom);
-        ctx.fillStyle = a.badgeColor || '#c2410c';
-        ctx.fillText(a.badge, q.x, q.y - r - 11 * this.zoom);
-      }
-      ctx.globalAlpha = 1;
-    });
-
+  }
+  set(model) {
+    const prims = [];
+    this.planes = model.planes || [];
+    (model.arrows || []).forEach(ar => prims.push(v => [Chem3D.arrow(v, ar.from, ar.to, { color: ar.color || '#16a34a' })]));
+    this.view.set({ atoms: model.atoms, bonds: model.bonds, span: model.span, prims });
   }
 }
 

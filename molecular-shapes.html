@@ -62,16 +62,20 @@
   .two-d{min-height:clamp(430px,58vh,680px);display:grid;place-items:center;padding:34px 10px 10px;background:#fff}
   .formula-host{width:100%;height:100%;display:grid;place-items:center}
   .formula-host svg{width:100%;height:clamp(390px,53vh,620px);display:block}
-  .three-d{min-height:clamp(430px,58vh,680px)}
-  .mol-canvas{display:block;width:100%;height:clamp(430px,58vh,680px);cursor:grab;touch-action:none}
+  .three-d{display:flex;flex-direction:column;min-height:clamp(430px,58vh,680px)}
+  /* canvas は箱いっぱいに絶対配置する（canvas の画素数が高さに効いて伸び続けるのを防ぐ） */
+  .canvas-box{position:relative;flex:1 1 auto;min-height:240px}
+  .mol-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none}
   .mol-canvas:active{cursor:grabbing}
-  .canvas-help{position:absolute;z-index:3;bottom:7px;left:50%;transform:translateX(-50%);color:#74859d;background:rgba(255,255,255,.86);border-radius:7px;padding:3px 7px;font-size:9.5px;font-weight:700;white-space:nowrap;pointer-events:none}
-  .electron-key{position:absolute;z-index:3;right:9px;bottom:9px;display:flex;gap:8px;align-items:center;padding:5px 8px;border:1px solid rgba(216,225,237,.9);border-radius:8px;background:rgba(255,255,255,.88);color:#5f6f85;font-size:9px;font-weight:800;pointer-events:none}
+  /* 3D枠の下の帯。凡例と操作ヒントを別の行に置き、モデルにも互いにも重ならないようにする */
+  .canvas-foot{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 8px 6px;border-top:1px solid #e0e7f0;background:rgba(255,255,255,.8)}
+  .canvas-help{color:#74859d;font-size:9.5px;font-weight:700;text-align:center;pointer-events:none}
+  .electron-key{display:flex;gap:5px 10px;align-items:center;color:#5f6f85;font-size:9px;font-weight:800;pointer-events:none}
   .electron-key[hidden]{display:none}
   .electron-key [hidden]{display:none}
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;vertical-align:-1px}.dot.bond{background:rgba(8,145,178,.7)}.dot.lone{background:rgba(124,58,237,.75)}.dot.repulsion{border:2px dashed #f97316;background:transparent}
   /* 反発矢印の凡例。太さと色で電子対の組み合わせを分ける（REP と同じ値） */
-  .electron-key{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 18px)}
+  .electron-key{flex-wrap:wrap;justify-content:center;max-width:100%}
   .rep-items{display:inline-flex;gap:7px;align-items:center;flex-wrap:wrap}
   .rep-items [hidden]{display:none}
   .rep-swatch{display:inline-block;width:20px;margin-right:4px;border-radius:3px;vertical-align:middle}
@@ -84,6 +88,10 @@
   .repulsion-key .rep-note{flex-basis:100%;text-align:center;color:var(--ink3);font-size:11px;font-weight:700}
   .reset-view{position:absolute;z-index:4;right:7px;top:7px;width:30px;height:30px;border:1px solid #d8e1ed;border-radius:9px;background:rgba(255,255,255,.9);color:var(--blue-deep);cursor:pointer;font-size:15px;font-weight:900}
   .reset-view:hover{color:var(--blue);border-color:#9db9df}
+  .axes-view{position:absolute;z-index:4;right:43px;top:7px;height:30px;padding:0 7px;border:1px solid #d8e1ed;border-radius:9px;background:rgba(255,255,255,.9);color:var(--ink3);cursor:pointer;font:850 11px/1 Inter,Arial,sans-serif}
+  .axes-view:hover{color:var(--blue);border-color:#9db9df}
+  .axes-view[aria-pressed="true"]{color:var(--blue-deep);border-color:#9db9df}
+  .compare-canvas-wrap .axes-view{right:7px}
   .comparison-panel[hidden]{display:none}
   .comparison-panel{min-height:0}
   .comparison-title{margin:0 0 10px;text-align:center;color:var(--blue-deep);font-size:clamp(19px,2vw,25px);letter-spacing:-.02em}
@@ -93,12 +101,13 @@
   .compare-head h3{margin:0;color:var(--blue-deep);font-size:clamp(16px,1.7vw,22px)}
   .compare-facts{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
   .compare-facts span{padding:3px 6px;border-radius:999px;background:#f5f8fc;color:var(--ink2);font-size:9px;font-weight:800}
-  .compare-canvas-wrap{position:relative;flex:1;min-height:390px;border:1px solid #e0e7f0;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fff,#edf3fa)}
-  .compare-canvas{display:block;width:100%;height:clamp(390px,52vh,600px);cursor:grab;touch-action:none}
+  .compare-canvas-wrap{position:relative;flex:1;display:flex;flex-direction:column;min-height:clamp(420px,56vh,640px);border:1px solid #e0e7f0;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fff,#edf3fa)}
+  .compare-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none}
   .compare-canvas:active{cursor:grabbing}
   body.comparison-mode .lesson-head,body.comparison-mode .molecule-card,body.comparison-mode .mode-switch,body.comparison-mode .formula-switch{display:none}
   body[data-view="2d"] .three-d{display:none}body[data-view="2d"] .molecule-display{grid-template-columns:1fr}
   body[data-view="3d"] .two-d{display:none}body[data-view="3d"] .molecule-display{grid-template-columns:1fr}
+  body[data-view="2d"]:not(.comparison-mode) .model-switch{display:none}
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   footer{padding:0 20px 25px;text-align:center;color:#a3adbc;font-size:10px;font-weight:600;letter-spacing:.04em}
   body.is-fullscreen{height:100vh;overflow:hidden;display:flex;flex-direction:column}
@@ -123,11 +132,12 @@
   body.is-fullscreen .fact{padding:2px 7px;font-size:10px}
   body.is-fullscreen .site-fullscreen-btn{min-height:32px;padding:5px 10px}
   body.is-fullscreen .molecule-card{flex:1;min-height:0;display:flex;padding:10px}body.is-fullscreen .molecule-display{flex:1;width:100%;min-height:0}
-  body.is-fullscreen .view-block,body.is-fullscreen .formula-host,body.is-fullscreen .formula-host svg,body.is-fullscreen .three-d,body.is-fullscreen .mol-canvas{height:100%;min-height:0}
-  body.is-fullscreen.comparison-mode .lesson-head,body.is-fullscreen.comparison-mode .molecule-card{display:none}body.is-fullscreen.comparison-mode .comparison-panel{display:flex;flex:1;min-height:0;flex-direction:column}body.is-fullscreen.comparison-mode .compare-grid{flex:1;height:auto}body.is-fullscreen.comparison-mode .compare-card{min-height:0}body.is-fullscreen.comparison-mode .compare-canvas-wrap,body.is-fullscreen.comparison-mode .compare-canvas{height:100%;min-height:0}
-  @media(max-width:900px){.compare-grid{flex-direction:column}.compare-card{flex:1}.compare-canvas-wrap,.compare-canvas{min-height:360px;height:360px}}
-  @media(max-width:760px){header{position:static}.molecule-display{grid-template-columns:1fr!important}.two-d,.three-d,.mol-canvas{min-height:400px;height:400px}.formula-host svg{height:370px}body.is-fullscreen{height:auto;overflow:auto;display:block}body.is-fullscreen .molecule-card{display:block}body.is-fullscreen .view-block,body.is-fullscreen .three-d,body.is-fullscreen .mol-canvas{height:400px}}
-  @media(max-width:520px){header{padding-top:14px}.btn-text{display:none}.outline-btn{padding:9px 11px}.tabs button{padding:9px 11px 11px;font-size:12px}main{padding-top:16px}.toolbar{align-items:stretch}.view-switch{width:100%;grid-auto-columns:1fr}.view-switch button{padding:8px 5px}.electron-toggle,.repulsion-toggle{flex:1}.two-d,.three-d,.mol-canvas{min-height:350px;height:350px}.formula-host svg{height:320px}.electron-key{left:9px;right:auto}}
+  body.is-fullscreen .view-block,body.is-fullscreen .formula-host,body.is-fullscreen .formula-host svg,body.is-fullscreen .three-d{height:100%;min-height:0}
+  body.is-fullscreen .canvas-box{min-height:0}
+  body.is-fullscreen.comparison-mode .lesson-head,body.is-fullscreen.comparison-mode .molecule-card{display:none}body.is-fullscreen.comparison-mode .comparison-panel{display:flex;flex:1;min-height:0;flex-direction:column}body.is-fullscreen.comparison-mode .compare-grid{flex:1;height:auto}body.is-fullscreen.comparison-mode .compare-card{min-height:0}body.is-fullscreen.comparison-mode .compare-canvas-wrap{flex:1;height:auto;min-height:0}
+  @media(max-width:900px){.compare-grid{flex-direction:column}.compare-card{flex:1}.compare-canvas-wrap{min-height:400px;height:400px}}
+  @media(max-width:760px){header{position:static}.molecule-display{grid-template-columns:1fr!important}.two-d{min-height:400px;height:400px}.three-d{min-height:440px;height:440px}.formula-host svg{height:370px}body.is-fullscreen{height:auto;overflow:auto;display:block}body.is-fullscreen .molecule-card{display:block}body.is-fullscreen .two-d{height:400px}body.is-fullscreen .three-d{height:440px}}
+  @media(max-width:520px){header{padding-top:14px}.btn-text{display:none}.outline-btn{padding:9px 11px}.tabs button{padding:9px 11px 11px;font-size:12px}main{padding-top:16px}.toolbar{align-items:stretch}.view-switch{width:100%;grid-auto-columns:1fr}.view-switch button{padding:8px 5px}.electron-toggle,.repulsion-toggle{flex:1}.two-d{min-height:350px;height:350px}.three-d{min-height:400px;height:400px}.formula-host svg{height:320px}}
   @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
   @media(prefers-contrast:more){:root{--ink2:#344055;--line:#aebaca}.molecule-card,.view-block{border-color:#aebaca}}
 </style>
@@ -160,6 +170,10 @@
       <button type="button" data-formula="structure" aria-pressed="true">構造式</button>
       <button type="button" data-formula="lewis" aria-pressed="false">電子式</button>
     </div>
+    <div class="view-switch model-switch" role="group" aria-label="3Dモデルの表し方">
+      <button type="button" data-model="ball" aria-pressed="true">球棒</button>
+      <button type="button" data-model="fill" aria-pressed="false">空間充填</button>
+    </div>
     <button class="outline-btn electron-toggle" id="electronToggle" type="button" aria-pressed="true">電子対表示 ON</button>
     <button class="outline-btn repulsion-toggle" id="repulsionToggle" type="button" aria-pressed="true">反発矢印 ON</button>
     <button class="outline-btn angle-toggle" id="angleToggle" type="button" aria-pressed="false">結合角 OFF</button>
@@ -173,11 +187,15 @@
     <div class="molecule-display">
       <section class="view-block two-d"><span class="view-label" id="formulaLabel">2D 構造式</span><div class="formula-host" id="formulaHost"></div></section>
       <section class="view-block three-d">
-        <span class="view-label">3D VSEPRモデル</span>
-        <canvas class="mol-canvas" id="molCanvas" tabindex="0" aria-label="分子の3D VSEPRモデル。ドラッグまたは矢印キーで回転"></canvas>
-        <button class="reset-view" id="resetView" type="button" aria-label="視点をリセット">↺</button>
-        <div class="electron-key" id="electronKey"><span id="sharedLegend"><i class="dot bond"></i>共有電子対</span><span id="loneLegend"><i class="dot lone"></i>非共有電子対</span><span id="repulsionLegend" class="rep-items">反発：<span data-rep="ll"><i class="rep-swatch ll"></i>非共有–非共有</span><span data-rep="lb"><i class="rep-swatch lb"></i>非共有–共有</span><span data-rep="bb"><i class="rep-swatch bb"></i>共有–共有</span></span></div>
-        <span class="canvas-help">ドラッグ：回転　ホイール・ピンチ：拡大</span>
+        <div class="canvas-box">
+          <span class="view-label">3D VSEPRモデル</span>
+          <canvas class="mol-canvas" id="molCanvas" tabindex="0" aria-label="分子の3D VSEPRモデル。ドラッグまたは矢印キーで回転、Rキーで元の向き、Aキーで向きの表示"></canvas>
+          <button class="reset-view" id="resetView" type="button" aria-label="視点をリセット">↺</button>
+        </div>
+        <div class="canvas-foot">
+          <div class="electron-key" id="electronKey"><span id="sharedLegend"><i class="dot bond"></i>共有電子対</span><span id="loneLegend"><i class="dot lone"></i>非共有電子対</span><span id="repulsionLegend" class="rep-items">反発：<span data-rep="ll"><i class="rep-swatch ll"></i>非共有–非共有</span><span data-rep="lb"><i class="rep-swatch lb"></i>非共有–共有</span><span data-rep="bb"><i class="rep-swatch bb"></i>共有–共有</span></span></div>
+          <span class="canvas-help">ドラッグ：回転　ホイール・ピンチ：拡大　R：元の向き</span>
+        </div>
       </section>
     </div>
   </article>
@@ -189,6 +207,7 @@
   <div class="sr-only" id="live" aria-live="polite"></div>
 </main>
 <footer>大阪女学院中学校・高等学校　Yuto Yamaguchi</footer>
+<script src="chem3d.js"></script>
 <script>
 const A=(e,x,y,z)=>({e,x,y,z});
 const B=(a,b,o=1)=>({a,b,o});
@@ -231,7 +250,7 @@ const formulaData={
 // ※2原子分子（H₂・O₂・N₂・HCl）は形が自明なので補助図形なし
 const GUIDE_GROUPS={h2:[],o2:[],n2:[],hcl:[],ch4:[0],h2o:[0],co2:[1],nh3:[0],becl2:[0],bf3:[0],pcl5:[0],sf6:[0]};
 Object.entries(molecules).forEach(([key,m])=>{m.key=key});
-const state={molecule:'h2',formula:'structure',electrons:true,repulsion:true,angles:false,guides:false,compare:'none',compareFocus:null};
+const state={molecule:'h2',formula:'structure',model:'ball',electrons:true,repulsion:true,angles:false,guides:false,compare:'none',compareFocus:null};
 const compareSets={
  'co2-h2o':{title:'CO₂ と H₂O',keys:['co2','h2o']},
  'ch4-nh3-h2o':{title:'CH₄・NH₃・H₂O',keys:['ch4','nh3','h2o'],note:'非共有電子対が増えるほど強い反発が増え、共有電子対どうしが押し縮められる。結合角は 109.5° → 約107° → 104.5° と小さくなる。'}
@@ -252,37 +271,100 @@ function formulaSVG(key,lewis){
  return `<svg viewBox="0 0 420 300" role="img" aria-label="${molecules[key].label}の${lewis?'電子式':'構造式'}"><style>.bond{stroke:#111827;stroke-width:7;stroke-linecap:square}.atom{font:400 62px Arial,'Yu Gothic',sans-serif;fill:#111827;text-anchor:middle;dominant-baseline:middle}.shared-electron{fill:#0891b2}.nonshared-electron{fill:#7c3aed}</style>${bonds}${pairs}${atoms}</svg>`
 }
 
+// 3Dモデルの球の大きさ。state.model で切り替える
+//   ball … 球棒。半径（モデル単位）＝ radii[e]×BALL_K。結合と多面体の形が読める大きさにそろえる
+//   fill … 空間充填。半径はファンデルワールス半径に比例させる（教科書の空間充填模型と同じ考え方）。
+//          値の単位は 10⁻¹² m（pm）。H・C・N・O・F・P・S・Cl は Bondi（J. Phys. Chem. 68, 441, 1964）、
+//          Bondi に値のない Be・B は Mantina ほか（J. Phys. Chem. A 113, 5806, 2009）。比の係数は分子ごとに決め、
+//          どの結合でも両端の球が FILL_OVERLAP 倍ぶん重なるようにする（モデルの結合の長さは実際の比ではないため）
+const BALL_K=.018,FILL_OVERLAP=1.15,FILL_EXTENT=1.85;
+const VDW={H:120,Be:153,B:192,C:170,N:155,O:152,F:147,P:180,S:180,Cl:175};
+function fillScale(m){let k=0;m.bonds.forEach(b=>{const a=m.atoms[b.a],c=m.atoms[b.b],d=Math.hypot(a.x-c.x,a.y-c.y,a.z-c.z);k=Math.max(k,FILL_OVERLAP*d/(VDW[a.e]+VDW[c.e]))});return k||.01}
+// 空間充填で球が枠からはみ出す分子（HCl・PCl₅ など）は、全体を少し縮めて収める
+function fillFit(m,k){const ext=Math.max(...m.atoms.map(a=>Math.hypot(a.x,a.y,a.z)+VDW[a.e]*k));return Math.min(1,FILL_EXTENT/ext)}
+const ELEM=Object.fromEntries(Object.keys(colors).map(e=>[e,{fill:colors[e],ring:outlines[e],text:e==='H'?'#475569':'#fff'}]));
+const NOFOG={k:0,alpha:1,tint:c=>c};
+const byDepth=(u,v)=>(u.z-v.z)||((u.pri||0)-(v.pri||0))||(u._n-v._n);
+
+/* 3D の VSEPR モデル
+   投影・陰影・奥行き順の描画・霧・操作（回転・拡大・ピンチ・慣性・キー）・向き表示は
+   共通部品 chem3d.js（Chem3D.View）が受け持つ。このクラスはこのページの書式だけを足す。
+   電子雲・共有電子対の点・反発矢印・結合角の弧・補助多面体は z 付きの item にして、
+   原子・結合と一緒に奥行き順で描く（prims）。結合角の数値は常に最前面（overlay）。
+   空間充填では大きな球に隠れるので、注記の item はすべて overlay に回して球の上に描く。
+   旧版と同じく、半径以外の注記の大きさは px×zoom で決める。 */
 class VSEPRView{
- constructor(canvas){this.c=canvas;this.ctx=canvas.getContext('2d');this.drag=null;this.model=molecules[state.molecule];this.reset(false);this.bind();this.resize()}
- bind(){
-  this.pointers=new Map();const pinchDist=()=>{const [a,b]=[...this.pointers.values()];return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
-  this.c.addEventListener('pointerdown',e=>{this.c.setPointerCapture(e.pointerId);this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(this.pointers.size===2){this.pinch={dist:pinchDist(),zoom:this.zoom};this.drag=null}else if(this.pointers.size===1)this.drag={x:e.clientX,y:e.clientY}});
-  this.c.addEventListener('pointermove',e=>{if(!this.pointers.has(e.pointerId))return;this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(this.pinch){if(this.pointers.size>=2){this.zoom=Math.max(.62,Math.min(1.8,this.pinch.zoom*pinchDist()/this.pinch.dist));this.draw()}return}if(!this.drag)return;this.yaw+=(e.clientX-this.drag.x)*.012;this.pitch=Math.max(-1.45,Math.min(1.45,this.pitch+(e.clientY-this.drag.y)*.012));this.drag={x:e.clientX,y:e.clientY};this.draw()});
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>this.c.addEventListener(t,e=>{if(!this.pointers.delete(e.pointerId))return;if(this.pointers.size<2)this.pinch=null;const rest=[...this.pointers.values()];this.drag=rest.length===1?{...rest[0]}:null}));
-  this.c.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.62,Math.min(1.8,this.zoom*(e.deltaY>0?.92:1.08)));this.draw()},{passive:false});
-  this.c.addEventListener('keydown',e=>{let used=true;if(e.key==='ArrowLeft')this.yaw-=.14;else if(e.key==='ArrowRight')this.yaw+=.14;else if(e.key==='ArrowUp')this.pitch=Math.max(-1.45,this.pitch-.14);else if(e.key==='ArrowDown')this.pitch=Math.min(1.45,this.pitch+.14);else if(e.key==='+'||e.key==='=')this.zoom=Math.min(1.8,this.zoom*1.1);else if(e.key==='-')this.zoom=Math.max(.62,this.zoom/1.1);else if(e.key.toLowerCase()==='r')this.reset();else used=false;if(used){e.preventDefault();this.draw()}})
+ constructor(canvas){
+  this.c=canvas;this.model=molecules[state.molecule];this.fillK=fillScale(this.model);this.fit=fillFit(this.model,this.fillK);this._over=[];
+  this.view=new Chem3D.View(canvas,{
+   yaw:this.model.initialYaw??-.5,pitch:this.model.initialPitch??.28,zoom:1,
+   zoomMin:.62,zoomMax:1.8,wheelStep:1.08,dragSpeed:.012,keyStep:.14,
+   unit:v=>Math.min(v.w,v.h)*.25*(state.model==='fill'?(this.fit||1):1),
+   perspective:.09,perspClamp:[.7,1.35],
+   elements:ELEM,bondColor:'#64748b',bondWidth:9,bondGap:8,
+   radiusPx:(a,q)=>this.radiusModel(a)*q.s,
+   labelSize:(a,r,label)=>Math.max(10,Math.min(r*(label.length>1?.66:.76),28*(this.view?this.view.zoom:1))),
+   prims:(v,P)=>this.prims(v,P),
+   overlay:ctx=>this.drawOverlay(ctx),
+   onChange:()=>this.syncAxesButton(),
+   onAxes:()=>this.syncAxesButton()
+  });
+  // 向き表示（x・y・z）のオン・オフ。視点リセットの左に置く。A キーでも切り替わる
+  const box=canvas.parentElement;
+  if(box){const b=document.createElement('button');b.type='button';b.className='axes-view';b.textContent='xyz';b.setAttribute('aria-label','向きの表示（x・y・z）を切り替え');b.addEventListener('click',()=>{this.view.setAxes(!this.view.showAxes);this.syncAxesButton()});box.appendChild(b);this.axesBtn=b}
+  this.setModel(this.model)
  }
- setModel(model){this.model=model;this.reset()}
- reset(draw=true){this.yaw=this.model.initialYaw??-.5;this.pitch=this.model.initialPitch??.28;this.zoom=1;this.pinch=null;this.drag=null;if(draw)this.draw()}
- resize(){const r=this.c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(r.width<2||r.height<2)return;this.c.width=Math.round(r.width*d);this.c.height=Math.round(r.height*d);this.ctx.setTransform(d,0,0,d,0,0);this.w=r.width;this.h=r.height;this.draw()}
- project(a,yaw,pitch){const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch),x=a.x*cy+a.z*sy,z=-a.x*sy+a.z*cy,y=a.y*cx-z*sx,zz=a.y*sx+z*cx,scale=Math.min(this.w,this.h)*.25*this.zoom;return{x:this.w/2+x*scale,y:this.h/2-y*scale,z:zz,scale:Math.max(.7,Math.min(1.35,1+zz*.09))}}
- point(a){return this.project(a,this.yaw,this.pitch)}
+ syncAxesButton(){if(this.axesBtn&&this.view)this.axesBtn.setAttribute('aria-pressed',String(this.view.showAxes))}
+ setModel(model){
+  this.model=model;this.fillK=fillScale(model);this.fit=fillFit(model,this.fillK);
+  this.view.model={atoms:model.atoms.map(a=>({e:a.e,x:a.x,y:a.y,z:a.z})),bonds:model.bonds.map(b=>({a:b.a,b:b.b,order:b.o})),mol:model};
+  this.view.setHome({yaw:model.initialYaw??-.5,pitch:model.initialPitch??.28,roll:0,zoom:1})
+ }
+ reset(){this.view.reset()}
+ resize(){this.view.resize()}
+ draw(){this.view.draw()}
+ destroy(){this.view.destroy()}
+ radiusModel(a){return state.model==='fill'?VDW[a.e]*this.fillK:radii[a.e]*BALL_K}
  coord(atom,dir,mul){const a=this.model.atoms[atom];return A('',a.x+dir[0]*mul,a.y+dir[1]*mul,a.z+dir[2]*mul)}
- ellipseBetween(a,b,width,fill,stroke){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),s=this.zoom;this.ctx.save();this.ctx.translate((a.x+b.x)/2,(a.y+b.y)/2);this.ctx.rotate(Math.atan2(dy,dx));this.ctx.beginPath();this.ctx.ellipse(0,0,Math.max(12*s,len/2),width,0,0,Math.PI*2);this.ctx.fillStyle=fill;this.ctx.fill();this.ctx.strokeStyle=stroke;this.ctx.lineWidth=1.8*s;this.ctx.stroke();this.ctx.restore()}
+ // 奥行き順に混ぜる item を作る。空間充填のときは overlay 側（this._over）へ回す
+ prims(v,P){
+  const items=[],over=[];this._over=over;
+  if(v.model.mol!==this.model||P.length!==this.model.atoms.length)return items;
+  const fill=state.model==='fill',out=fill?over:items;
+  if(state.guides)this.guideItems(v,P,out,!fill);
+  if(state.electrons)this.cloudItems(v,P,out);
+  if(state.repulsion)this.repulsionItems(v,out);
+  if(state.angles)this.angleItems(v,out,over);
+  if(state.electrons)this.sharedDotItems(v,P,out);
+  return items}
+ drawOverlay(ctx){this._over.forEach((it,n)=>{it._n=n});this._over.sort(byDepth).forEach(it=>{ctx.save();it.draw(ctx,NOFOG,this.view);ctx.restore()})}
+ ellipseBetween(ctx,fx,a,b,width,fill,stroke){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),s=this.view.zoom;ctx.globalAlpha=fx.alpha;ctx.translate((a.x+b.x)/2,(a.y+b.y)/2);ctx.rotate(Math.atan2(dy,dx));ctx.beginPath();ctx.ellipse(0,0,Math.max(12*s,len/2),width,0,0,Math.PI*2);ctx.fillStyle=fx.tint(fill);ctx.fill();ctx.strokeStyle=fx.tint(stroke);ctx.lineWidth=1.8*s;ctx.stroke()}
+ // 電子雲：共有電子対は結合に沿った淡い水色、非共有電子対は紫の雲と2つの点
+ cloudItems(v,P,out){const s=v.zoom;
+  this.model.bonds.forEach(b=>{const a=P[b.a],z=P[b.b];out.push({z:Math.min(a.z,z.z)-.001,pri:0,draw:(ctx,fx)=>this.ellipseBetween(ctx,fx,a,z,(13+b.o*2)*s,'rgba(8,145,178,.16)','rgba(8,145,178,.5)')})});
+  this.model.lonePairs.forEach(lp=>{const near=v.project(this.coord(lp.atom,lp.dir,.34)),far=v.project(this.coord(lp.atom,lp.dir,1.12));
+   out.push({z:(near.z+far.z)/2,pri:0,draw:(ctx,fx)=>{ctx.save();this.ellipseBetween(ctx,fx,near,far,30*s,'rgba(124,58,237,.22)','rgba(124,58,237,.72)');ctx.restore();const dx=far.x-near.x,dy=far.y-near.y,n=Math.hypot(dx,dy)||1,nx=-dy/n,ny=dx/n;ctx.globalAlpha=fx.alpha;ctx.fillStyle=fx.tint('#7c3aed');[-1,1].forEach(side=>{ctx.beginPath();ctx.arc(far.x+nx*8*s*side,far.y+ny*8*s*side,5.5*s,0,Math.PI*2);ctx.fill()})}})})}
+ // 共有電子対の点：結合の中ほどに2個ずつ（多重結合は組の数だけ）
+ sharedDotItems(v,P,out){const s=v.zoom;this.model.bonds.forEach(b=>{const a=P[b.a],z=P[b.b];out.push({z:Math.max(a.z,z.z)-.001,pri:1.5,draw:(ctx,fx)=>{const dx=z.x-a.x,dy=z.y-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,nx=-uy,ny=ux,mx=(a.x+z.x)/2,my=(a.y+z.y)/2;ctx.globalAlpha=fx.alpha;for(let k=0;k<b.o;k++){const along=(k-(b.o-1)/2)*18*s,cx=mx+ux*along,cy=my+uy*along;[-1,1].forEach(side=>{const x=cx+nx*7*s*side,y=cy+ny*7*s*side;ctx.beginPath();ctx.arc(x,y,7*s,0,Math.PI*2);ctx.fillStyle=fx.tint('rgba(255,255,255,.95)');ctx.fill();ctx.beginPath();ctx.arc(x,y,5*s,0,Math.PI*2);ctx.fillStyle=fx.tint('#0891b2');ctx.fill()})}}})})}
  domainCoords(group){const center=this.model.atoms[group.center],pts=[];group.bonds.forEach(i=>{const t=this.model.atoms[i];pts.push(A('',(center.x+t.x)/2,(center.y+t.y)/2,(center.z+t.z)/2))});group.lone.forEach(i=>pts.push(this.coord(this.model.lonePairs[i].atom,this.model.lonePairs[i].dir,1.12)));return pts}
- drawArrowHead(x,y,ux,uy,st=REP.lb){const s=this.zoom*st.head,nx=-uy,ny=ux,triangle=(size,wing,fill)=>{this.ctx.beginPath();this.ctx.moveTo(x,y);this.ctx.lineTo(x-ux*size+nx*wing,y-uy*size+ny*wing);this.ctx.lineTo(x-ux*size-nx*wing,y-uy*size-ny*wing);this.ctx.closePath();this.ctx.fillStyle=fill;this.ctx.fill()};triangle(18*s,10.5*s,'rgba(255,255,255,.96)');triangle(14*s,7.5*s,st.color)}
- drawProjectedDoubleArrow(a,b,c,st=REP.lb){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),s=this.zoom;if(len<12*s)return;const ax=a.x-c.x,ay=a.y-c.y,bx=b.x-c.x,by=b.y-c.y,an=Math.hypot(ax,ay)||1,bn=Math.hypot(bx,by)||1,auX=ax/an,auY=ay/an,buX=bx/bn,buY=by/bn,pad=Math.min(20*s,len*.15),x1=a.x-auX*pad,y1=a.y-auY*pad,x2=b.x-buX*pad,y2=b.y-buY*pad,stroke=(color,width)=>{this.ctx.beginPath();this.ctx.moveTo(x1,y1);this.ctx.quadraticCurveTo(c.x,c.y,x2,y2);this.ctx.strokeStyle=color;this.ctx.lineWidth=width;this.ctx.lineCap='round';this.ctx.stroke()};stroke('rgba(255,255,255,.95)',(st.w+3.8)*s);stroke(st.color,st.w*s);this.drawArrowHead(x1,y1,auX,auY,st);this.drawArrowHead(x2,y2,buX,buY,st)}
+ drawArrowHead(ctx,fx,x,y,ux,uy,st=REP.lb){const s=this.view.zoom*st.head,nx=-uy,ny=ux,triangle=(size,wing,fill)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-ux*size+nx*wing,y-uy*size+ny*wing);ctx.lineTo(x-ux*size-nx*wing,y-uy*size-ny*wing);ctx.closePath();ctx.fillStyle=fx.tint(fill);ctx.fill()};triangle(18*s,10.5*s,'rgba(255,255,255,.96)');triangle(14*s,7.5*s,st.color)}
+ drawProjectedDoubleArrow(ctx,fx,a,b,c,st=REP.lb){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),s=this.view.zoom;if(len<12*s)return;const ax=a.x-c.x,ay=a.y-c.y,bx=b.x-c.x,by=b.y-c.y,an=Math.hypot(ax,ay)||1,bn=Math.hypot(bx,by)||1,auX=ax/an,auY=ay/an,buX=bx/bn,buY=by/bn,pad=Math.min(20*s,len*.15),x1=a.x-auX*pad,y1=a.y-auY*pad,x2=b.x-buX*pad,y2=b.y-buY*pad,stroke=(color,width)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(c.x,c.y,x2,y2);ctx.strokeStyle=fx.tint(color);ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke()};ctx.globalAlpha=fx.alpha;stroke('rgba(255,255,255,.95)',(st.w+3.8)*s);stroke(st.color,st.w*s);this.drawArrowHead(ctx,fx,x1,y1,auX,auY,st);this.drawArrowHead(ctx,fx,x2,y2,buX,buY,st)}
  repulsionControl(a,b,center,group){const va=[a.x-center.x,a.y-center.y,a.z-center.z],vb=[b.x-center.x,b.y-center.y,b.z-center.z],na=Math.hypot(...va)||1,nb=Math.hypot(...vb)||1,opposite=(va[0]*vb[0]+va[1]*vb[1]+va[2]*vb[2])/(na*nb)<-.86,m=A('',(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);let dir,bend;if(opposite){dir=group.arcDir||[0,1,0];bend=1.15}else{dir=[m.x-center.x,m.y-center.y,m.z-center.z];const n=Math.hypot(...dir)||1;dir=dir.map(v=>v/n);bend=Math.min(.55,Math.max(.28,Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)*.34))}return A('',m.x+dir[0]*bend,m.y+dir[1]*bend,m.z+dir[2]*bend)}
- drawRepulsion(){const list=[];this.model.vsepr.forEach(group=>{const pts=this.domainCoords(group),center=this.model.atoms[group.center];if(pts.length<2)return;repPairs(group).forEach(([i,j])=>list.push({st:REP[repKind(group,i,j)],a:pts[i],b:pts[j],center,group}))});
-  // 弱い反発から先に描き、強い反発（太い矢印）を上に重ねる
-  list.sort((u,v)=>u.st.rank-v.st.rank).forEach(r=>this.drawProjectedDoubleArrow(this.point(r.a),this.point(r.b),this.point(this.repulsionControl(r.a,r.b,r.center,r.group)),r.st))}
+ // 反発矢印：電子対の組み合わせで太さ・色を変える（REP）。奥行き順に並べ、同じ深さなら強い反発を上に
+ repulsionItems(v,out){this.model.vsepr.forEach(group=>{const pts=this.domainCoords(group),center=this.model.atoms[group.center];if(pts.length<2)return;
+  repPairs(group).forEach(([i,j])=>{const st=REP[repKind(group,i,j)],a=v.project(pts[i]),b=v.project(pts[j]),c=v.project(this.repulsionControl(pts[i],pts[j],center,group));
+   out.push({z:(a.z+b.z+c.z)/3+st.rank*.04,pri:1.4+st.rank*.01,draw:(ctx,fx)=>this.drawProjectedDoubleArrow(ctx,fx,a,b,c,st)})})})}
  angleGeometry(guide){const center=this.model.atoms[guide.center],a=this.model.atoms[guide.a],b=this.model.atoms[guide.b],va=[a.x-center.x,a.y-center.y,a.z-center.z],vb=[b.x-center.x,b.y-center.y,b.z-center.z],na=Math.hypot(...va)||1,nb=Math.hypot(...vb)||1,u=va.map(x=>x/na),q=vb.map(x=>x/nb),dot=Math.max(-1,Math.min(1,u[0]*q[0]+u[1]*q[1]+u[2]*q[2])),angle=Math.acos(dot);let v;if(Math.PI-angle<.002){const ref=guide.arcDir||[0,1,0],d=ref[0]*u[0]+ref[1]*u[1]+ref[2]*u[2];v=[ref[0]-u[0]*d,ref[1]-u[1]*d,ref[2]-u[2]*d];let n=Math.hypot(...v);if(n<.001){const fallback=Math.abs(u[0])<.8?[1,0,0]:[0,0,1],fd=fallback[0]*u[0]+fallback[1]*u[1]+fallback[2]*u[2];v=[fallback[0]-u[0]*fd,fallback[1]-u[1]*fd,fallback[2]-u[2]*fd];n=Math.hypot(...v)||1}v=v.map(x=>x/n)}else{const sin=Math.sin(angle)||1;v=[(q[0]-u[0]*dot)/sin,(q[1]-u[1]*dot)/sin,(q[2]-u[2]*dot)/sin]}const radius=guide.radius??.68,at=(t,r=radius)=>A('',center.x+r*(u[0]*Math.cos(t)+v[0]*Math.sin(t)),center.y+r*(u[1]*Math.cos(t)+v[1]*Math.sin(t)),center.z+r*(u[2]*Math.cos(t)+v[2]*Math.sin(t))),steps=Math.max(18,Math.ceil(angle*20)),points=Array.from({length:steps+1},(_,i)=>at(angle*i/steps));return{points,label:at(angle/2,guide.labelRadius??radius+.13)}}
- drawAngleGuides(labelsOnly=false){(this.model.angleGuides||[]).forEach(guide=>{const geometry=this.angleGeometry(guide),s=this.zoom;if(labelsOnly){const p=this.point(geometry.label),fontSize=Math.max(12,15*s);this.ctx.save();this.ctx.font=`850 ${fontSize}px Inter,Arial`;this.ctx.textAlign='center';this.ctx.textBaseline='middle';const width=this.ctx.measureText(guide.label).width+14*s,height=fontSize+10*s;this.ctx.beginPath();this.ctx.roundRect(p.x-width/2,p.y-height/2,width,height,7*s);this.ctx.fillStyle='rgba(255,255,255,.96)';this.ctx.fill();this.ctx.strokeStyle='#f472b6';this.ctx.lineWidth=1.5*s;this.ctx.stroke();this.ctx.fillStyle='#9d174d';this.ctx.fillText(guide.label,p.x,p.y+.3*s);this.ctx.restore();return}const pts=geometry.points.map(p=>this.point(p)),stroke=(color,width)=>{this.ctx.beginPath();pts.forEach((p,i)=>i?this.ctx.lineTo(p.x,p.y):this.ctx.moveTo(p.x,p.y));this.ctx.strokeStyle=color;this.ctx.lineWidth=width;this.ctx.lineCap='round';this.ctx.lineJoin='round';this.ctx.stroke()};stroke('rgba(255,255,255,.96)',8*s);stroke('#db2777',4*s);[pts[0],pts[pts.length-1]].forEach(p=>{this.ctx.beginPath();this.ctx.arc(p.x,p.y,4.5*s,0,Math.PI*2);this.ctx.fillStyle='#db2777';this.ctx.fill();this.ctx.strokeStyle='#fff';this.ctx.lineWidth=1.5*s;this.ctx.stroke()})})}
+ // 結合角：弧は奥行き順（自分の結合より少し手前に置く）、角度の札は常に最前面
+ angleItems(v,out,over){const s=v.zoom;(this.model.angleGuides||[]).forEach(guide=>{const g=this.angleGeometry(guide),pts=g.points.map(p=>v.project(p)),mid=pts[pts.length>>1],lp=v.project(g.label);
+  out.push({z:mid.z+.3,pri:1.6,draw:(ctx,fx)=>{const stroke=(color,width)=>{ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=fx.tint(color);ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke()};ctx.globalAlpha=fx.alpha;stroke('rgba(255,255,255,.96)',8*s);stroke('#db2777',4*s);[pts[0],pts[pts.length-1]].forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,4.5*s,0,Math.PI*2);ctx.fillStyle=fx.tint('#db2777');ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5*s;ctx.stroke()})}});
+  over.push({z:1e9,pri:9,draw:ctx=>{const fontSize=Math.max(12,15*s);ctx.font=`850 ${fontSize}px Inter,Arial`;ctx.textAlign='center';ctx.textBaseline='middle';const width=ctx.measureText(guide.label).width+14*s,height=fontSize+10*s;ctx.beginPath();ctx.roundRect(lp.x-width/2,lp.y-height/2,width,height,7*s);ctx.fillStyle='rgba(255,255,255,.96)';ctx.fill();ctx.strokeStyle='#f472b6';ctx.lineWidth=1.5*s;ctx.stroke();ctx.fillStyle='#9d174d';ctx.fillText(guide.label,lp.x,lp.y+.3*s)}})})}
  // 補助図形：中心原子まわりの電子対の組を頂点とする多面体（正四面体・三方両錐・正八面体など）
+ // 頂点には原子の番号 ai を持たせる（非共有電子対の頂点は -1）。輪郭を球の表面で切るのに使う
  guideVertices(group){const c=this.model.atoms[group.center],out=[],dists=[];
-  group.bonds.forEach(i=>{const t=this.model.atoms[i],d=Math.hypot(t.x-c.x,t.y-c.y,t.z-c.z)||1;dists.push(d);out.push(A('',t.x,t.y,t.z))});
+  group.bonds.forEach(i=>{const t=this.model.atoms[i],d=Math.hypot(t.x-c.x,t.y-c.y,t.z-c.z)||1;dists.push(d);out.push({...A('',t.x,t.y,t.z),ai:i})});
   const avg=dists.length?dists.reduce((a,b)=>a+b,0)/dists.length:1;
-  group.lone.forEach(i=>{const lp=this.model.lonePairs[i],n=Math.hypot(...lp.dir)||1;out.push(this.coord(lp.atom,lp.dir.map(v=>v/n),avg))});
+  group.lone.forEach(i=>{const lp=this.model.lonePairs[i],n=Math.hypot(...lp.dir)||1;out.push({...this.coord(lp.atom,lp.dir.map(v=>v/n),avg),ai:-1})});
   return out}
  guideFaces(pts,center){const n=pts.length;if(n<3)return[];const v=pts.map(q=>[q.x-center.x,q.y-center.y,q.z-center.z]),faces=[];
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)for(let k=j+1;k<n;k++){
@@ -292,47 +374,31 @@ class VSEPRView{
    for(let m=0;m<n;m++){if(m===i||m===j||m===k)continue;const d=((v[m][0]-a[0])*nx+(v[m][1]-a[1])*ny+(v[m][2]-a[2])*nz)/len;if(d>1e-4)pos++;else if(d<-1e-4)neg++}
    if(!pos||!neg)faces.push([i,j,k])}
   return faces}
- // phase='fill'（原子より背面）/'edges'（原子より前面）で2回呼ぶ。輪郭を前面に出すと球に隠れない
- drawGuides(phase){const groups=GUIDE_GROUPS[this.model.key]||[];if(!groups.length)return;const ctx=this.ctx,s=this.zoom;
+ // 補助図形の面1枚。球棒では頂点の原子の球の上を塗らない（奥にある頂点の球やラベルに色がかぶらないように）。
+ // 円を1つずつ「枠−円」で clip して重ねるので、球どうしが重なっても抜けが崩れない
+ faceItem(v,pts,clip,fill){const Q=pts.map(p=>v.project(p));if(Q.length<3)return null;const z=Q.reduce((a,q)=>a+q.z,0)/Q.length,ids=clip?pts.map(p=>p.ai).filter(i=>i>=0):[];
+  return{z,pri:0,draw:(ctx,fx)=>{ids.forEach(i=>{const q=v.P[i],r=v.R[i];if(!q||!(r>0))return;ctx.beginPath();ctx.rect(0,0,v.w,v.h);ctx.moveTo(q.x+r,q.y);ctx.arc(q.x,q.y,r,0,Math.PI*2);ctx.clip('evenodd')});
+   ctx.globalAlpha=fx.alpha;ctx.beginPath();Q.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();ctx.fillStyle=fx.tint(fill);ctx.fill()}}}
+ // 面は1枚ずつ奥行き順に混ぜる。輪郭は球棒では球の表面で切って奥行き順に、空間充填では球の上に描く
+ guideItems(v,P,out,clip){const groups=GUIDE_GROUPS[this.model.key]||[];if(!groups.length)return;const s=v.zoom;
+  const rModel=ai=>ai>=0&&P[ai]&&P[ai].s?(v.R[ai]||0)/P[ai].s:0;
   groups.forEach(gi=>{const group=this.model.vsepr[gi];if(!group)return;const verts=this.guideVertices(group);if(verts.length<2)return;
-   const nb=group.bonds.length,center=this.model.atoms[group.center],p=verts.map(q=>this.point(q)),isAtom=i=>i<nb;
-   ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
-   if(verts.length===2){if(phase==='fill'){ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);ctx.lineTo(p[1].x,p[1].y);ctx.strokeStyle='rgba(220,38,38,.42)';ctx.lineWidth=14*s;ctx.stroke()}ctx.restore();return}
+   const nb=group.bonds.length,center=this.model.atoms[group.center],isAtom=i=>i<nb;
+   if(verts.length===2){const pa=v.project(verts[0]),pb=v.project(verts[1]);out.push({z:Math.min(pa.z,pb.z)-.01,pri:0,draw:(ctx,fx)=>{ctx.globalAlpha=fx.alpha;ctx.beginPath();ctx.moveTo(pa.x,pa.y);ctx.lineTo(pb.x,pb.y);ctx.strokeStyle=fx.tint('rgba(220,38,38,.42)');ctx.lineWidth=14*s;ctx.lineCap='round';ctx.stroke()}});return}
    const faces=this.guideFaces(verts,center);
    // 濃い側＝実際の分子の形。非共有電子対があるときは中心原子も頂点に加えた立体
    // （NH₃なら N＋3H の三角錐、H₂Oなら O＋2H の折れ線の面）にする
-   let shapeP,shapeFaces;
-   if(verts.length>nb&&nb>=2){const sp=verts.slice(0,nb).concat([center]);shapeP=sp.map(q=>this.point(q));shapeFaces=this.guideFaces(sp,center)}
-   else{shapeP=p;shapeFaces=faces.filter(f=>f.every(isAtom))}
-   if(phase==='fill'){shapeFaces.forEach(f=>{ctx.beginPath();f.forEach((i,n)=>n?ctx.lineTo(shapeP[i].x,shapeP[i].y):ctx.moveTo(shapeP[i].x,shapeP[i].y));ctx.closePath();ctx.fillStyle='rgba(239,68,68,.17)';ctx.fill()});ctx.restore();return}
-   const edgeSet=(fs)=>{const m=new Set();fs.forEach(f=>[[f[0],f[1]],[f[1],f[2]],[f[2],f[0]]].forEach(([a,b])=>m.add(a<b?a+'-'+b:b+'-'+a)));return[...m].map(k=>k.split('-').map(Number))};
-   const strong=edgeSet(shapeFaces);
-   const light=edgeSet(faces).filter(([a,b])=>!(isAtom(a)&&isAtom(b)));
-   const stroke=(list,pts,color,width,halo,dash)=>{if(!list.length)return;
-    const path=()=>{ctx.beginPath();list.forEach(([a,b])=>{ctx.moveTo(pts[a].x,pts[a].y);ctx.lineTo(pts[b].x,pts[b].y)})};
-    ctx.setLineDash(dash||[]);
-    if(halo){path();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=width+3*s;ctx.stroke()}
-    path();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.setLineDash([])};
-   stroke(light,p,'rgba(220,38,38,.55)',2*s,true,[7*s,5*s]);
-   stroke(strong,shapeP,'rgba(220,38,38,.9)',3*s,true);
-   ctx.restore()})}
- drawElectronClouds(p){
-  const s=this.zoom;
-  this.model.bonds.forEach(b=>{const a=p[b.a],z=p[b.b];this.ellipseBetween(a,z,(13+b.o*2)*s,'rgba(8,145,178,.16)','rgba(8,145,178,.5)')});
-  this.model.lonePairs.forEach(lp=>{const near=this.point(this.coord(lp.atom,lp.dir,.34)),far=this.point(this.coord(lp.atom,lp.dir,1.12));this.ellipseBetween(near,far,30*s,'rgba(124,58,237,.22)','rgba(124,58,237,.72)');const dx=far.x-near.x,dy=far.y-near.y,n=Math.hypot(dx,dy)||1,nx=-dy/n,ny=dx/n;[-1,1].forEach(side=>{this.ctx.beginPath();this.ctx.arc(far.x+nx*8*s*side,far.y+ny*8*s*side,5.5*s,0,Math.PI*2);this.ctx.fillStyle='#7c3aed';this.ctx.fill()})})
- }
- drawSharedElectronDots(p){const s=this.zoom;this.model.bonds.forEach(b=>{const a=p[b.a],z=p[b.b],dx=z.x-a.x,dy=z.y-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,nx=-uy,ny=ux,mx=(a.x+z.x)/2,my=(a.y+z.y)/2;for(let k=0;k<b.o;k++){const along=(k-(b.o-1)/2)*18*s,cx=mx+ux*along,cy=my+uy*along;[-1,1].forEach(side=>{const x=cx+nx*7*s*side,y=cy+ny*7*s*side;this.ctx.beginPath();this.ctx.arc(x,y,7*s,0,Math.PI*2);this.ctx.fillStyle='rgba(255,255,255,.95)';this.ctx.fill();this.ctx.beginPath();this.ctx.arc(x,y,5*s,0,Math.PI*2);this.ctx.fillStyle='#0891b2';this.ctx.fill()})}})}
- draw(){
-  if(!this.w)return;const g=this.ctx.createRadialGradient(this.w*.5,this.h*.38,5,this.w*.5,this.h*.45,Math.max(this.w,this.h)*.65);g.addColorStop(0,'#fff');g.addColorStop(1,'#eaf1f8');this.ctx.fillStyle=g;this.ctx.fillRect(0,0,this.w,this.h);const p=this.model.atoms.map(a=>this.point(a));
-  if(state.electrons)this.drawElectronClouds(p);
-  const s=this.zoom;
-  [...this.model.bonds].sort((u,v)=>(p[u.a].z+p[u.b].z)-(p[v.a].z+p[v.b].z)).forEach(b=>{const a=p[b.a],z=p[b.b],dx=z.x-a.x,dy=z.y-a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;for(let k=0;k<b.o;k++){const off=(k-(b.o-1)/2)*10*s;this.ctx.beginPath();this.ctx.moveTo(a.x+nx*off,a.y+ny*off);this.ctx.lineTo(z.x+nx*off,z.y+ny*off);this.ctx.strokeStyle='#64748b';this.ctx.lineWidth=(b.o===1?9:6)*s;this.ctx.lineCap='round';this.ctx.stroke()}});
-  if(state.guides)this.drawGuides('fill');
-  if(state.repulsion)this.drawRepulsion();
-  if(state.angles)this.drawAngleGuides(false);
-  if(state.electrons)this.drawSharedElectronDots(p);
-  this.model.atoms.map((a,i)=>i).sort((i,j)=>p[i].z-p[j].z).forEach(i=>{const a=this.model.atoms[i],q=p[i],r=radii[a.e]*2.8*q.scale*s,gr=this.ctx.createRadialGradient(q.x-r*.34,q.y-r*.38,r*.12,q.x,q.y,r);gr.addColorStop(0,'#fff');gr.addColorStop(.24,colors[a.e]);gr.addColorStop(1,outlines[a.e]);this.ctx.beginPath();this.ctx.arc(q.x,q.y,r,0,Math.PI*2);this.ctx.fillStyle=gr;this.ctx.fill();this.ctx.strokeStyle=outlines[a.e];this.ctx.lineWidth=1.4*s;this.ctx.stroke();this.ctx.fillStyle=a.e==='H'?'#475569':'#fff';this.ctx.font=`800 ${(a.e.length>1?23:26)*s}px Inter,Arial`;this.ctx.textAlign='center';this.ctx.textBaseline='middle';this.ctx.fillText(a.e,q.x,q.y+.5*s)});if(state.guides)this.drawGuides('edges');if(state.angles)this.drawAngleGuides(true)
- }
+   let shapeV,shapeFaces;
+   if(verts.length>nb&&nb>=2){shapeV=verts.slice(0,nb).concat([{...center,ai:group.center}]);shapeFaces=this.guideFaces(shapeV,center)}
+   else{shapeV=verts;shapeFaces=faces.filter(f=>f.every(isAtom))}
+   shapeFaces.forEach(f=>{const it=this.faceItem(v,f.map(i=>shapeV[i]),clip,'rgba(239,68,68,.17)');if(it)out.push(it)});
+   const edgeSet=fs=>{const m=new Set();fs.forEach(f=>[[f[0],f[1]],[f[1],f[2]],[f[2],f[0]]].forEach(([a,b])=>m.add(a<b?a+'-'+b:b+'-'+a)));return[...m].map(k=>k.split('-').map(Number))};
+   const edge=(A3,B3,color,width,dash)=>{let a=[A3.x,A3.y,A3.z],b=[B3.x,B3.y,B3.z];
+    if(clip){const d=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);if(d<1e-6)return;const t0=rModel(A3.ai)*.95/d,t1=1-rModel(B3.ai)*.95/d;if(t1-t0<.02)return;const L=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];[a,b]=[L(t0),L(t1)]}
+    const p=v.project(a),q=v.project(b);
+    out.push({z:(p.z+q.z)/2+.02,pri:1.2,draw:(ctx,fx)=>{const path=()=>{ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y)};ctx.globalAlpha=fx.alpha;ctx.lineCap='round';ctx.setLineDash(dash||[]);path();ctx.strokeStyle=fx.tint('rgba(255,255,255,.9)');ctx.lineWidth=width+3*s;ctx.stroke();path();ctx.strokeStyle=fx.tint(color);ctx.lineWidth=width;ctx.stroke();ctx.setLineDash([])}})};
+   edgeSet(faces).filter(([a,b])=>!(isAtom(a)&&isAtom(b))).forEach(([a,b])=>edge(verts[a],verts[b],'rgba(220,38,38,.55)',2*s,[7*s,5*s]));
+   edgeSet(shapeFaces).forEach(([a,b])=>edge(shapeV[a],shapeV[b],'rgba(220,38,38,.9)',3*s))})}
 }
 
 const tabs=document.getElementById('moleculeTabs'),compareSwitch=document.getElementById('compareSwitch');
@@ -348,8 +414,8 @@ function repKindsPresent(){const kinds=new Set();activeModels().forEach(model=>m
 function updateLegend(){const available=repulsionAvailable(),angle=angleAvailable(),kinds=repKindsPresent(),comparing=state.compare!=='none';sharedLegend.hidden=!state.electrons;loneLegend.hidden=!state.electrons;repulsionLegend.querySelectorAll('[data-rep]').forEach(el=>{el.hidden=!kinds.has(el.dataset.rep)});repulsionLegend.hidden=!state.repulsion||!available;compareRepKey.hidden=!comparing||!state.repulsion||!available;compareRepNote.textContent=comparing?(compareSets[state.compare].note||''):'';compareRepNote.hidden=!compareRepNote.textContent;electronKey.hidden=!state.electrons&&(!state.repulsion||!available);repulsionToggle.disabled=!available;repulsionToggle.setAttribute('aria-pressed',available&&state.repulsion);repulsionToggle.textContent=available?`反発矢印 ${state.repulsion?'ON':'OFF'}`:'反発対象なし';angleToggle.disabled=!angle;angleToggle.setAttribute('aria-pressed',angle&&state.angles);angleToggle.textContent=angle?`結合角 ${state.angles?'ON':'OFF'}`:'結合角対象なし';const guide=guideAvailable();guideToggle.disabled=!guide;guideToggle.setAttribute('aria-pressed',guide&&state.guides);guideToggle.textContent=guide?`補助図形 ${state.guides?'ON':'OFF'}`:'補助図形なし'}
 function drawViews(){view.draw();compareViews.forEach(item=>item.view.draw())}
 function resizeViews(){view.resize();compareViews.forEach(item=>item.view.resize())}
-function renderComparison(){const set=compareSets[state.compare];comparisonTitle.textContent=set.title;compareGrid.replaceChildren();compareViews=[];set.keys.forEach(key=>{const m=molecules[key],card=document.createElement('article');card.className='compare-card';card.innerHTML=`<div class="compare-head"><h3>${m.label}　${m.name}</h3></div><div class="compare-facts"><span>電子対の組：${m.domainCount}</span><span>${m.electronShape}</span><span>${m.shape}</span><span>${m.angle}</span></div><div class="compare-canvas-wrap"><canvas class="compare-canvas" tabindex="0" aria-label="${m.label}の3D VSEPRモデル。ドラッグまたは矢印キーで回転"></canvas><span class="canvas-help">ドラッグ：回転　ホイール・ピンチ：拡大</span></div>`;compareGrid.appendChild(card);const compareView=new VSEPRView(card.querySelector('canvas'));compareView.setModel(m);compareViews.push({key,card,view:compareView})});requestAnimationFrame(resizeViews)}
-function setCompare(mode){state.compare=mode;const active=mode!=='none';tabs.querySelectorAll('[role="tab"]').forEach(button=>{const selected=active&&button.dataset.compare===mode;button.setAttribute('aria-selected',selected);button.tabIndex=selected?0:-1});document.body.classList.toggle('comparison-mode',active);comparisonPanel.hidden=!active;if(active){comparisonPanel.setAttribute('aria-labelledby',`tab-compare-${mode}`);renderComparison()}else{compareViews=[];compareGrid.replaceChildren();requestAnimationFrame(()=>view.resize())}updateLegend();live.textContent=active?`${compareSets[mode].title}の比較表示に切り替えました`:'個別表示に戻しました'}
+function renderComparison(){const set=compareSets[state.compare];comparisonTitle.textContent=set.title;compareViews.forEach(item=>item.view.destroy());compareGrid.replaceChildren();compareViews=[];set.keys.forEach(key=>{const m=molecules[key],card=document.createElement('article');card.className='compare-card';card.innerHTML=`<div class="compare-head"><h3>${m.label}　${m.name}</h3></div><div class="compare-facts"><span>電子対の組：${m.domainCount}</span><span>${m.electronShape}</span><span>${m.shape}</span><span>${m.angle}</span></div><div class="compare-canvas-wrap"><div class="canvas-box"><canvas class="compare-canvas" tabindex="0" aria-label="${m.label}の3D VSEPRモデル。ドラッグまたは矢印キーで回転、Rキーで元の向き、Aキーで向きの表示"></canvas></div><div class="canvas-foot"><span class="canvas-help">ドラッグ：回転　ホイール・ピンチ：拡大　R：元の向き</span></div></div>`;compareGrid.appendChild(card);const compareView=new VSEPRView(card.querySelector('canvas'));compareView.setModel(m);compareViews.push({key,card,view:compareView})});requestAnimationFrame(resizeViews)}
+function setCompare(mode){state.compare=mode;const active=mode!=='none';tabs.querySelectorAll('[role="tab"]').forEach(button=>{const selected=active&&button.dataset.compare===mode;button.setAttribute('aria-selected',selected);button.tabIndex=selected?0:-1});document.body.classList.toggle('comparison-mode',active);comparisonPanel.hidden=!active;if(active){comparisonPanel.setAttribute('aria-labelledby',`tab-compare-${mode}`);renderComparison()}else{compareViews.forEach(item=>item.view.destroy());compareViews=[];compareGrid.replaceChildren();requestAnimationFrame(()=>view.resize())}updateLegend();live.textContent=active?`${compareSets[mode].title}の比較表示に切り替えました`:'個別表示に戻しました'}
 function render(){const m=molecules[state.molecule];title.textContent=`${m.label}　${m.name}`;facts.innerHTML=`<span class="fact">電子対の組数：${m.domainCount}（二重・三重結合は1組）</span><span class="fact">電子対の配置：${m.electronShape}</span><span class="fact">分子の形：${m.shape}</span><span class="fact">結合角：${m.angle}</span><span class="fact">電子対：${m.domains}</span>`;formulaHost.innerHTML=formulaSVG(state.molecule,state.formula==='lewis');formulaLabel.textContent=state.formula==='lewis'?'2D 電子式':'2D 構造式';updateLegend();view.setModel(m);requestAnimationFrame(()=>view.resize())}
 function selectMolecule(btn,focus=false){if(state.compare!=='none')setCompare('none');state.molecule=btn.dataset.molecule;tabs.querySelectorAll('[role="tab"]').forEach(b=>{const active=b===btn;b.setAttribute('aria-selected',active);b.tabIndex=active?0:-1});moleculePanel.setAttribute('aria-labelledby',btn.id);render();if(focus)btn.focus();live.textContent=`${btn.textContent}を表示しました`}
 function activateTab(btn,focus=false){if(btn.dataset.compare)setCompare(btn.dataset.compare);else selectMolecule(btn);if(focus)btn.focus()}
@@ -360,9 +426,9 @@ document.querySelectorAll('[data-formula]').forEach(btn=>btn.addEventListener('c
 electronToggle.addEventListener('click',()=>{state.electrons=!state.electrons;electronToggle.setAttribute('aria-pressed',state.electrons);electronToggle.textContent=`電子対表示 ${state.electrons?'ON':'OFF'}`;updateLegend();drawViews();live.textContent=`電子対を${state.electrons?'表示':'非表示'}にしました`});
 repulsionToggle.addEventListener('click',()=>{state.repulsion=!state.repulsion;repulsionToggle.setAttribute('aria-pressed',state.repulsion);repulsionToggle.textContent=`反発矢印 ${state.repulsion?'ON':'OFF'}`;updateLegend();drawViews();live.textContent=`反発矢印を${state.repulsion?'表示':'非表示'}にしました`});
 angleToggle.addEventListener('click',()=>{state.angles=!state.angles;updateLegend();drawViews();live.textContent=`結合角を${state.angles?'表示':'非表示'}にしました`});
+document.querySelectorAll('[data-model]').forEach(btn=>btn.addEventListener('click',()=>{state.model=btn.dataset.model;document.querySelectorAll('[data-model]').forEach(b=>b.setAttribute('aria-pressed',b===btn));drawViews();live.textContent=`3Dモデルを${btn.textContent}で表示しました`}));
 guideToggle.addEventListener('click',()=>{state.guides=!state.guides;updateLegend();drawViews();live.textContent=`補助図形を${state.guides?'表示':'非表示'}にしました`});
 document.getElementById('resetView').addEventListener('click',()=>view.reset());
-const ro=new ResizeObserver(resizeViews);ro.observe(document.body);
 const fs=document.getElementById('fullscreenBtn');fs.addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){live.textContent='このブラウザでは全画面表示を開始できませんでした'}});document.addEventListener('fullscreenchange',()=>{const active=!!document.fullscreenElement;document.body.classList.toggle('is-fullscreen',active);if(active)window.scrollTo(0,0);fs.querySelector('.btn-text').textContent=active?'全画面を終了':'全画面表示';fs.setAttribute('aria-label',active?'全画面を終了':'全画面表示');requestAnimationFrame(resizeViews)});
 render();
 </script>

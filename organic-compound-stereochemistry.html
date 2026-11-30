@@ -84,6 +84,8 @@
   .position-legend{position:absolute;z-index:2;left:50%;bottom:31px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:14px;padding:6px 11px;border:1px solid rgba(203,213,225,.9);border-radius:9px;background:rgba(255,255,255,.9);box-shadow:0 3px 10px rgba(31,55,89,.08);font-size:11px;font-weight:850;white-space:nowrap;pointer-events:none}
   .position-key{display:inline-flex;align-items:center;gap:5px}.position-swatch{width:12px;height:12px;border:2px solid rgba(15,23,42,.18);border-radius:50%}.position-swatch.axial{background:#dc2626}.position-swatch.equatorial{background:#2563eb}
   .reset-view{position:absolute;z-index:3;right:7px;top:7px;width:30px;height:30px;border:1px solid #d8e1ed;border-radius:9px;background:rgba(255,255,255,.9);color:var(--blue-deep);cursor:pointer;font-size:15px;font-weight:900}.reset-view:hover{color:var(--blue);border-color:#9db9df}
+  /* 向き表示（x・y・z）の切り替え。視点リセットの左 */
+  .axes-view{position:absolute;z-index:3;right:42px;top:7px;height:30px;padding:0 7px;border:1px solid #d8e1ed;border-radius:9px;background:rgba(255,255,255,.9);color:var(--ink3);font:850 11px Inter,Arial,sans-serif;cursor:pointer}.axes-view:hover{color:var(--blue);border-color:#9db9df}.axes-view[aria-pressed="true"]{color:var(--blue-deep);border-color:#9db9df}
   body[data-view="2d"] .three-d{display:none}body[data-view="2d"] .molecule-display{grid-template-columns:1fr}
   body[data-view="3d"] .two-d{display:none}body[data-view="3d"] .molecule-display{grid-template-columns:1fr}
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -203,6 +205,7 @@
   <div class="sr-only" id="live" aria-live="polite"></div>
 </main>
 <footer>大阪女学院中学校・高等学校　Yuto Yamaguchi</footer>
+<script src="chem3d.js"></script>
 <script>
 const A=(e,x,y,z)=>({e,x,y,z});
 const B=(a,b,o=1)=>({a,b,o});
@@ -265,10 +268,10 @@ function vicinalDiolAtoms(side2,side3,bottom='COOH'){
 }
 function erythro(s2=1,s3=1){
  // s＝+1 が R。chain2D と同じく R は OH を左のくさびに描くので side=−1
- return{initialYaw:-.72,initialPitch:.2,initialZoom:1.03,depthEmphasis:.24,atomScale:1.7,atomScaleMax:2.4,atomScaleByWidth:true,syncGroup:'relations',stereos:[1,2],stereoBonds:[[1,7],[1,9],[2,10],[2,12]],atoms:vicinalDiolAtoms(s2>0?-1:1,s3>0?-1:1,'CH2OH'),bonds:[B(0,1),B(1,2),B(2,3),B(0,4,2),B(0,5),B(5,6),B(1,7),B(7,8),B(1,9),B(2,10),B(10,11),B(2,12),B(3,13),B(13,14),B(3,15),B(3,16)]}
+ return{initialYaw:-.3,initialPitch:.2,initialZoom:1.03,depthEmphasis:.24,atomScale:1.7,atomScaleMax:2.4,atomScaleByWidth:true,syncGroup:'relations',stereos:[1,2],stereoBonds:[[1,7],[1,9],[2,10],[2,12]],atoms:vicinalDiolAtoms(s2>0?-1:1,s3>0?-1:1,'CH2OH'),bonds:[B(0,1),B(1,2),B(2,3),B(0,4,2),B(0,5),B(5,6),B(1,7),B(7,8),B(1,9),B(2,10),B(10,11),B(2,12),B(3,13),B(13,14),B(3,15),B(3,16)]}
 }
 function tartaricStereo(topLeft=true,bottomLeft=true,meso=false){
- return{initialYaw:-.72,initialPitch:.2,initialZoom:1.03,depthEmphasis:.24,atomScale:1.7,atomScaleMax:2.4,atomScaleByWidth:true,syncGroup:'tartaric',stereos:[1,2],stereoBonds:[[1,7],[1,9],[2,10],[2,12]],plane:meso?'xz':null,atoms:vicinalDiolAtoms(topLeft?-1:1,bottomLeft?-1:1),bonds:[B(0,1),B(1,2),B(2,3),B(0,4,2),B(0,5),B(5,6),B(1,7),B(7,8),B(1,9),B(2,10),B(10,11),B(2,12),B(3,13,2),B(3,14),B(14,15)]}
+ return{initialYaw:-.3,initialPitch:.2,initialZoom:1.03,depthEmphasis:.24,atomScale:1.7,atomScaleMax:2.4,atomScaleByWidth:true,syncGroup:'tartaric',stereos:[1,2],stereoBonds:[[1,7],[1,9],[2,10],[2,12]],plane:meso?'xz':null,atoms:vicinalDiolAtoms(topLeft?-1:1,bottomLeft?-1:1),bonds:[B(0,1),B(1,2),B(2,3),B(0,4,2),B(0,5),B(5,6),B(1,7),B(7,8),B(1,9),B(2,10),B(10,11),B(2,12),B(3,13,2),B(3,14),B(14,15)]}
 }
 
 const bondLine=(x1,y1,x2,y2,cls='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="bond ${cls}"/>`;
@@ -374,57 +377,133 @@ const modelMap=new Map();lessons.flatMap(l=>l.mols).forEach(m=>modelMap.set(m.id
 const colors={C:'#374151',H:'#f8fafc',O:'#ef4444',F:'#a3e635',Cl:'#22c55e',Br:'#a16207',I:'#7c3aed'};const outlines={C:'#111827',H:'#94a3b8',O:'#b91c1c',F:'#4d7c0f',Cl:'#15803d',Br:'#713f12',I:'#4c1d95'};const radii={C:12,H:8,O:11,F:11,Cl:15,Br:17,I:18};const atomLabels={},ringHydrogenColors={axial:{highlight:'#fee2e2',base:'#ef4444',outline:'#991b1b'},equatorial:{highlight:'#dbeafe',base:'#3b82f6',outline:'#1d4ed8'}},stericHydrogenColor={highlight:'#ffedd5',base:'#f97316',outline:'#9a3412'};
 const atomScale=3;
 let guidesVisible=true,electronPairsVisible=true,repulsionVisible=true;
+/* 3D は共通部品 chem3d.js（Chem3D.View）の上に作る。投影・陰影・奥行き順の描画・霧・操作
+   （回転・拡大・ピンチ・慣性・キー）・比較表示の同期・向き表示は chem3d.js が受け持つ。
+   ここではこのページの書式だけを足す：元素の色と半径（px で設計）、立体結合のくさびと破線、
+   補助図形（正四面体は面ごとに奥行き順）、共有電子対と反発矢印、axial／equatorial の色、
+   立体反発の H のオレンジの輪、立体中心の輪と C2 などのラベル。 */
+const ELEM3D=Object.fromEntries(Object.keys(colors).map(e=>[e,{fill:colors[e],ring:outlines[e],highlight:'#ffffff',text:e==='H'||e==='F'?'#475569':'#fff'}]));
+// 透視の強さ。depthEmphasis が大きいモデルでも .12 で頭打ちにする（コンストラクタと set の両方で使う）
+const perspectiveOf=m=>Math.min(.12,m.depthEmphasis??.055);
+const ATOM_BOOST_TABS=/^(alkane|alkene|alkyne|cistrans|optical|cyclohexane|dimethylcyclohexane)$/;
 class MoleculeView{
- constructor(canvas,model){this.c=canvas;this.ctx=canvas.getContext('2d');this.model=model;this.yaw=model.initialYaw??-.55;this.pitch=model.initialPitch??.35;this.roll=model.initialRoll??0;this.zoom=model.initialZoom??1;this.drag=null;this.bind();this.resize()}
- bind(){this.c.addEventListener('pointerdown',e=>{this.c.setPointerCapture(e.pointerId);this.drag={x:e.clientX,y:e.clientY};});this.c.addEventListener('pointermove',e=>{if(!this.drag)return;const dx=e.clientX-this.drag.x,dy=e.clientY-this.drag.y;if(this.model.trackball&&!e.shiftKey){const r=this.c.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,previousAngle=Math.atan2(this.drag.y-cy,this.drag.x-cx),nextAngle=Math.atan2(e.clientY-cy,e.clientX-cx),radius=Math.hypot(this.drag.x-cx,this.drag.y-cy),edge=Math.max(0,Math.min(1,(radius/(Math.min(r.width,r.height)*.5)-.18)/.82));let angleDelta=nextAngle-previousAngle;if(angleDelta>Math.PI)angleDelta-=Math.PI*2;if(angleDelta< -Math.PI)angleDelta+=Math.PI*2;this.yaw+=dx*.011;this.pitch+=dy*.011;this.roll+=angleDelta*.7*edge}else if(this.model.freeRotation&&e.shiftKey){this.roll+=dx*.012;this.pitch+=dy*.006}else{this.yaw+=dx*.012;const nextPitch=this.pitch+dy*.012;this.pitch=this.model.freeRotation?nextPitch:Math.max(-1.45,Math.min(1.45,nextPitch))}this.drag={x:e.clientX,y:e.clientY};this.renderChange()});['pointerup','pointercancel','lostpointercapture'].forEach(t=>this.c.addEventListener(t,()=>this.drag=null));this.c.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.62,Math.min(1.8,this.zoom*(e.deltaY>0?.92:1.08)));this.renderChange()},{passive:false});this.c.addEventListener('keydown',e=>{let used=true;if(this.model.freeRotation&&e.shiftKey&&e.key==='ArrowLeft')this.roll-=.14;else if(this.model.freeRotation&&e.shiftKey&&e.key==='ArrowRight')this.roll+=.14;else if(e.key==='ArrowLeft')this.yaw-=.14;else if(e.key==='ArrowRight')this.yaw+=.14;else if(e.key==='ArrowUp')this.pitch-=.14;else if(e.key==='ArrowDown')this.pitch+=.14;else if(e.key==='+'||e.key==='=')this.zoom=Math.min(1.8,this.zoom*1.1);else if(e.key==='-')this.zoom=Math.max(.62,this.zoom/1.1);else if(e.key.toLowerCase()==='r')this.reset();else used=false;if(used){e.preventDefault();this.renderChange()}})}
- renderChange(){this.draw();if(this.model.syncGroup)views.forEach(v=>{if(v!==this&&v.model.syncGroup===this.model.syncGroup){if(this.model.syncRelative){const sourceYaw=this.model.initialYaw??-.55,sourcePitch=this.model.initialPitch??.35,sourceRoll=this.model.initialRoll??0,sourceZoom=this.model.initialZoom??1,targetYaw=v.model.initialYaw??-.55,targetPitch=v.model.initialPitch??.35,targetRoll=v.model.initialRoll??0,targetZoom=v.model.initialZoom??1;v.yaw=targetYaw+(this.yaw-sourceYaw);v.pitch=targetPitch+(this.pitch-sourcePitch);v.roll=targetRoll+(this.roll-sourceRoll);v.zoom=targetZoom*(this.zoom/sourceZoom)}else{v.yaw=this.yaw;v.pitch=this.pitch;v.roll=this.roll;v.zoom=this.zoom}v.draw()}})}
- reset(){this.yaw=this.model.initialYaw??-.55;this.pitch=this.model.initialPitch??.35;this.roll=this.model.initialRoll??0;this.zoom=this.model.initialZoom??1;this.renderChange()}
- resize(){const r=this.c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(r.width<2||r.height<2)return;this.c.width=Math.round(r.width*d);this.c.height=Math.round(r.height*d);this.ctx.setTransform(d,0,0,d,0,0);this.w=r.width;this.h=r.height;this.draw()}
- point(a){const cy=Math.cos(this.yaw),sy=Math.sin(this.yaw),cx=Math.cos(this.pitch),sx=Math.sin(this.pitch),cr=Math.cos(this.roll),sr=Math.sin(this.roll);const x=a.x*cy+a.z*sy,z=-a.x*sy+a.z*cy,y=a.y*cx-z*sx,zz=a.y*sx+z*cx,screenY=-y,rx=x*cr-screenY*sr,ry=x*sr+screenY*cr;const scale=Math.min(this.w,this.h)*(this.model.large ? .27 : .21)*this.zoom/(1+Math.max(0,this.model.atoms.length-7)*.022),depth=this.model.depthEmphasis??.055;return{x:this.w/2+rx*scale,y:this.h/2+ry*scale,z:zz,scale:Math.max(.62,Math.min(1.4,1+zz*depth))}}
- drawGuide(p){
-  if(!guidesVisible)return;
-  const drawTetra=(vertices,fill='rgba(239,68,68,.07)',stroke='rgba(220,38,38,.56)')=>{const faces=[[0,1,2],[0,1,3],[0,2,3],[1,2,3]].map(face=>face.map(i=>vertices[i])).sort((a,b)=>a.reduce((s,i)=>s+p[i].z,0)-b.reduce((s,i)=>s+p[i].z,0));faces.forEach(face=>{this.ctx.beginPath();face.forEach((i,n)=>n?this.ctx.lineTo(p[i].x,p[i].y):this.ctx.moveTo(p[i].x,p[i].y));this.ctx.closePath();this.ctx.fillStyle=fill;this.ctx.fill();this.ctx.strokeStyle=stroke;this.ctx.lineWidth=2.2;this.ctx.stroke()})};
-  (this.model.methylGuides||[]).forEach(g=>drawTetra(g.vertices,g.type==='axial'?'rgba(239,68,68,.16)':'rgba(37,99,235,.16)',g.type==='axial'?'rgba(220,38,38,.82)':'rgba(37,99,235,.82)'));
-  if(this.model.guide==='tetrahedron'){
-   drawTetra([1,2,3,4]);
-  }else if(this.model.guide==='multi-tetrahedron'){
-   this.model.guideTetrahedra.forEach(drawTetra);
-  }else if(this.model.guide==='plane'){
-   const pts=[A('',-1.55,1.18,0),A('',1.55,1.18,0),A('',1.55,-1.18,0),A('',-1.55,-1.18,0)].map(a=>this.point(a));
-   this.ctx.beginPath();pts.forEach((q,i)=>i?this.ctx.lineTo(q.x,q.y):this.ctx.moveTo(q.x,q.y));this.ctx.closePath();this.ctx.fillStyle='rgba(239,68,68,.13)';this.ctx.fill();this.ctx.strokeStyle='rgba(220,38,38,.68)';this.ctx.lineWidth=2.5;this.ctx.stroke();
-  }else if(this.model.guide==='line'){
-   const a=this.point(A('',-1.95,0,0)),b=this.point(A('',1.95,0,0));this.ctx.beginPath();this.ctx.moveTo(a.x,a.y);this.ctx.lineTo(b.x,b.y);this.ctx.strokeStyle='rgba(220,38,38,.48)';this.ctx.lineWidth=14;this.ctx.lineCap='round';this.ctx.stroke();
-  }else if(this.model.guide==='cyclohexane-chair'){
-   (this.model.guideBonds||[]).forEach(g=>{const a=p[g.a],b=p[g.b],color=g.type==='axial'?'rgba(220,38,38,.94)':'rgba(37,99,235,.94)';this.ctx.beginPath();this.ctx.moveTo(a.x,a.y);this.ctx.lineTo(b.x,b.y);this.ctx.strokeStyle='rgba(255,255,255,.96)';this.ctx.lineWidth=13;this.ctx.lineCap='round';this.ctx.stroke();this.ctx.beginPath();this.ctx.moveTo(a.x,a.y);this.ctx.lineTo(b.x,b.y);this.ctx.strokeStyle=color;this.ctx.lineWidth=8;this.ctx.stroke()});
-  }else if(this.model.guide==='cyclohexane-boat'&&this.model.flagpole?.length===2){
-   const a=p[this.model.flagpole[0]],b=p[this.model.flagpole[1]],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,mx=(a.x+b.x)/2,my=(a.y+b.y)/2,c={x:mx-nx*32*this.zoom,y:my-ny*32*this.zoom};this.drawProjectedDoubleArrow(a,b,c);this.ctx.fillStyle='#c2410c';this.ctx.font='800 12px Inter,Arial';this.ctx.textAlign='center';this.ctx.textBaseline='middle';this.ctx.shadowColor='rgba(255,255,255,.98)';this.ctx.shadowBlur=5;this.ctx.fillText('立体反発',c.x-nx*12*this.zoom,c.y-ny*12*this.zoom);this.ctx.shadowBlur=0;
+ constructor(canvas,model){
+  this.c=canvas;this.model=model;
+  const free=!!model.freeRotation;
+  this.view=new Chem3D.View(canvas,{
+   yaw:model.initialYaw??-.55,pitch:model.initialPitch??.35,roll:model.initialRoll??0,zoom:model.initialZoom??1,
+   zoomMin:.62,zoomMax:1.8,wheelStep:1.08,keyStep:.14,dragSpeed:model.trackball?.011:.012,
+   // 自由回転（いす形・舟形）は傾きの上限なし・トラックボール・Shift＋ドラッグで傾き
+   pitchLimit:free?null:1.45,trackball:model.trackball?{gain:.7,inner:.18}:false,shiftDragRoll:free,rollKeys:free,
+   group:model.syncGroup||null,syncRelative:!!model.syncRelative,
+   perspective:perspectiveOf(model),perspClamp:[.75,1.25],
+   unit:v=>this.unit(v),elements:ELEM3D,radiusPx:(a,q,v)=>this.radiusPx(a,q,v),
+   labelSize:(a,r,label)=>this.labelSize(label),labelFont:'Inter,Arial',labelWeight:800,
+   atomStroke:v=>Math.max(1,this.zoomScale(v)),bondColor:'#708197',bondGap:model.large?5.6:4,
+   background:(ctx,w,h)=>{const g=ctx.createRadialGradient(w*.5,h*.38,5,w*.5,h*.45,Math.max(w,h)*.65);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#eaf1f8');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)},
+   atomDecor:(ctx,a,q,r,i)=>this.atomDecor(ctx,q,r,i),
+   underlay:(ctx,v)=>this.underlay(ctx,v),prims:(v,P)=>this.prims(v,P),overlay:(ctx,v,P)=>this.overlay(ctx,v,P),
+   onChange:()=>this.syncAxesButton(),
+   onAxes:()=>this.syncAxesButton()
+  });
+  this.ctx=this.view.ctx;
+  // 向き表示（x・y・z）のオン・オフ。視点リセット（↺）の左に置く。A キーでも切り替わる
+  const stage=canvas.parentElement;
+  if(stage){const b=document.createElement('button');b.type='button';b.className='axes-view';b.textContent='xyz';b.setAttribute('aria-label','向きの表示（x・y・z）を切り替え');b.addEventListener('click',()=>{this.view.setAxes(!this.view.showAxes);this.syncAxesButton()});stage.appendChild(b);this.axesBtn=b}
+  this.set(model);this.syncAxesButton();
+ }
+ syncAxesButton(){if(this.axesBtn)this.axesBtn.setAttribute('aria-pressed',String(this.view.showAxes))}
+ // モデルを差し替える（環反転でも使う）。視点はそのまま
+ set(model){
+  this.model=model;const v=this.view,m=model,big=m.large,color=m.depthEmphasis?'#4e627c':'#708197';
+  Object.assign(v.o,{perspective:perspectiveOf(m),bondGap:big?5.6:4});
+  v.setHome({yaw:m.initialYaw??-.55,pitch:m.initialPitch??.35,roll:m.initialRoll??0,zoom:m.initialZoom??1},false);
+  const atoms=m.atoms.map((a,i)=>{const steric=m.flagpole?.includes(i)||m.diaxial?.includes(i),pal=steric?stericHydrogenColor:ringHydrogenColors[a.ringPosition];return pal?{...a,palette:pal,text:'#fff'}:a});
+  const bonds=m.bonds.map(b=>{
+   const out={a:b.a,b:b.b,order:b.o,width:b.o===1?(big?7:5):(big?4:3),color};
+   // 立体結合：a＝立体中心、b＝枝。枝が手前ならくさび、奥なら細い破線（chem3d の style:'stereo'）
+   const pair=m.stereoBonds?.find(([x,y])=>(x===b.a&&y===b.b)||(x===b.b&&y===b.a)),other=b.a===0?b.b:b.b===0?b.a:-1;
+   const center=pair?(m.stereos?.includes(b.a)?b.a:b.b):(other>=0&&m.stereoBranches?.includes(other)?0:-1);
+   if(center>=0){out.a=center;out.b=center===b.a?b.b:b.a;out.style='stereo';
+    // 奥の破線は今までどおり薄くする（向きは描くたびに変わるので getter で決める）
+    Object.defineProperty(out,'alpha',{enumerable:true,get(){const P=v.P,p=P[out.a],q=P[out.b];return p&&q&&q.z>p.z+1e-3?1:.55}})}
+   return out});
+  v.set({atoms,bonds});
+ }
+ draw(){this.view.draw()}
+ resize(){this.view.resize()}
+ reset(){this.view.reset()}
+ // 1 モデル単位あたりの px（zoom・透視の前）。旧来の式のまま
+ unit(v){const m=this.model;return Math.min(v.w,v.h)*(m.large?.27:.21)/(1+Math.max(0,m.atoms.length-7)*.022)}
+ zoomScale(v){return v.zoom/(this.model.initialZoom??1)}
+ sizeScale(v){const m=this.model,responsive=m.atomScaleByWidth?v.w:Math.min(v.w,v.h),s=m.large?atomScale:m.atomScale?Math.min(m.atomScaleMax??m.atomScale,m.atomScale*Math.sqrt(Math.max(.7,responsive/250))):1,boost=document.body.classList.contains('is-fullscreen')&&ATOM_BOOST_TABS.test(document.body.dataset.tab||'')?1.15:1;return s*boost}
+ // 半径は px で設計（radii）。q.s＝unit×zoom×透視なので、zoom と透視は q.s 側に任せる
+ radiusPx(a,q,v){return radii[a.e]*this.sizeScale(v)*q.s/(this.unit(v)*(this.model.initialZoom??1))}
+ labelSize(label){const v=this.view,dss=this.sizeScale(v),base=label.length>1?10:9;return(dss===1?base:Math.round(base*Math.min(dss/1.15,2)))*this.zoomScale(v)}
+ atomDecor(ctx,q,r,i){
+  const m=this.model,zs=this.zoomScale(this.view);
+  if(m.flagpole?.includes(i)||m.diaxial?.includes(i)){ctx.beginPath();ctx.arc(q.x,q.y,r+5*zs,0,Math.PI*2);ctx.strokeStyle='rgba(249,115,22,.96)';ctx.lineWidth=3*zs;ctx.stroke()}
+  if(m.stereos?.includes(i)){ctx.beginPath();ctx.arc(q.x,q.y,r+5*zs,0,Math.PI*2);ctx.strokeStyle='#f97316';ctx.lineWidth=2.5*zs;ctx.stroke()}
+ }
+ // 分子を囲む面・線（平面・直線・対称面）は分子全体の背後に描く（これまでと同じ）
+ underlay(ctx,v){
+  const m=this.model,pt=(x,y,z)=>v.project([x,y,z]),poly=(pts,fill,stroke,lw,dash)=>{ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.stroke();ctx.setLineDash([])};
+  if(guidesVisible&&m.guide==='plane')poly([pt(-1.55,1.18,0),pt(1.55,1.18,0),pt(1.55,-1.18,0),pt(-1.55,-1.18,0)],'rgba(239,68,68,.13)','rgba(220,38,38,.68)',2.5);
+  else if(guidesVisible&&m.guide==='line'){const a=pt(-1.95,0,0),b=pt(1.95,0,0);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='rgba(220,38,38,.48)';ctx.lineWidth=14;ctx.lineCap='round';ctx.stroke()}
+  if(m.plane){const raw=m.plane==='xz'?[[-1.45,0,-1.25],[1.45,0,-1.25],[1.45,0,1.25],[-1.45,0,1.25]]:[[0,2.65,-1.15],[0,2.65,1.15],[0,-2.65,1.15],[0,-2.65,-1.15]],pts=raw.map(p=>pt(...p));poly(pts,'rgba(14,165,233,.12)','rgba(14,165,233,.62)',1,[5,4]);ctx.fillStyle='#0284c7';ctx.font='700 10px Inter,Arial';ctx.textAlign='start';ctx.textBaseline='alphabetic';ctx.fillText('対称面',pts[0].x+5,pts[0].y+12)}
+ }
+ // 結合の切り詰めと2つに分けた半分の奥行き（chem3d.js の結合と同じ計算）
+ bondHalves(v,P,a,b){const atoms=v.model.atoms,A=atoms[a],B=atoms[b],cut=Chem3D.math.clipBond(A,B,v.R[a]/P[a].s,v.R[b]/P[b].s,v.o.bondCut);if(!cut)return null;const L=t=>[A.x+(B.x-A.x)*t,A.y+(B.y-A.y)*t,A.z+(B.z-A.z)*t],e0=v.project(L(cut.t0)),em=v.project(L((cut.t0+cut.t1)/2)),e1=v.project(L(cut.t1));return{e0,em,e1,z0:(e0.z+em.z)/2,z1:(em.z+e1.z)/2}}
+ // 原子・結合と一緒に奥行き順に並べる図形
+ prims(v,P){
+  const m=this.model,items=[],atoms=m.atoms;if(P.length!==atoms.length)return items;
+  // 正四面体の補助図形。面は頂点の原子の球の上を塗らない（球ごとに「枠−円」で clip を重ねる）。
+  // 輪郭は辺ごとの線分にして、両端を球の表面で切る。辺は2つの面で共有されるので2回重ねて描き、旧版の濃さに合わせる
+  const holes=(ctx,ids)=>ids.forEach(i=>{const q=P[i],r=v.R[i];if(!q||!(r>0))return;ctx.beginPath();ctx.rect(0,0,v.w,v.h);ctx.moveTo(q.x+r,q.y);ctx.arc(q.x,q.y,r,0,Math.PI*2);ctx.clip('evenodd')});
+  const rModel=i=>P[i]&&P[i].s?(v.R[i]||0)/P[i].s:0;
+  const tetra=(vertices,fill='rgba(239,68,68,.07)',stroke='rgba(220,38,38,.56)')=>{
+   [[0,1,2],[0,1,3],[0,2,3],[1,2,3]].forEach(face=>{const ids=face.map(k=>vertices[k]),Q=ids.map(i=>P[i]);if(Q.some(q=>!q))return;
+    items.push({z:Q.reduce((s,q)=>s+q.z,0)/Q.length,pri:0,draw:(ctx,fx)=>{holes(ctx,ids);ctx.globalAlpha=fx.alpha;ctx.beginPath();Q.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();ctx.fillStyle=fx.tint(fill);ctx.fill()}})});
+   [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]].forEach(([i,j])=>{const a=vertices[i],b=vertices[j],A=atoms[a],B=atoms[b];if(!A||!B)return;
+    const d=Math.hypot(B.x-A.x,B.y-A.y,B.z-A.z);if(d<1e-6)return;const t0=rModel(a)/d,t1=1-rModel(b)/d;if(t1-t0<.02)return;
+    const L=t=>[A.x+(B.x-A.x)*t,A.y+(B.y-A.y)*t,A.z+(B.z-A.z)*t],p=v.project(L(t0)),q=v.project(L(t1));
+    items.push({z:(p.z+q.z)/2,pri:.2,draw:(ctx,fx)=>{ctx.globalAlpha=fx.alpha;ctx.strokeStyle=fx.tint(stroke);ctx.lineWidth=2.2;ctx.lineCap='butt';for(let n=0;n<2;n++){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}})})};
+  if(guidesVisible){
+   (m.methylGuides||[]).forEach(g=>tetra(g.vertices,g.type==='axial'?'rgba(239,68,68,.16)':'rgba(37,99,235,.16)',g.type==='axial'?'rgba(220,38,38,.82)':'rgba(37,99,235,.82)'));
+   if(m.guide==='tetrahedron')tetra([1,2,3,4]);
+   else if(m.guide==='multi-tetrahedron')m.guideTetrahedra.forEach(t=>tetra(t));
+   else if(m.guide==='cyclohexane-chair')(m.guideBonds||[]).forEach(g=>{
+    // axial／equatorial の色の太線（白い縁つき）。結合の半分ごとに、その結合のすぐ下へ描く
+    const h=this.bondHalves(v,P,g.a,g.b);if(!h)return;const color=g.type==='axial'?'rgba(220,38,38,.94)':'rgba(37,99,235,.94)';
+    const seg=(p,q,z)=>({z,pri:.5,draw:ctx=>{[['rgba(255,255,255,.96)',13],[color,8]].forEach(([c,w])=>{ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='butt';ctx.stroke()})}});
+    items.push(seg(h.e0,h.em,h.z0),seg(h.em,h.e1,h.z1))});
+   else if(m.guide==='cyclohexane-boat'&&m.flagpole?.length===2){const f=this.flagpoleArrow(v,P);if(f)items.push({z:(P[m.flagpole[0]].z+P[m.flagpole[1]].z)/2,pri:3,draw:ctx=>this.drawProjectedDoubleArrow(ctx,f.a,f.b,f.c)})}
   }
+  if(m.electrons&&repulsionVisible)atoms.forEach((atom,ci)=>{if(atom.e!=='C')return;const d=this.repulsionDomains(ci);for(let i=0;i<d.length;i++)for(let j=i+1;j<d.length;j++){const a=v.project(d[i]),b=v.project(d[j]),c=v.project(this.repulsionControl(d[i],d[j],atom));items.push({z:(a.z+b.z+c.z)/3,pri:1.4,draw:ctx=>this.drawProjectedDoubleArrow(ctx,a,b,c)})}});
+  if(m.electrons&&electronPairsVisible)m.bonds.forEach(b=>{const h=this.bondHalves(v,P,b.a,b.b),z=h?Math.max(h.z0,h.z1):(P[b.a].z+P[b.b].z)/2;items.push({z,pri:1.5,draw:ctx=>this.drawSharedElectronDots(ctx,P[b.a],P[b.b],b.o)})});
+  return items;
+ }
+ flagpoleArrow(v,P){const m=this.model,a=P[m.flagpole[0]],b=P[m.flagpole[1]];if(!a||!b)return null;const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;return{a,b,nx,ny,c:{x:mx-nx*32*v.zoom,y:my-ny*32*v.zoom}}}
+ // 札：立体中心の「C2」などと舟形の「立体反発」は最前面。ラベルは隣の原子と結合を避けて置く
+ overlay(ctx,v,P){
+  const m=this.model,zs=this.zoomScale(v);if(P.length!==m.atoms.length)return;
+  if(guidesVisible&&m.guide==='cyclohexane-boat'&&m.flagpole?.length===2){const f=this.flagpoleArrow(v,P);if(f){ctx.fillStyle='#c2410c';ctx.font='800 12px Inter,Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='rgba(255,255,255,.98)';ctx.shadowBlur=5;ctx.fillText('立体反発',f.c.x-f.nx*12*v.zoom,f.c.y-f.ny*12*v.zoom);ctx.shadowBlur=0}}
+  if(!m.stereos?.length)return;
+  const circles=P.map((q,i)=>({x:q.x,y:q.y,r:v.R[i],i})),placed=[],fs=Math.max(9,10*zs);
+  ctx.font=`800 ${fs}px Inter,Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+  m.stereos.forEach((i,n)=>{
+   const q=P[i];if(!q)return;const text=m.stereoLabels?.[n]??`C${n+2}`,hw=ctx.measureText(text).width/2+2,hh=fs*.6;
+   const dirs=m.bonds.filter(b=>b.a===i||b.b===i).map(b=>{const o=P[b.a===i?b.b:b.a];return Math.atan2(o.y-q.y,o.x-q.x)});
+   const spot=Chem3D.math.placeTag(q.x,q.y,v.R[i]+6*zs,hw,hh,-Math.PI/2,circles.filter(c=>c.i!==i),dirs,placed,{w:v.w,h:v.h});
+   placed.push({x:spot.x,y:spot.y,hw,hh});
+   ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=3.5;ctx.strokeText(text,spot.x,spot.y);ctx.fillStyle='#c2410c';ctx.fillText(text,spot.x,spot.y);
+  });
  }
  repulsionDomains(centerIndex){const center=this.model.atoms[centerIndex],domains=[];this.model.bonds.forEach(b=>{if(b.a!==centerIndex&&b.b!==centerIndex)return;const other=this.model.atoms[b.a===centerIndex?b.b:b.a];domains.push(A('',(center.x+other.x)/2,(center.y+other.y)/2,(center.z+other.z)/2))});return domains}
- drawArrowHead(x,y,ux,uy){const s=this.zoom,nx=-uy,ny=ux,triangle=(size,wing,fill)=>{this.ctx.beginPath();this.ctx.moveTo(x,y);this.ctx.lineTo(x-ux*size+nx*wing,y-uy*size+ny*wing);this.ctx.lineTo(x-ux*size-nx*wing,y-uy*size-ny*wing);this.ctx.closePath();this.ctx.fillStyle=fill;this.ctx.fill()};triangle(16*s,9.5*s,'rgba(255,255,255,.96)');triangle(12.5*s,6.7*s,'rgba(234,88,12,.98)')}
- drawProjectedDoubleArrow(a,b,c){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),s=this.zoom;if(len<10*s)return;const ax=a.x-c.x,ay=a.y-c.y,bx=b.x-c.x,by=b.y-c.y,an=Math.hypot(ax,ay)||1,bn=Math.hypot(bx,by)||1,auX=ax/an,auY=ay/an,buX=bx/bn,buY=by/bn,pad=Math.min(17*s,len*.18),x1=a.x-auX*pad,y1=a.y-auY*pad,x2=b.x-buX*pad,y2=b.y-buY*pad,stroke=(color,width)=>{this.ctx.beginPath();this.ctx.moveTo(x1,y1);this.ctx.quadraticCurveTo(c.x,c.y,x2,y2);this.ctx.strokeStyle=color;this.ctx.lineWidth=width;this.ctx.lineCap='round';this.ctx.stroke()};stroke('rgba(255,255,255,.95)',7*s);stroke('rgba(234,88,12,.96)',3.8*s);this.drawArrowHead(x1,y1,auX,auY);this.drawArrowHead(x2,y2,buX,buY)}
+ drawArrowHead(ctx,x,y,ux,uy){const s=this.view.zoom,nx=-uy,ny=ux,triangle=(size,wing,fill)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-ux*size+nx*wing,y-uy*size+ny*wing);ctx.lineTo(x-ux*size-nx*wing,y-uy*size-ny*wing);ctx.closePath();ctx.fillStyle=fill;ctx.fill()};triangle(16*s,9.5*s,'rgba(255,255,255,.96)');triangle(12.5*s,6.7*s,'rgba(234,88,12,.98)')}
+ drawProjectedDoubleArrow(ctx,a,b,c){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),s=this.view.zoom;if(len<10*s)return;const ax=a.x-c.x,ay=a.y-c.y,bx=b.x-c.x,by=b.y-c.y,an=Math.hypot(ax,ay)||1,bn=Math.hypot(bx,by)||1,auX=ax/an,auY=ay/an,buX=bx/bn,buY=by/bn,pad=Math.min(17*s,len*.18),x1=a.x-auX*pad,y1=a.y-auY*pad,x2=b.x-buX*pad,y2=b.y-buY*pad,stroke=(color,width)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(c.x,c.y,x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke()};stroke('rgba(255,255,255,.95)',7*s);stroke('rgba(234,88,12,.96)',3.8*s);this.drawArrowHead(ctx,x1,y1,auX,auY);this.drawArrowHead(ctx,x2,y2,buX,buY)}
  repulsionControl(a,b,center){const va=[a.x-center.x,a.y-center.y,a.z-center.z],vb=[b.x-center.x,b.y-center.y,b.z-center.z],na=Math.hypot(...va)||1,nb=Math.hypot(...vb)||1,opposite=(va[0]*vb[0]+va[1]*vb[1]+va[2]*vb[2])/(na*nb)<-.86,m=A('',(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);let dir,bend;if(opposite){dir=[0,center.x<=0?1:-1,0];bend=1.08}else{dir=[m.x-center.x,m.y-center.y,m.z-center.z];const n=Math.hypot(...dir)||1;dir=dir.map(v=>v/n);bend=Math.min(.5,Math.max(.3,Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)*.32))}return A('',m.x+dir[0]*bend,m.y+dir[1]*bend,m.z+dir[2]*bend)}
- drawRepulsion(){this.model.atoms.forEach((atom,centerIndex)=>{if(atom.e!=='C')return;const domains=this.repulsionDomains(centerIndex),center=this.model.atoms[centerIndex];for(let i=0;i<domains.length;i++)for(let j=i+1;j<domains.length;j++)this.drawProjectedDoubleArrow(this.point(domains[i]),this.point(domains[j]),this.point(this.repulsionControl(domains[i],domains[j],center)))})}
- drawSharedElectronDots(p){const s=this.zoom;this.model.bonds.forEach(b=>{const a=p[b.a],z=p[b.b],dx=z.x-a.x,dy=z.y-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,nx=-uy,ny=ux,mx=(a.x+z.x)/2,my=(a.y+z.y)/2;for(let k=0;k<b.o;k++){const along=(k-(b.o-1)/2)*18*s,cx=mx+ux*along,cy=my+uy*along;[-1,1].forEach(side=>{const x=cx+nx*7*s*side,y=cy+ny*7*s*side;this.ctx.beginPath();this.ctx.arc(x,y,7.5*s,0,Math.PI*2);this.ctx.fillStyle='rgba(255,255,255,.96)';this.ctx.fill();this.ctx.beginPath();this.ctx.arc(x,y,5.2*s,0,Math.PI*2);this.ctx.fillStyle='#0891b2';this.ctx.fill()})}})}
- draw(){if(!this.w)return;const g=this.ctx.createRadialGradient(this.w*.5,this.h*.38,5,this.w*.5,this.h*.45,Math.max(this.w,this.h)*.65);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#eaf1f8');this.ctx.fillStyle=g;this.ctx.fillRect(0,0,this.w,this.h);const p=this.model.atoms.map(a=>this.point(a));this.drawGuide(p);if(this.model.plane){const raw=this.model.plane==='xz'?[A('',-1.45,0,-1.25),A('',1.45,0,-1.25),A('',1.45,0,1.25),A('',-1.45,0,1.25)]:[A('',0,2.65,-1.15),A('',0,2.65,1.15),A('',0,-2.65,1.15),A('',0,-2.65,-1.15)],pts=raw.map(a=>this.point(a));this.ctx.beginPath();pts.forEach((q,i)=>i?this.ctx.lineTo(q.x,q.y):this.ctx.moveTo(q.x,q.y));this.ctx.closePath();this.ctx.fillStyle='rgba(14,165,233,.12)';this.ctx.fill();this.ctx.strokeStyle='rgba(14,165,233,.62)';this.ctx.setLineDash([5,4]);this.ctx.stroke();this.ctx.setLineDash([]);this.ctx.fillStyle='#0284c7';this.ctx.font='700 10px Inter,Arial';this.ctx.fillText('対称面',pts[0].x+5,pts[0].y+12)}
- const bonds=[...this.model.bonds].sort((u,v)=>(p[u.a].z+p[u.b].z)-(p[v.a].z+p[v.b].z));bonds.forEach(b=>{const a=p[b.a],z=p[b.b],dx=z.x-a.x,dy=z.y-a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,big=this.model.large,depth=(a.z+z.z)/2,other=b.a===0?b.b:b.b===0?b.a:-1,pair=this.model.stereoBonds?.find(([u,v])=>(u===b.a&&v===b.b)||(u===b.b&&v===b.a)),stereo=!!pair||this.model.stereoBranches?.includes(other),center=pair?(this.model.stereos?.includes(b.a)?b.a:b.b):-1,branch=center===b.a?b.b:b.a,front=pair?p[branch].z>p[center].z:depth>0;for(let k=0;k<b.o;k++){const off=(k-(b.o-1)/2)*(big?7:5),base=b.o===1?(big?7:5):(big?4:3),width=this.model.depthEmphasis?base*(stereo?(front?1.85:.56):Math.max(.72,Math.min(1.18,.9+depth*.1))):base,alpha=this.model.depthEmphasis?(stereo?(front?.98:.35):Math.max(.55,Math.min(.9,.72+depth*.1))):1;this.ctx.beginPath();this.ctx.moveTo(a.x+nx*off,a.y+ny*off);this.ctx.lineTo(z.x+nx*off,z.y+ny*off);this.ctx.strokeStyle=this.model.depthEmphasis?`rgba(78,98,124,${alpha})`:'#708197';this.ctx.lineWidth=width;this.ctx.lineCap='round';this.ctx.setLineDash(stereo&&!front?[5,5]:[]);this.ctx.stroke();this.ctx.setLineDash([])}});
- if(this.model.electrons&&repulsionVisible)this.drawRepulsion();
- if(this.model.electrons&&electronPairsVisible)this.drawSharedElectronDots(p);
- const order=this.model.atoms.map((a,i)=>i).sort((i,j)=>p[i].z-p[j].z),responsiveSize=this.model.atomScaleByWidth?this.w:Math.min(this.w,this.h),sizeScale=this.model.large?atomScale:this.model.atomScale?Math.min(this.model.atomScaleMax??this.model.atomScale,this.model.atomScale*Math.sqrt(Math.max(.7,responsiveSize/250))):1,fullscreenAtomBoost=document.body.classList.contains('is-fullscreen')&&/^(alkane|alkene|alkyne|cistrans|optical|cyclohexane|dimethylcyclohexane)$/.test(document.body.dataset.tab||'')?1.15:1,displaySizeScale=sizeScale*fullscreenAtomBoost,zoomScale=this.zoom/(this.model.initialZoom??1);
- order.forEach(i=>{
-   const a=this.model.atoms[i],q=p[i],r=radii[a.e]*q.scale*displaySizeScale*zoomScale,isStericHydrogen=this.model.flagpole?.includes(i)||this.model.diaxial?.includes(i),positionColor=isStericHydrogen?stericHydrogenColor:ringHydrogenColors[a.ringPosition];
-   const gr=this.ctx.createRadialGradient(q.x-r*.34,q.y-r*.38,r*.12,q.x,q.y,r);
-   gr.addColorStop(0,positionColor?.highlight??(a.e==='H'?'#fff':'#ffffff'));gr.addColorStop(.24,positionColor?.base??colors[a.e]);gr.addColorStop(1,positionColor?.outline??outlines[a.e]);
-   this.ctx.beginPath();this.ctx.arc(q.x,q.y,r,0,Math.PI*2);this.ctx.fillStyle=gr;this.ctx.fill();this.ctx.strokeStyle=positionColor?.outline??outlines[a.e];this.ctx.lineWidth=Math.max(1,zoomScale);this.ctx.stroke();
-   if(isStericHydrogen){this.ctx.beginPath();this.ctx.arc(q.x,q.y,r+5*zoomScale,0,Math.PI*2);this.ctx.strokeStyle='rgba(249,115,22,.96)';this.ctx.lineWidth=3*zoomScale;this.ctx.stroke()}
-   const label=atomLabels[a.e]||a.e,baseLabel=label.length>1?10:9,labelSize=(displaySizeScale===1?baseLabel:Math.round(baseLabel*Math.min(displaySizeScale/1.15,2)))*zoomScale;
-   this.ctx.fillStyle=positionColor?'#fff':a.e==='H'||a.e==='F'?'#475569':'#fff';this.ctx.font=`800 ${labelSize}px Inter,Arial`;this.ctx.textAlign='center';this.ctx.textBaseline='middle';this.ctx.fillText(label,q.x,q.y+.5);
-   if(this.model.stereos?.includes(i)){
-     this.ctx.beginPath();this.ctx.arc(q.x,q.y,r+5*zoomScale,0,Math.PI*2);this.ctx.strokeStyle='#f97316';this.ctx.lineWidth=2.5*zoomScale;this.ctx.stroke();
-     this.ctx.fillStyle='#c2410c';this.ctx.font=`800 ${9*zoomScale}px Inter,Arial`;this.ctx.fillText(this.model.stereoLabels?.[this.model.stereos.indexOf(i)]??`C${this.model.stereos.indexOf(i)+2}`,q.x,q.y-r-10*zoomScale);
-   }
- });
- }
+ drawSharedElectronDots(ctx,a,z,order){const s=this.view.zoom,dx=z.x-a.x,dy=z.y-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,nx=-uy,ny=ux,mx=(a.x+z.x)/2,my=(a.y+z.y)/2;for(let k=0;k<order;k++){const along=(k-(order-1)/2)*18*s,cx=mx+ux*along,cy=my+uy*along;[-1,1].forEach(side=>{const x=cx+nx*7*s*side,y=cy+ny*7*s*side;ctx.beginPath();ctx.arc(x,y,7.5*s,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.96)';ctx.fill();ctx.beginPath();ctx.arc(x,y,5.2*s,0,Math.PI*2);ctx.fillStyle='#0891b2';ctx.fill()})}}
 }
 const views=new Map();
 function initVisible(){document.querySelectorAll('.panel.active .molecule-card:not([hidden]) .mol-canvas').forEach(c=>{const id=c.dataset.model;if(!views.has(id))views.set(id,new MoleculeView(c,modelMap.get(id)));else views.get(id).resize()})}
@@ -452,7 +531,7 @@ document.querySelectorAll('.flip-btn').forEach(btn=>btn.addEventListener('click'
  card.querySelector('.flip-note').textContent=st.note;
  card.querySelectorAll('[data-flip-state]').forEach(b=>b.classList.toggle('on',+b.dataset.flipState===m.flipIndex));
  // 視点はそのまま。モデルだけ差し替えるので、同じ向きから見た環反転になる
- const v=views.get(id);if(v){v.model=st.model;v.draw()}
+ const v=views.get(id);if(v)v.set(st.model)
  document.getElementById('live').textContent=`${m.name}の環を反転して ${st.tag} にしました`;
 }));
 function applyComparison(btn,announce=true){
