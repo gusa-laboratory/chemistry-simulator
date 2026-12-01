@@ -26,6 +26,12 @@
     --solution: var(--t-violet);    /* 溶液 */
     --supercool: #ef4444;           /* 過冷却 */
     --solid: #0ea5e9;               /* 固体 */
+    --teal: #0f766e;                /* 蒸気圧降下の矢印・実効CCC */
+    --rise: var(--t-accent);        /* 沸点上昇の矢印 */
+    /* 状態の色（分散・凝析しやすい・凝析）。④⑥⑦の見出しとバッジで共通 */
+    --state-ok: var(--t-blue);
+    --state-warn: var(--t-accent);
+    --state-bad: var(--t-red);
 
     --grid: #e8eef7;                /* 統一候補: var(--t-grid) #e8eef6 */
     --axis: #64748b;                /* 統一候補: var(--t-axis) #9aa8bb */
@@ -495,6 +501,7 @@
     </div>
   </section>
 </main>
+<script src="chart2d.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -504,16 +511,21 @@ function paSci(kPa){let pa=(+kPa)*1000;if(!isFinite(pa))return'– Pa';if(pa===0
 const SVGNS = 'http://www.w3.org/2000/svg';
 // 希薄溶液の近似から外れる目安（粒子の濃度が 1 mol/kg または 1 mol/L を超えたら注記を出す）
 function diluteWarn(particle,unit){return particle>1?`<span class="calc-warn">粒子の濃度 ${fmt(particle,2)} ${unit} が 1 ${unit} を超えている。希薄溶液の近似から外れる（値は目安）</span>`:'';}
-const W=780,H=500,ML=76,MR=24,MT=28,MB=62,PW=W-ML-MR,PH=H-MT-MB;
+// グラフの枠・目盛り・折れ線・ラベルの重なり回避・ホバー・文字の最小サイズは chart2d.js
+const nf=Chart2D.fmt;   // 表示用の数（負は「−」）。fmt は座標にも使うので「-」のまま
+const MAIN={W:780,H:500,margin:{l:76,r:24,t:28,b:62}};   // ①②③ の主グラフ（viewBox 780×500）
+const SUB={W:520,H:360};                                   // 右カラムの副グラフ（①拡大・DLVO・塩析・保護）
+const NICE={steps:[1,2,2.5,5],extend:true};               // 刻みは 1・2・2.5・5×10ⁿ、範囲は刻みの倍数まで広げる
+const mkMain=(id,x,y,margin)=>Chart2D.chart({svg:$(id),W:MAIN.W,H:MAIN.H,margin:Object.assign({},MAIN.margin,margin||{}),x,y});
+// 文字の最小サイズで目盛りが大きくなると、原点の角で縦横の目盛りラベルが重なる。そのときは縦軸の最小値のラベルを省く
+const tickFs=svg=>{const k=Chart2D.scaleOf(svg);return k>0?14*Math.min(Chart2D.defaults.maxBoost,Math.max(1,Chart2D.defaults.minPx/(14*k))):14;};   // 目盛りの文字の実際の大きさ
+const cornerClash=svg=>tickFs(svg)*.62>8;
+const SOL_DASH='long';  // 溶液の曲線は長い破線（純水の実線と、色だけでなく線種でも分ける）
+const HALO='stroke="#fff" stroke-width="4" paint-order="stroke fill"';   // 線の上に重なる文字の白い縁
+// 状態の色（0 分散・1 凝析しやすい・2 凝析）
+const stateColor=k=>['var(--state-ok)','var(--state-warn)','var(--state-bad)'][k];
 const MW=18.015, KB=0.52, KF=1.85, R=8.314;   // 水のモル沸点上昇・モル凝固点降下 [K·kg/mol]（教科書値）
-// 等間隔の目盛：刻み 1・2・2.5・5×10ⁿ から、区間数が maxN 以下になる最小の刻みを選ぶ
-function niceTicks(lo,hi,maxN=7){
-  const span=Math.max(hi-lo,1e-9),p0=Math.pow(10,Math.floor(Math.log10(span/maxN)));
-  for(const p of [p0,p0*10])for(const f of [1,2,2.5,5]){const step=f*p,a=Math.floor(lo/step+1e-9),b=Math.ceil(hi/step-1e-9);if(b-a<=maxN){const ticks=[];for(let k=a;k<=b;k++)ticks.push(+(k*step).toPrecision(12));return{step,min:a*step,max:b*step,ticks};}}
-  const step=p0*100,a=Math.floor(lo/step),b=Math.ceil(hi/step),ticks=[];for(let k=a;k<=b;k++)ticks.push(k*step);return{step,min:a*step,max:b*step,ticks};
-}
-// 刻みに合わせた小数桁数
-function stepDecimals(step){for(let d=0;d<6;d++)if(Math.abs(step*Math.pow(10,d)-Math.round(step*Math.pow(10,d)))<1e-6)return d;return 6;}
+
 // 濃度表示（有効数字2桁、10以上は整数）
 function fmtConc(c){return c>=10?c.toFixed(0):c.toPrecision(2);}
 const COLORS={pure:'var(--curve)',solution:'var(--solution)',accent:'var(--accent)',gray:'var(--extrap)'};
@@ -523,38 +535,6 @@ let showFreezingPointGuides=true,showFreezingExtrapolation=true,showSupercooling
 let showBoilingSolution=true,showFreezingSolution=true,showOsmosisSolution=true;
 let showColloidCharges=true,showColloidIons=true,showDLVO=true;
 
-function scaleDomain(xMin,xMax,yMin,yMax){
-  return {sx:x=>ML+(x-xMin)/(xMax-xMin)*PW, sy:y=>MT+PH-(y-yMin)/(yMax-yMin)*PH};
-}
-function frame(o){
-  const {sx,sy}=scaleDomain(o.xMin,o.xMax,o.yMin,o.yMax); let s='';
-  o.xTicks.forEach(t=>{if(t.v!==o.xMin)s+=`<line x1="${sx(t.v)}" y1="${MT}" x2="${sx(t.v)}" y2="${MT+PH}" stroke="var(--grid)"/>`; s+=`<text x="${sx(t.v)}" y="${MT+PH+23}" text-anchor="middle" font-size="13" fill="var(--ink2)">${t.label}</text>`;});
-  o.yTicks.forEach(t=>{if(t.v!==o.yMin)s+=`<line x1="${ML}" y1="${sy(t.v)}" x2="${ML+PW}" y2="${sy(t.v)}" stroke="var(--grid)"/>`; s+=`<text x="${ML-10}" y="${sy(t.v)+4}" text-anchor="end" font-size="13" fill="var(--ink2)">${t.label}</text>`;});
-  s+=`<line x1="${ML}" y1="${MT+PH}" x2="${ML+PW}" y2="${MT+PH}" stroke="var(--axis)" stroke-width="1.5"/><line x1="${ML}" y1="${MT}" x2="${ML}" y2="${MT+PH}" stroke="var(--axis)" stroke-width="1.5"/>`;
-  s+=`<text x="${ML+PW/2}" y="${H-14}" text-anchor="middle" font-size="15" fill="var(--ink)">${o.xLabel}</text><text x="20" y="${MT+PH/2}" text-anchor="middle" font-size="15" fill="var(--ink)" transform="rotate(-90 20 ${MT+PH/2})">${o.yLabel}</text>`;
-  return {sx,sy,svg:s};
-}
-function path(pts,sx,sy,color,width=3,dash=''){
-  const d=pts.map((p,i)=>(i?'L':'M')+fmt(sx(p[0]),1)+' '+fmt(sy(p[1]),1)).join(' ');
-  return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" ${dash?`stroke-dasharray="${dash}"`:''} stroke-linecap="round" stroke-linejoin="round"/>`;
-}
-function areaBetween(upper,lower,x0,x1,sx,sy,opacity=.14,n=60){
-  const pts=[];
-  for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n;pts.push([x,upper(x)]);}
-  for(let i=n;i>=0;i--){const x=x0+(x1-x0)*i/n;pts.push([x,lower(x)]);}
-  const d=pts.map((p,i)=>(i?'L':'M')+fmt(sx(p[0]),1)+' '+fmt(sy(p[1]),1)).join(' ')+' Z';
-  return `<path d="${d}" fill="var(--supercool)" fill-opacity="${opacity}" stroke="none"/>`;
-}
-function sampleUntilTop(fn,xMin,xMax,yMax,n=180){
-  const pts=[];let prev=null;
-  for(let i=0;i<=n;i++){
-    const x=xMin+(xMax-xMin)*i/n,y=fn(x);
-    if(y<=yMax){pts.push([x,y]);prev=[x,y];continue;}
-    if(prev){const f=(yMax-prev[1])/(y-prev[1]);pts.push([prev[0]+(x-prev[0])*f,yMax]);}
-    break;
-  }
-  return pts;
-}
 function waterPsat(tC){return Math.pow(10,8.07131-1730.63/(233.426+tC))*0.133322;}
 function inversePsat(kPa){let lo=40,hi=180;for(let i=0;i<60;i++){const m=(lo+hi)/2;waterPsat(m)<kPa?lo=m:hi=m;}return(lo+hi)/2;}
 // 溶液の蒸気圧の比 P/P₀（組成だけで決まる・ラウールの法則）。1気圧での沸点が教科書の 100 ℃ + i·Kb·m になるように決める
@@ -582,43 +562,46 @@ function osmosisState(){
 }
 function dots(count,seed=17){let s=seed,out=[];for(let i=0;i<count;i++){s=s*16807%2147483647;const x=(s%1000)/1000;s=s*16807%2147483647;const y=(s%1000)/1000;out.push([x,y]);}return out;}
 const DOTS=dots(140);
-function attachHover(svgId,tipId,getState){
-  const svg=$(svgId),tip=$(tipId);
-  svg.addEventListener('pointermove',ev=>{
-    const st=getState(),r=svg.getBoundingClientRect(),px=(ev.clientX-r.left)/r.width*W;
-    const x=st.xMin+(px-ML)/PW*(st.xMax-st.xMin);
-    if(x<st.xMin||x>st.xMax){tip.style.display='none';return;}
-    tip.innerHTML=st.lines(x).join('<br>');tip.style.display='block';
-    const host=svg.parentElement,hr=host.getBoundingClientRect();let left=ev.clientX-hr.left+13,top=ev.clientY-hr.top-8;
-    if(left+tip.offsetWidth>hr.width-7)left-=tip.offsetWidth+25;
-    tip.style.left=left+'px';tip.style.top=top+'px';
-  });
-  svg.addEventListener('pointerleave',()=>tip.style.display='none');
-}
 
 function drawBoiling(){
   const st=solutionState('b'),Pext=+$('b-pressure').value;
   $('b-water-val').textContent=st.water;$('b-solute-val').textContent=st.solute;$('b-molar-val').textContent=st.molar;$('b-pressure-val').textContent=paSci(Pext);
   const tbPure=inversePsat(Pext),xr=boilRatio(st),tbSol=solutionBoilT(st,Pext),delta=tbSol-tbPure,p100Pure=waterPsat(tbPure),p100Sol=p100Pure*xr;   // 比較点は純水の沸点（外圧に追従）
-  const xMin=70,xMax=125,yMin=0,yMax=160;
-  const {sx,sy,svg}=frame({xMin,xMax,yMin,yMax,xTicks:[70,80,90,100,110,120].map(v=>({v,label:v})),yTicks:[0,40,80,120,160].map(v=>({v,label:v/100})),xLabel:'温度 t [℃]',yLabel:'蒸気圧 P [×10⁵ Pa]'});
-  let g=svg,pure=sampleUntilTop(waterPsat,xMin,xMax,yMax),sol=sampleUntilTop(t=>xr*waterPsat(t),xMin,xMax,yMax);
-  g+=`<line x1="${sx(xMin)}" y1="${sy(Pext)}" x2="${sx(xMax)}" y2="${sy(Pext)}" stroke="var(--axis)" stroke-width="2" stroke-dasharray="7 5"/>`;
-  g+=`<text x="${sx(xMax)-8}" y="${sy(Pext)-8}" text-anchor="end" font-size="12" font-weight="bold" fill="var(--ink)" stroke="#fff" stroke-width="4" paint-order="stroke fill">外圧 ${paSci(Pext)}</text>`;
-  g+=path(pure,sx,sy,COLORS.pure,3);
-  if(showBoilingSolution)g+=path(sol,sx,sy,COLORS.solution,3);
-  g+=`<text x="${sx(101.5)}" y="${sy(waterPsat(105))-18}" font-size="13" font-weight="bold" fill="var(--curve)" stroke="#fff" stroke-width="4" paint-order="stroke fill">純水</text>`;
-  if(showBoilingSolution)g+=`<text x="${sx(101)}" y="${sy(xr*waterPsat(101))+20}" font-size="13" font-weight="bold" fill="var(--solution)">希薄溶液</text>`;
+  const xMin=70,xMax=125,yMax=160,pureF=waterPsat,solF=t=>xr*waterPsat(t);
+  const c=mkMain('chart-boiling',
+    {min:xMin,max:xMax,ticks:[70,80,90,100,110,120],label:'温度 t [℃]'},
+    {min:0,max:yMax,ticks:[0,40,80,120,160].map(v=>({v,label:v===0&&cornerClash($('chart-boiling'))?'':nf(v/100,1)})),label:'蒸気圧 P [×10⁵ Pa]'});
+  const L=(fill,o)=>Object.assign({fs:13,weight:'bold',fill,attrs:HALO},o||{});
+  let g=c.axes();
+  g+=c.hline(Pext,{color:'var(--axis)',width:2,dash:'7 5',avoid:true});
+  g+=c.path(Chart2D.sample(pureF,xMin,xMax,220),{color:COLORS.pure,width:3});
+  if(showBoilingSolution)g+=c.path(Chart2D.sample(solF,xMin,xMax,220),{color:COLORS.solution,width:3,dash:SOL_DASH});
   if(showBoilingPointGuides){
-    g+=`<line x1="${sx(tbPure)}" y1="${sy(Pext)}" x2="${sx(tbPure)}" y2="${sy(0)}" stroke="${COLORS.pure}" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="${sx(tbPure)}" cy="${sy(Pext)}" r="6" fill="${COLORS.pure}" stroke="#fff" stroke-width="2"/><text x="${sx(tbPure)-8}" y="${sy(0)-10}" text-anchor="end" font-size="12" font-weight="bold" fill="${COLORS.pure}">${fmt(tbPure,1)}℃</text>`;
-    if(showBoilingSolution)g+=`<line x1="${sx(tbSol)}" y1="${sy(Pext)}" x2="${sx(tbSol)}" y2="${sy(0)}" stroke="${COLORS.solution}" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="${sx(tbSol)}" cy="${sy(Pext)}" r="6" fill="${COLORS.solution}" stroke="#fff" stroke-width="2"/><text x="${sx(tbSol)+8}" y="${sy(0)-10}" text-anchor="start" font-size="12" font-weight="bold" fill="${COLORS.solution}">${fmt(tbSol,1)}℃</text>`;
+    g+=c.line(tbPure,Pext,tbPure,0,{color:COLORS.pure,width:1.5,dash:'4 4'})+c.dot(tbPure,Pext,{r:6,fill:COLORS.pure,width:2});
+    if(showBoilingSolution)g+=c.line(tbSol,Pext,tbSol,0,{color:COLORS.solution,width:1.5,dash:'4 4'})+c.dot(tbSol,Pext,{r:6,fill:COLORS.solution,width:2});
   }
   if(showVaporPressureAt100){
-    g+=`<line x1="${sx(tbPure)}" y1="${sy(0)}" x2="${sx(tbPure)}" y2="${sy(p100Pure)}" stroke="var(--axis)" stroke-width="1.2" stroke-dasharray="4 4"/>`;
-    g+=`<line x1="${sx(xMin)}" y1="${sy(p100Pure)}" x2="${sx(tbPure)}" y2="${sy(p100Pure)}" stroke="var(--curve)" stroke-width="1.5" stroke-dasharray="5 4"/><circle cx="${sx(tbPure)}" cy="${sy(p100Pure)}" r="6" fill="var(--curve)" stroke="#fff" stroke-width="2"/><text x="${sx(xMin)+8}" y="${sy(p100Pure)-9}" font-size="12" font-weight="bold" fill="var(--curve)" stroke="#fff" stroke-width="4" paint-order="stroke fill">${paSci(p100Pure)}</text>`;
-    if(showBoilingSolution&&Math.abs(p100Pure-p100Sol)>.05)g+=`<line x1="${sx(xMin)}" y1="${sy(p100Sol)}" x2="${sx(tbPure)}" y2="${sy(p100Sol)}" stroke="var(--solution)" stroke-width="1.5" stroke-dasharray="5 4"/><circle cx="${sx(tbPure)}" cy="${sy(p100Sol)}" r="6" fill="var(--solution)" stroke="#fff" stroke-width="2"/><text x="${sx(xMin)+8}" y="${sy(p100Sol)+17}" font-size="12" font-weight="bold" fill="var(--solution)" stroke="#fff" stroke-width="4" paint-order="stroke fill">${paSci(p100Sol)}</text>`;
+    g+=c.line(tbPure,0,tbPure,p100Pure,{color:'var(--axis)',width:1.2,dash:'4 4'});
+    g+=c.line(xMin,p100Pure,tbPure,p100Pure,{color:COLORS.pure,width:1.5,dash:'5 4'})+c.dot(tbPure,p100Pure,{r:6,fill:COLORS.pure,width:2});
+    if(showBoilingSolution&&Math.abs(p100Pure-p100Sol)>.05)g+=c.line(xMin,p100Sol,tbPure,p100Sol,{color:COLORS.solution,width:1.5,dash:'5 4'})+c.dot(tbPure,p100Sol,{r:6,fill:COLORS.solution,width:2});
   }
-  $('chart-boiling').innerHTML=g;
+  // 文字は線と点を描いた後に、空いている場所へ置く（重なり回避は chart2d の put）
+  const yB=c.sy(0)-10,yB2=yB-c.fs(13)*1.4;
+  if(showBoilingPointGuides){
+    g+=c.put([{x:c.sx(tbPure)-8,y:yB,anchor:'end'},{x:c.sx(tbPure)-8,y:yB2,anchor:'end'}],`${fmt(tbPure,1)}℃`,L(COLORS.pure));
+    if(showBoilingSolution)g+=c.put([{x:c.sx(tbSol)+8,y:yB},{x:c.sx(tbSol)+8,y:yB2}],`${fmt(tbSol,1)}℃`,L(COLORS.solution));
+  }
+  if(showVaporPressureAt100){
+    const f=c.fs(13);
+    g+=c.put([{x:c.x0+8,y:c.sy(p100Pure)-9},{x:c.x0+8,y:c.sy(p100Pure)+f+5}],paSci(p100Pure),L(COLORS.pure));
+    if(showBoilingSolution&&Math.abs(p100Pure-p100Sol)>.05)g+=c.put([{x:c.x0+8,y:c.sy(p100Sol)+f+5},{x:c.x0+8,y:c.sy(p100Sol)-9},{x:c.x0+8,y:c.sy(p100Sol)+2*f+8}],paSci(p100Sol),L(COLORS.solution));
+  }
+  g+=c.put([{x:c.x1-8,y:c.sy(Pext)-8,anchor:'end'},{x:c.x1-8,y:c.sy(Pext)+c.fs(13)+6,anchor:'end'}],`外圧 ${paSci(Pext)}`,L('var(--ink)'));
+  // 曲線の名前：純水は曲線の左上側、溶液は右下側に、曲線に沿った候補から選ぶ
+  const along=(f,ts,dx,dy,anchor)=>ts.map(t=>({x:c.sx(t)+dx,y:c.sy(f(t))+dy,anchor}));
+  g+=c.put(along(pureF,[104,100,107,96,110,92,88],-10,0,'end'),'純水',L(COLORS.pure,{fs:14}));
+  if(showBoilingSolution)g+=c.put(along(solF,[102,106,98,109,94,90],10,16,'start'),'希薄溶液',L(COLORS.solution,{fs:14}));
+  Chart2D.render('chart-boiling',g,{chart:c,label:`純水${showBoilingSolution?'と希薄溶液':''}の蒸気圧曲線（外圧 ${paSci(Pext)}、純水の沸点 ${fmt(tbPure,1)} ℃${showBoilingSolution?`、溶液の沸点 ${fmt(tbSol,1)} ℃`:''}）`});
   $('badges-boiling').innerHTML=`<span class="badge">水の沸点 <strong>${fmt(tbPure,1)} ℃</strong></span><span class="badge solution">溶液の沸点 <strong>${fmt(tbSol,1)} ℃</strong></span><span class="badge solution">沸点上昇 <strong>+${fmt(delta,2)} K</strong></span><span class="badge">ファントホッフ係数 <strong>i = ${st.i}</strong></span><span class="badge">蒸気圧の比 P/P₀ <strong>${fmt(xr,4)}</strong></span>`;
   // 式の値 i·Kb·m は 1気圧での沸点上昇（boilRatio がそうなるように作ってある）。外圧が違うとバッジの値と少しずれる
   const atStd=Math.abs(Pext-P_STD)<0.3;
@@ -626,41 +609,56 @@ function drawBoiling(){
   drawBoilingZoom(st);
 }
 function drawBoilingZoom(st){
-  const ZW=520,ZH=360,ZL=66,ZR=22,ZT=40,ZB=58,zpw=ZW-ZL-ZR,zph=ZH-ZT-ZB;
   // 原点＝その外圧での純水の沸点（tbPure, Pext）。外圧スライダーに追従する
   const Pext=+$('b-pressure').value,originT=inversePsat(Pext),originP=Pext;
-  const xr=boilRatio(st),zoomPureP=t=>waterPsat(t),zoomSolutionP=t=>xr*waterPsat(t);
+  const xr=boilRatio(st),pureF=waterPsat,solF=t=>xr*waterPsat(t);
   const boilEndT=solutionBoilT(st,Pext),vaporEndP=originP*xr;   // 沸点はバッジと同じ（1気圧では ΔTb = i·Kb·m）
   const deltaT=boilEndT-originT,deltaP=originP-vaporEndP;
   // 横軸・縦軸は原点と終点（沸点・蒸気圧降下後）を余白つきで含むよう自動で決める
-  const padT=Math.max(1,deltaT*.35),xT=niceTicks(originT-padT,boilEndT+padT,6),xMin=xT.min,xMax=xT.max;
-  const padP=Math.max(4,deltaP*.4),yT=niceTicks(vaporEndP-padP,originP+padP,7),yMin=yT.min,yMax=yT.max;
-  const sx=x=>ZL+(x-xMin)/(xMax-xMin)*zpw,sy=y=>ZT+zph-(y-yMin)/(yMax-yMin)*zph;
-  const pure=[],sol=[];for(let i=0;i<=160;i++){const t=xMin+(xMax-xMin)*i/160;pure.push([t,zoomPureP(t)]);sol.push([t,zoomSolutionP(t)]);}
-  const riseColor='#f97316',dropColor='#0f766e',tickTemps=xT.ticks,xDec=stepDecimals(xT.step),yDec=stepDecimals(yT.step/100);
-  let g=`<defs><clipPath id="boiling-zoom-clip"><rect x="${ZL}" y="${ZT}" width="${zpw}" height="${zph}"/></clipPath><marker id="boiling-rise-arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 9 4.5 L 0 9 Z" fill="${riseColor}"/></marker><marker id="vapor-drop-arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 9 4.5 L 0 9 Z" fill="${dropColor}"/></marker></defs>`;
-  g+=`<text x="${ZW/2}" y="20" text-anchor="middle" font-size="15" font-weight="bold" fill="var(--ink)">沸点付近の拡大</text>`;
-  for(const t of tickTemps)g+=`<line x1="${sx(t)}" y1="${ZT}" x2="${sx(t)}" y2="${ZT+zph}" stroke="var(--grid)"/><text x="${sx(t)}" y="${ZT+zph+22}" text-anchor="middle" font-size="12" fill="var(--ink2)">${fmt(t,xDec)}</text>`;
-  for(const p of yT.ticks)g+=`<line x1="${ZL}" y1="${sy(p)}" x2="${ZL+zpw}" y2="${sy(p)}" stroke="var(--grid)"/><text x="${ZL-9}" y="${sy(p)+4}" text-anchor="end" font-size="12" fill="var(--ink2)">${fmt(p/100,Math.max(2,yDec))}</text>`;
-  g+=`<line x1="${ZL}" y1="${sy(originP)}" x2="${ZL+zpw}" y2="${sy(originP)}" stroke="var(--axis)" stroke-width="1.7" stroke-dasharray="7 5"/>`;
-  g+=`<line x1="${ZL}" y1="${ZT+zph}" x2="${ZL+zpw}" y2="${ZT+zph}" stroke="var(--axis)" stroke-width="1.5"/><line x1="${ZL}" y1="${ZT}" x2="${ZL}" y2="${ZT+zph}" stroke="var(--axis)" stroke-width="1.5"/>`;
-  g+=`<g clip-path="url(#boiling-zoom-clip)">${path(pure,sx,sy,COLORS.pure,3)}${showBoilingSolution?path(sol,sx,sy,COLORS.solution,3):''}</g>`;
+  const padT=Math.max(1,deltaT*.35),xT=Chart2D.niceTicks(originT-padT,boilEndT+padT,Object.assign({maxN:6},NICE));
+  const padP=Math.max(4,deltaP*.4),yT=Chart2D.niceTicks(vaporEndP-padP,originP+padP,Object.assign({maxN:7},NICE));
+  const xDec=xT.decimals,yDec=Math.max(2,Chart2D.decimalsFor(yT.step/100));
+  const c=Chart2D.chart({svg:$('chart-boiling-zoom'),W:SUB.W,H:SUB.H,margin:{l:70,r:Math.max(22,Chart2D.textWidth(fmt(xT.max,xDec),tickFs($('chart-boiling-zoom')))/2+6),t:56,b:58},   // 右端の目盛りがはみ出さない幅
+    x:{min:xT.min,max:xT.max,ticks:xT.ticks.map(v=>({v,label:fmt(v,xDec)})),label:'温度 t [℃]'},
+    y:{min:yT.min,max:yT.max,ticks:yT.ticks.map(v=>({v,label:v===yT.min&&cornerClash($('chart-boiling-zoom'))?'':fmt(v/100,yDec)})),label:'蒸気圧 P [×10⁵ Pa]'}});
+  const L=(fill,o)=>Object.assign({fs:13,weight:'bold',fill,attrs:HALO},o||{});
+  let g=`<defs><marker id="boiling-rise-arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 9 4.5 L 0 9 Z" fill="var(--rise)"/></marker><marker id="vapor-drop-arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 9 4.5 L 0 9 Z" fill="var(--teal)"/></marker></defs>`;
+  g+=c.axes();
+  g+=c.text(SUB.W/2,22,'沸点付近の拡大',{fs:16,weight:'bold',fill:'var(--ink)',anchor:'middle',avoid:false});
+  g+=c.hline(originP,{color:'var(--axis)',width:1.7,dash:'7 5',avoid:true});
+  g+=c.path(Chart2D.sample(pureF,xT.min,xT.max,160),{color:COLORS.pure,width:3});
+  if(showBoilingSolution)g+=c.path(Chart2D.sample(solF,xT.min,xT.max,160),{color:COLORS.solution,width:3,dash:SOL_DASH});
   if(showBoilingPointGuides){
-    g+=`<line x1="${sx(originT)}" y1="${sy(originP)}" x2="${sx(originT)}" y2="${ZT+zph}" stroke="var(--curve)" stroke-width="1.3" stroke-dasharray="4 4"/><circle cx="${sx(originT)}" cy="${sy(originP)}" r="5" fill="var(--curve)" stroke="#fff" stroke-width="2"/><text x="${sx(originT)-7}" y="${ZT+zph-10}" text-anchor="end" font-size="11" font-weight="bold" fill="var(--curve)" stroke="#fff" stroke-width="4" paint-order="stroke fill">${fmt(originT,1)} ℃</text>`;
-    if(showBoilingSolution)g+=`<line x1="${sx(boilEndT)}" y1="${sy(originP)}" x2="${sx(boilEndT)}" y2="${ZT+zph}" stroke="var(--solution)" stroke-width="1.3" stroke-dasharray="4 4"/><circle cx="${sx(boilEndT)}" cy="${sy(originP)}" r="5" fill="var(--solution)" stroke="#fff" stroke-width="2"/><text x="${sx(boilEndT)+7}" y="${ZT+zph-10}" text-anchor="start" font-size="11" font-weight="bold" fill="var(--solution)" stroke="#fff" stroke-width="4" paint-order="stroke fill">${fmt(boilEndT,1)} ℃</text>`;
+    g+=c.line(originT,originP,originT,yT.min,{color:COLORS.pure,width:1.3,dash:'4 4'})+c.dot(originT,originP,{r:5,fill:COLORS.pure,width:2});
+    if(showBoilingSolution)g+=c.line(boilEndT,originP,boilEndT,yT.min,{color:COLORS.solution,width:1.3,dash:'4 4'})+c.dot(boilEndT,originP,{r:5,fill:COLORS.solution,width:2});
+  }
+  const showSolP=showVaporPressureAt100&&showBoilingSolution&&Math.abs(originP-vaporEndP)>.05;
+  if(showVaporPressureAt100){
+    g+=c.line(originT,yT.min,originT,originP,{color:'var(--axis)',width:1.2,dash:'4 4'})+c.line(xT.min,originP,originT,originP,{color:COLORS.pure,width:1.5,dash:'5 4'})+c.dot(originT,originP,{r:5,fill:COLORS.pure,width:2});
+    if(showSolP)g+=c.line(xT.min,vaporEndP,originT,vaporEndP,{color:COLORS.solution,width:1.5,dash:'5 4'})+c.dot(originT,vaporEndP,{r:5,fill:COLORS.solution,width:2});
+  }
+  const ox=c.sx(originT),oy=c.sy(originP),arrows=deltaT>.005;
+  if(arrows){
+    if(showVaporPressureArrow){g+=`<line x1="${fmt(ox,1)}" y1="${fmt(oy,1)}" x2="${fmt(ox,1)}" y2="${fmt(c.sy(vaporEndP),1)}" stroke="var(--teal)" stroke-width="3" marker-end="url(#vapor-drop-arrow)"/>`;c.avoidCurve([[originT,originP],[originT,vaporEndP]]);}
+    if(showBoilingRiseArrow){g+=`<line x1="${fmt(ox,1)}" y1="${fmt(oy,1)}" x2="${fmt(c.sx(boilEndT),1)}" y2="${fmt(oy,1)}" stroke="var(--rise)" stroke-width="3" marker-end="url(#boiling-rise-arrow)"/>`;c.avoidCurve([[originT,originP],[boilEndT,originP]]);}
+  }
+  g+=`<circle cx="${fmt(ox,1)}" cy="${fmt(oy,1)}" r="4" fill="var(--ink)" stroke="#fff" stroke-width="1.5"/>`;
+  // 凡例（線種つき）はグラフの上の余白に置く
+  g+=c.legend([{label:'純水',color:COLORS.pure,width:3},...(showBoilingSolution?[{label:'希薄溶液',color:COLORS.solution,width:3,dash:SOL_DASH}]:[])],{x:c.x0+4,y:46,fs:13});
+  // 文字は大事な順に置く（矢印の名前 → 沸点 → 蒸気圧）
+  const f=c.fs(13);
+  if(arrows&&showVaporPressureArrow){const my=(oy+c.sy(vaporEndP))/2+f*.36;g+=c.put([{x:ox-13,y:my,anchor:'end'},{x:ox+13,y:my,anchor:'start'},{x:ox-13,y:my+f*1.3,anchor:'end'}],'蒸気圧降下',L('var(--teal)'));}
+  if(arrows&&showBoilingRiseArrow){const mx=(ox+c.sx(boilEndT))/2;g+=c.put([{x:mx,y:oy-12,anchor:'middle'},{x:mx,y:oy-12-f*1.3,anchor:'middle'},{x:mx,y:oy+f+8,anchor:'middle'}],'沸点上昇',L('var(--rise)'));}
+  if(showBoilingPointGuides){
+    const yb=c.y1-10;
+    g+=c.put([{x:ox-7,y:yb,anchor:'end'},{x:ox-7,y:yb-f*1.4,anchor:'end'},{x:ox-7,y:yb-f*2.8,anchor:'end'}],`${fmt(originT,1)} ℃`,L(COLORS.pure));
+    if(showBoilingSolution)g+=c.put([{x:c.sx(boilEndT)+7,y:yb},{x:c.sx(boilEndT)+7,y:yb-f*1.4},{x:c.sx(boilEndT)+7,y:yb-f*2.8}],`${fmt(boilEndT,1)} ℃`,L(COLORS.solution));
   }
   if(showVaporPressureAt100){
-    g+=`<line x1="${sx(originT)}" y1="${ZT+zph}" x2="${sx(originT)}" y2="${sy(originP)}" stroke="var(--axis)" stroke-width="1.2" stroke-dasharray="4 4"/><line x1="${ZL}" y1="${sy(originP)}" x2="${sx(originT)}" y2="${sy(originP)}" stroke="var(--curve)" stroke-width="1.5" stroke-dasharray="5 4"/><circle cx="${sx(originT)}" cy="${sy(originP)}" r="5" fill="var(--curve)" stroke="#fff" stroke-width="2"/><text x="${ZL+8}" y="${sy(originP)-9}" font-size="11" font-weight="bold" fill="var(--curve)" stroke="#fff" stroke-width="4" paint-order="stroke fill">${paSci(originP)}</text>`;
-    if(showBoilingSolution&&Math.abs(originP-vaporEndP)>.05)g+=`<line x1="${ZL}" y1="${sy(vaporEndP)}" x2="${sx(originT)}" y2="${sy(vaporEndP)}" stroke="var(--solution)" stroke-width="1.5" stroke-dasharray="5 4"/><circle cx="${sx(originT)}" cy="${sy(vaporEndP)}" r="5" fill="var(--solution)" stroke="#fff" stroke-width="2"/><text x="${ZL+8}" y="${sy(vaporEndP)+16}" font-size="11" font-weight="bold" fill="var(--solution)" stroke="#fff" stroke-width="4" paint-order="stroke fill">${paSci(vaporEndP)}</text>`;
+    g+=c.put([{x:c.x0+8,y:oy-9},{x:c.x0+8,y:oy+f+5},{x:c.x0+8,y:oy-9-f*1.3}],paSci(originP),L(COLORS.pure));
+    if(showSolP)g+=c.put([{x:c.x0+8,y:c.sy(vaporEndP)+f+4},{x:c.x0+8,y:c.sy(vaporEndP)-9},{x:c.x0+8,y:c.sy(vaporEndP)+2*f+8}],paSci(vaporEndP),L(COLORS.solution));
   }
-  if(deltaT>.005){
-    if(showVaporPressureArrow)g+=`<line x1="${sx(originT)}" y1="${sy(originP)}" x2="${sx(originT)}" y2="${sy(vaporEndP)}" stroke="${dropColor}" stroke-width="3" marker-end="url(#vapor-drop-arrow)"/><text x="${sx(originT)-13}" y="${(sy(originP)+sy(vaporEndP))/2+4}" text-anchor="end" font-size="12" font-weight="bold" fill="${dropColor}" stroke="#fff" stroke-width="4" paint-order="stroke fill">蒸気圧降下</text>`;
-    if(showBoilingRiseArrow)g+=`<line x1="${sx(originT)}" y1="${sy(originP)}" x2="${sx(boilEndT)}" y2="${sy(originP)}" stroke="${riseColor}" stroke-width="3" marker-end="url(#boiling-rise-arrow)"/><text x="${(sx(originT)+sx(boilEndT))/2}" y="${sy(originP)-14}" text-anchor="middle" font-size="12" font-weight="bold" fill="${riseColor}" stroke="#fff" stroke-width="4" paint-order="stroke fill">沸点上昇</text>`;
-  }
-  g+=`<circle cx="${sx(originT)}" cy="${sy(originP)}" r="4" fill="var(--ink)" stroke="#fff" stroke-width="1.5"/>`;
-  g+=`<g font-size="11" font-weight="bold"><line x1="${ZL+10}" y1="31" x2="${ZL+36}" y2="31" stroke="var(--curve)" stroke-width="3"/><text x="${ZL+42}" y="35" fill="var(--ink)">純水</text>${showBoilingSolution?`<line x1="${ZL+92}" y1="31" x2="${ZL+118}" y2="31" stroke="var(--solution)" stroke-width="3"/><text x="${ZL+124}" y="35" fill="var(--ink)">希薄溶液</text>`:''}</g>`;
-  g+=`<text x="${ZL+zpw/2}" y="${ZH-10}" text-anchor="middle" font-size="13" fill="var(--ink)">温度 t [℃]</text><text x="17" y="${ZT+zph/2}" text-anchor="middle" font-size="13" fill="var(--ink)" transform="rotate(-90 17 ${ZT+zph/2})">蒸気圧 P [×10⁵ Pa]</text>`;
-  $('chart-boiling-zoom').innerHTML=g;
+  Chart2D.render('chart-boiling-zoom',g,{chart:c,label:`沸点付近を拡大した蒸気圧曲線（純水の沸点 ${fmt(originT,2)} ℃${showBoilingSolution?`、溶液の沸点 ${fmt(boilEndT,2)} ℃、沸点上昇 ${fmt(deltaT,2)} K`:''}）`});
 }
 
 function hermite(y0,y1,m0,m1,u,dt){
@@ -693,43 +691,56 @@ function solutionCooling(t,tf){
 function drawFreezing(){
   const st=solutionState('f'),time=+$('f-time').value,tf=-st.i*KF*st.molality;
   $('f-water-val').textContent=st.water;$('f-solute-val').textContent=st.solute;$('f-molar-val').textContent=st.molar;$('f-time-val').textContent=time;
-  let pure=[],sol=[];for(let t=0;t<=60;t+=.5){pure.push([t,pureCooling(t)]);sol.push([t,solutionCooling(t,tf)]);}
+  const solF=t=>solutionCooling(t,tf),pure=Chart2D.sample(pureCooling,0,60,240),sol=Chart2D.sample(solF,0,60,240);
   // 縦軸の下限は冷却曲線全体と凝固点が入るように自動で決める（上限は 22 ℃ 固定）
   const curveMin=Math.min(tf,...pure.map(p=>p[1]),...sol.map(p=>p[1]));
   const xMin=0,xMax=60,yMax=22,yStepF=curveMin<-30?10:5,yMin=Math.floor((curveMin-1.5)/yStepF)*yStepF;
-  const labelGap=16*(yMax-yMin)/PH;   // 目盛ラベルが凝固点ラベルと重ならない最小間隔（℃換算）
-  const tfLabeled=showFreezingPointGuides&&showFreezingSolution&&st.molality>=1e-9;
-  const regularYTicks=[];for(let v=yMin;v<=20+1e-9;v+=yStepF){if(showFreezingPointGuides&&v===0)continue;if(tfLabeled&&Math.abs(v-tf)<labelGap)continue;regularYTicks.push(v);}
-  const {sx,sy,svg}=frame({xMin,xMax,yMin,yMax,xTicks:[0,10,20,30,40,50,60].map(v=>({v,label:v})),yTicks:regularYTicks.map(v=>({v,label:v})),xLabel:'冷却時間 [min]',yLabel:'温度 t [℃]'});
-  let g=svg+`<defs><clipPath id="freezing-clip"><rect x="${ML}" y="${MT}" width="${PW}" height="${PH}"/></clipPath></defs><g clip-path="url(#freezing-clip)">`;
+  const tfShown=showFreezingSolution&&st.molality>=1e-9,tfLabeled=showFreezingPointGuides&&tfShown;
+  // 凝固点のラベル（0.00 ℃ と溶液の値）は縦軸の目盛りの列に置く。その幅だけ左の余白を広げる
+  const probe=Chart2D.chart({svg:$('chart-freezing'),W:MAIN.W,H:MAIN.H,margin:MAIN.margin});
+  const f13=probe.fs(13),fL=probe.fs(16),tfText=`${nf(tf,2)} ℃`;
+  const guideW=showFreezingPointGuides?Chart2D.textWidth(tfShown?tfText:'0.00 ℃',f13)*1.15:0;   // 幅の概算は少し小さめに出るので 15 % 足す
+  // 縦の軸ラベルは左端（中心 fL*0.95+2、右端 fL*1.2+2）。その右に凝固点のラベル、さらに 9 単位あけて軸
+  const ml=Math.max(MAIN.margin.l,showFreezingPointGuides?fL*1.2+2+8+guideW+9:0);
+  const labelGap=(f13+tickFs($('chart-freezing')))*.7*(yMax-yMin)/(MAIN.H-MAIN.margin.t-MAIN.margin.b);   // 目盛ラベルが凝固点ラベルと重ならない最小間隔（℃換算）
+  const yTicks=[];for(let v=yMin;v<=20+1e-9;v+=yStepF){if(showFreezingPointGuides&&v===0)continue;if(tfLabeled&&Math.abs(v-tf)<labelGap)continue;yTicks.push({v,label:String(v)});}
+  const c=mkMain('chart-freezing',{min:xMin,max:xMax,ticks:[0,10,20,30,40,50,60],label:'冷却時間 [min]'},
+    {min:yMin,max:yMax,ticks:yTicks,label:'温度 t [℃]',labelPos:showFreezingPointGuides?fL*.95+2:undefined},{l:ml});
+  const L=(fill,o)=>Object.assign({fs:13,weight:'bold',fill,attrs:HALO},o||{});
+  let g=c.axes();
   if(showSupercoolingRegion){
-    g+=areaBetween(()=>0,pureCooling,14,24,sx,sy,.11);
-    if(showFreezingSolution&&st.molality>=1e-9)g+=areaBetween(t=>solutionFreezeLine(t,tf),t=>solutionCooling(t,tf),14,24,sx,sy,.16);
+    g+=c.area(Chart2D.sample(()=>0,14,24,60),{lower:Chart2D.sample(pureCooling,14,24,60),fill:'var(--supercool)',opacity:.11});
+    if(tfShown)g+=c.area(Chart2D.sample(t=>solutionFreezeLine(t,tf),14,24,60),{lower:Chart2D.sample(solF,14,24,60),fill:'var(--supercool)',opacity:.16});
   }
-  g+=path(pure,sx,sy,COLORS.pure,3);
-  if(showFreezingSolution)g+=path(sol,sx,sy,COLORS.solution,3);
-  g+='</g>';
-  g+=`<text x="${sx(27)}" y="${sy(0)-10}" font-size="13" font-weight="bold" fill="var(--curve)">純水</text>`;
-  if(showFreezingSolution&&st.molality>=1e-9)g+=`<text x="${sx(25)}" y="${sy(solutionCooling(25,tf))+20}" font-size="13" font-weight="bold" fill="var(--solution)">希薄溶液</text>`;
+  g+=c.path(pure,{color:COLORS.pure,width:3});
+  if(showFreezingSolution)g+=c.path(sol,{color:COLORS.solution,width:3,dash:SOL_DASH});
   // 凝固点は「過冷却がないと仮定した初期冷却線」が凝固点温度へ達する点。
   const freezingPointTime=14;
   if(showFreezingPointGuides){
-    g+=`<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(freezingPointTime)}" y2="${sy(0)}" stroke="var(--curve)" stroke-width="1.5" stroke-dasharray="5 4"/><circle cx="${sx(freezingPointTime)}" cy="${sy(0)}" r="6" fill="var(--curve)" stroke="#fff" stroke-width="2"/>`;
+    g+=c.line(0,0,freezingPointTime,0,{color:COLORS.pure,width:1.5,dash:'5 4'})+c.dot(freezingPointTime,0,{r:6,fill:COLORS.pure,width:2});
     // 2つの凝固点ラベルが近いときは上下にずらして重ならないようにする
-    const tfShown=showFreezingSolution&&st.molality>=1e-9,lblOff=tfShown?Math.max(0,(14-(sy(tf)-sy(0)))/2):0;
-    g+=`<text x="${ML-9}" y="${sy(0)+4-lblOff}" text-anchor="end" font-size="12" font-weight="bold" fill="var(--curve)" stroke="#fff" stroke-width="4" paint-order="stroke fill">0.00 ℃</text>`;
+    const lblOff=tfShown?Math.max(0,(f13*1.3-(c.sy(tf)-c.sy(0)))/2):0;
+    g+=c.text(c.x0-9,c.sy(0)+f13*.36-lblOff,'0.00 ℃',L(COLORS.pure,{anchor:'end'}));
     if(tfShown){
-      g+=`<line x1="${sx(0)}" y1="${sy(tf)}" x2="${sx(freezingPointTime)}" y2="${sy(tf)}" stroke="var(--solution)" stroke-width="1.5" stroke-dasharray="5 4"/><circle cx="${sx(freezingPointTime)}" cy="${sy(tf)}" r="6" fill="var(--solution)" stroke="#fff" stroke-width="2"/>`;
-      g+=`<text x="${ML-9}" y="${sy(tf)+4+lblOff}" text-anchor="end" font-size="12" font-weight="bold" fill="var(--solution)" stroke="#fff" stroke-width="4" paint-order="stroke fill">${fmt(tf,2)} ℃</text>`;
+      g+=c.line(0,tf,freezingPointTime,tf,{color:COLORS.solution,width:1.5,dash:'5 4'})+c.dot(freezingPointTime,tf,{r:6,fill:COLORS.solution,width:2});
+      g+=c.text(c.x0-9,c.sy(tf)+f13*.36+lblOff,tfText,L(COLORS.solution,{anchor:'end'}));
     }
   }
   if(showFreezingExtrapolation){
-    g+=`<line x1="${sx(freezingPointTime)}" y1="${sy(0)}" x2="${sx(24)}" y2="${sy(0)}" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4"/><text x="${sx(18)}" y="${sy(0)-9}" text-anchor="middle" font-size="11" font-weight="bold" fill="var(--accent)">外挿</text>`;
-    if(showFreezingSolution&&st.molality>=1e-9)g+=`<line x1="${sx(freezingPointTime)}" y1="${sy(tf)}" x2="${sx(24)}" y2="${sy(solutionFreezeLine(24,tf))}" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4"/>`;
+    g+=c.line(freezingPointTime,0,24,0,{color:'var(--accent)',width:2,dash:'5 4'});
+    if(tfShown)g+=c.line(freezingPointTime,tf,24,solutionFreezeLine(24,tf),{color:'var(--accent)',width:2,dash:'5 4'});
   }
-  const current=solutionCooling(time,tf);if(showFreezingSolution)g+=`<line x1="${sx(time)}" y1="${sy(current)}" x2="${sx(time)}" y2="${sy(yMin)}" stroke="var(--accent)" stroke-dasharray="4 4"/><circle cx="${sx(time)}" cy="${sy(current)}" r="7" fill="var(--accent)" stroke="#fff" stroke-width="2"/>`;
-  $('chart-freezing').innerHTML=g;
-  $('badges-freezing').innerHTML=`<span class="badge">純水の凝固点 <strong>0.00 ℃</strong></span><span class="badge solution">溶液の凝固点 <strong>${fmt(tf,2)} ℃</strong></span><span class="badge solution">凝固点降下 <strong>${fmt(Math.abs(tf),2)} K</strong></span><span class="badge">i·Kf·m <strong>i=${st.i}・m=${fmt(st.molality,2)}</strong></span><span class="badge">現在温度 <strong>${fmt(current,1)} ℃</strong></span>`;
+  const current=solF(time);
+  if(showFreezingSolution)g+=c.line(time,current,time,yMin,{color:'var(--accent)',width:1,dash:'4 4'})+c.dot(time,current,{r:7,fill:'var(--accent)',width:2});
+  if(showFreezingExtrapolation)g+=c.put([{x:c.sx(18),y:c.sy(0)-9,anchor:'middle'},{x:c.sx(18),y:c.sy(0)-9-f13*1.3,anchor:'middle'}],'外挿',L('var(--accent)'));
+  // 曲線の名前：純水は 0 ℃ の水平部の上、溶液は溶液の曲線の下（空いている候補を選ぶ）
+  const f14=c.fs(14);
+  g+=c.put([27,31,35,24,38].map(t=>({x:c.sx(t),y:c.sy(0)-10}))
+    .concat([30,36].map(t=>({x:c.sx(t),y:c.sy(0)-10-f14*1.3})),[6,4].map(t=>({x:c.sx(t)+12,y:c.sy(pureCooling(t))}))),'純水',L(COLORS.pure,{fs:14}));
+  if(tfShown)g+=c.put([25,30,35,39,45].map(t=>({x:c.sx(t),y:c.sy(solF(t))+f14+6}))
+    .concat([30,36].map(t=>({x:c.sx(t),y:c.sy(solF(t))+2*f14+10})),[50,54].map(t=>({x:c.sx(t)+12,y:c.sy(solF(t))}))),'希薄溶液',L(COLORS.solution,{fs:14}));
+  Chart2D.render('chart-freezing',g,{chart:c,label:`純水${tfShown?'と希薄溶液':''}の冷却曲線（凝固点 0.00 ℃${tfShown?`と ${tfText}`:''}、冷却時間 ${time} min）`});
+  $('badges-freezing').innerHTML=`<span class="badge">純水の凝固点 <strong>0.00 ℃</strong></span><span class="badge solution">溶液の凝固点 <strong>${nf(tf,2)} ℃</strong></span><span class="badge solution">凝固点降下 <strong>${fmt(Math.abs(tf),2)} K</strong></span><span class="badge">i·Kf·m <strong>i=${st.i}・m=${fmt(st.molality,2)}</strong></span><span class="badge">現在温度 <strong>${nf(current,1)} ℃</strong></span>`;
   $('calc-freezing').innerHTML=`ΔT<sub>f</sub> ＝ i·K<sub>f</sub>·m ＝ ${st.i} × ${KF} × ${sig3(st.molality)} ＝ ${fmt(st.i*KF*+sig3(st.molality),2)} K${diluteWarn(st.particleMolality,'mol/kg')}`;
   drawFreezingModel(st,time,tf,current);
 }
@@ -750,6 +761,7 @@ function drawFreezingModel(st,time,tf,current){
   if(frac>0)s+=`<text x="${bx+Math.max(solidW,50)/2}" y="${by+bh/2}" text-anchor="middle" font-size="12" font-weight="bold" fill="#075985">${frac>=.995?'凝固完了':'氷'}</text>`;
   s+=`<g font-size="11" fill="var(--ink2)"><circle cx="${bx+12}" cy="${h-13}" r="4" fill="#2563eb"/><text x="${bx+22}" y="${h-9}">水</text>${soluteLegend(bx+67,h-13,st.i,'（液相に残る）')}</g>`;
   svg.innerHTML=s;
+  svg.setAttribute('aria-label',`希薄溶液が凝固する粒子模式図（現在温度 ${nf(current,1)} ℃、${frac>=.995?'凝固完了':frac>0?'氷が増えている':'まだ液体'}）`);
 }
 
 // 溶質粒子：非電解質は紫の粒、電解質は陽イオン（橙・＋）と陰イオン（緑・−）の2色
@@ -766,20 +778,22 @@ function soluteLegend(x,y,i,note){
 function drawOsmosis(){
   const st=osmosisState();
   $('o-volume-val').textContent=fmt(st.volume,2);$('o-solute-val').textContent=st.solute;$('o-molar-val').textContent=st.molar;$('o-temp-val').textContent=st.tempC;
-  const xMin=0,xMax=1,yMin=0;
+  const xMin=0,xMax=1,piF=c=>st.i*c*R*st.tempK;
   // π = i·cRT は i>1 で 3200 kPa を超えるため、縦軸を内容に合わせて自動スケール
-  const rawMax=Math.max(st.pressure,st.i*xMax*R*st.tempK)*1.06||3200,yT=niceTicks(0,rawMax,8),yMax=yT.max;
-  const yTicks=yT.ticks.map(v=>({v,label:+(v/100).toFixed(2)}));
-  const {sx,sy,svg}=frame({xMin,xMax,yMin,yMax,xTicks:[0,.2,.4,.6,.8,1].map(v=>({v,label:fmt(v,1)})),yTicks,xLabel:'モル濃度 c [mol/L]',yLabel:'浸透圧 π [×10⁵ Pa]'});
-  const line=[];for(let k=0;k<=120;k++){const c=k/120;line.push([c,st.i*c*R*st.tempK]);}
-  let g=svg;
-  g+=`<text x="${sx(.06)}" y="${sy(0)-11}" font-size="13" font-weight="bold" fill="var(--curve)" stroke="#fff" stroke-width="4" paint-order="stroke fill">純水 π = 0</text>`;
+  const rawMax=Math.max(st.pressure,piF(xMax))*1.06||3200,yT=Chart2D.niceTicks(0,rawMax,Object.assign({maxN:8},NICE)),yDec=Chart2D.decimalsFor(yT.step/100);
+  const c=mkMain('chart-osmosis',{min:xMin,max:xMax,ticks:[0,.2,.4,.6,.8,1].map(v=>({v,label:fmt(v,1)})),label:'モル濃度 c [mol/L]'},
+    {min:0,max:yT.max,ticks:yT.ticks.map(v=>({v,label:v===0&&cornerClash($('chart-osmosis'))?'':fmt(v/100,yDec)})),label:'浸透圧 π [×10⁵ Pa]'});
+  const L=(fill,o)=>Object.assign({fs:14,weight:'bold',fill,attrs:HALO},o||{});
+  let g=c.axes();
   if(showOsmosisSolution){
-    g+=path(line,sx,sy,COLORS.solution,3.5);
-    g+=`<text x="${sx(.70)}" y="${sy(.70*st.i*R*st.tempK)-17}" font-size="13" font-weight="bold" fill="var(--solution)" stroke="#fff" stroke-width="4" paint-order="stroke fill">希薄溶液　π = ${st.i===1?'cRT':st.i+'cRT'}</text>`;
-    g+=`<line x1="${sx(st.concentration)}" y1="${sy(st.pressure)}" x2="${sx(st.concentration)}" y2="${sy(0)}" stroke="var(--solution)" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="${sx(0)}" y1="${sy(st.pressure)}" x2="${sx(st.concentration)}" y2="${sy(st.pressure)}" stroke="var(--solution)" stroke-width="1.5" stroke-dasharray="5 4"/><circle cx="${sx(st.concentration)}" cy="${sy(st.pressure)}" r="7" fill="var(--solution)" stroke="#fff" stroke-width="2"/>`;
+    g+=c.path(Chart2D.sample(piF,xMin,xMax,120),{color:COLORS.solution,width:3.5});
+    g+=c.line(st.concentration,st.pressure,st.concentration,0,{color:COLORS.solution,width:1.5,dash:'5 4'})+c.line(0,st.pressure,st.concentration,st.pressure,{color:COLORS.solution,width:1.5,dash:'5 4'})+c.dot(st.concentration,st.pressure,{r:7,fill:COLORS.solution,width:2});
   }
-  $('chart-osmosis').innerHTML=g;
+  const f=c.fs(14);
+  g+=c.put([{x:c.sx(.06),y:c.sy(0)-11},{x:c.sx(.06),y:c.sy(0)-11-f*1.4},{x:c.sx(.5),y:c.sy(0)-11}],'純水 π = 0',L(COLORS.pure));
+  // 右上がりの直線の左上側に置く（直線と重ならない）
+  if(showOsmosisSolution)g+=c.put([.70,.55,.85,.40,.95].map(v=>({x:c.sx(v)-12,y:c.sy(piF(v))-6,anchor:'end'})),`希薄溶液　π = ${st.i===1?'cRT':st.i+'cRT'}`,L(COLORS.solution));
+  Chart2D.render('chart-osmosis',g,{chart:c,label:`モル濃度と浸透圧の関係（π = ${st.i===1?'':st.i}cRT、${fmt(st.tempK,1)} K、現在の浸透圧 ${paSci(st.pressure)}）`});
   $('badges-osmosis').innerHTML=`<span class="badge solution">浸透圧 <strong>${paSci(st.pressure)}</strong></span><span class="badge solution">モル濃度 <strong>${fmt(st.concentration,3)} mol/L</strong></span><span class="badge">ファントホッフ係数 <strong>i = ${st.i}</strong></span><span class="badge">絶対温度 <strong>${fmt(st.tempK,1)} K</strong></span>`;
   // R = 8.314 J/(K·mol) = 8.314×10³ Pa·L/(K·mol)。c [mol/L] のまま掛けると Pa になる
   $('calc-osmosis').innerHTML=`π ＝ i·cRT ＝ ${st.i} × ${sig3(st.concentration)} × ${R}×10³ × ${fmt(st.tempK,2)} ＝ ${paSci(st.i*+sig3(st.concentration)*R*st.tempK)}${diluteWarn(st.particleConc,'mol/L')}`;
@@ -790,11 +804,13 @@ function drawOsmosisModel(st){
   const svg=$('model-osmosis'),large=!!svg.closest('.chart-stage');svg.setAttribute('viewBox',large?'0 0 420 420':'0 0 320 330');
   const w=large?420:320,h=large?420:330,leftX=large?55:40,colW=large?120:92,gap=large?70:56,rightX=leftX+colW+gap;
   const top=large?84:72,bottom=large?345:270,baseLevel=large?165:138,connectorTop=bottom-(large?58:46),center=leftX+colW+gap/2;
-  const levelShift=Math.min(large?66:48,st.pressure/500*(large?34:25)),leftLevel=baseLevel+levelShift/2,rightLevel=baseLevel-levelShift/2;
-  let s=`<defs><marker id="osmosis-water-arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 9 4.5 L 0 9 Z" fill="var(--curve)"/></marker></defs>`;
-  s+=`<text x="${w/2}" y="20" text-anchor="middle" font-size="${13*FS}" fill="var(--ink)"><tspan font-weight="bold">浸透圧 π</tspan><tspan dx="6">${paSci(st.pressure)}</tspan></text>`;
-  s+=`<text x="${w/2}" y="42" text-anchor="middle" font-size="${12*FS}" fill="var(--solution)" font-weight="bold">モル濃度 c = ${fmt(st.concentration,3)} mol/L</text>`;
-  s+=`<text x="${w/2}" y="61" text-anchor="middle" font-size="${11*FS}" fill="var(--ink2)">${fmt(st.tempK,1)} K</text>`;
+  // 液面差は π に比例させるが、図に収まる上限（約 9.6×10⁵ Pa ぶん）で頭打ちにする。頭打ちのときは図に書く
+  const shiftMax=large?66:48,shiftRaw=st.pressure/500*(large?34:25),capped=shiftRaw>shiftMax;
+  const levelShift=Math.min(shiftMax,shiftRaw),leftLevel=baseLevel+levelShift/2,rightLevel=baseLevel-levelShift/2;
+  let s=`<defs><marker id="osmosis-water-arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 9 4.5 L 0 9 Z" fill="var(--curve)"/></marker><marker id="osmosis-cap-arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 9 4.5 L 0 9 Z" fill="var(--solution)"/></marker></defs>`;
+  s+=`<text x="${w/2}" y="${FS>1?24:20}" text-anchor="middle" font-size="${13*FS}" fill="var(--ink)"><tspan font-weight="bold">浸透圧 π</tspan><tspan dx="6">${paSci(st.pressure)}</tspan></text>`;
+  s+=`<text x="${w/2}" y="${FS>1?48:42}" text-anchor="middle" font-size="${12*FS}" fill="var(--solution)" font-weight="bold">モル濃度 c = ${fmt(st.concentration,3)} mol/L</text>`;
+  s+=`<text x="${w/2}" y="${FS>1?70:61}" text-anchor="middle" font-size="${11*FS}" fill="var(--ink2)">${fmt(st.tempK,1)} K</text>`;
   s+=`<rect x="${leftX+3}" y="${leftLevel}" width="${colW-6}" height="${bottom-leftLevel-3}" fill="#bfdbfe" opacity=".88"/><rect x="${rightX+3}" y="${rightLevel}" width="${colW-6}" height="${bottom-rightLevel-3}" fill="#ddd6fe" opacity=".9"/><rect x="${leftX+colW}" y="${connectorTop}" width="${gap}" height="${bottom-connectorTop-3}" fill="#c7d2fe" opacity=".9"/>`;
   s+=`<path d="M ${leftX} ${top} V ${bottom} H ${rightX+colW} V ${top}" fill="none" stroke="var(--axis)" stroke-width="3"/><line x1="${leftX+colW}" y1="${top}" x2="${leftX+colW}" y2="${connectorTop}" stroke="var(--axis)" stroke-width="3"/><line x1="${rightX}" y1="${top}" x2="${rightX}" y2="${connectorTop}" stroke="var(--axis)" stroke-width="3"/>`;
   s+=`<line x1="${center}" y1="${connectorTop-2}" x2="${center}" y2="${bottom-2}" stroke="var(--ink2)" stroke-width="5" stroke-dasharray="5 4"/>`;
@@ -807,7 +823,10 @@ function drawOsmosisModel(st){
   for(let i=0;i<soluteN;i++){const d=DOTS[48+i],rx=rightX+11+d[0]*(colW-22),ry=rightLevel+10+d[1]*Math.max(10,connectorTop-rightLevel-14);s+=soluteParticle(rx,ry,st.i,i%st.i===0,ionR);}
   if(st.concentration>1e-9)s+=`<line x1="${center-(large?48:38)}" y1="${bottom-(large?29:23)}" x2="${center+(large?48:38)}" y2="${bottom-(large?29:23)}" stroke="var(--curve)" stroke-width="3" marker-end="url(#osmosis-water-arrow)"/><text x="${center}" y="${bottom-(large?38:31)}" text-anchor="middle" font-size="11" font-weight="bold" fill="var(--curve)" stroke="#fff" stroke-width="4" paint-order="stroke fill">水の移動</text>`;
   s+=`<text x="${center}" y="${bottom+20}" text-anchor="middle" font-size="11" font-weight="bold" fill="var(--ink2)">半透膜</text><g font-size="11" fill="var(--ink2)"><circle cx="${leftX+8}" cy="${h-14}" r="4" fill="#2563eb"/><text x="${leftX+18}" y="${h-10}">水</text>${soluteLegend(leftX+58,h-14,st.i,'（膜を通れない）')}</g>`;
+  // 頭打ちの表示：溶液側の液面の上に「上限」の注記と上向きの破線矢印
+  if(capped){const cx=rightX+colW/2;s+=`${rightLevel-3>top+43?`<line x1="${cx}" y1="${rightLevel-3}" x2="${cx}" y2="${top+35}" stroke="var(--solution)" stroke-width="2" marker-end="url(#osmosis-cap-arrow)"/>`:''}<g font-size="11" font-weight="bold" fill="var(--solution)" text-anchor="middle"><text x="${cx}" y="${top+13}" ${HALO}>液面差は図の上限</text><text x="${cx}" y="${top+29}" ${HALO}>実際はさらに高い</text></g>`;}
   svg.innerHTML=s;
+  svg.setAttribute('aria-label',`半透膜を挟んだ純水と希薄溶液の浸透の模式図（浸透圧 ${paSci(st.pressure)}${capped?'。液面差は図の上限で表示':''}）`);
 }
 
 function colloidState(){
@@ -830,7 +849,7 @@ function drawColloid(){
   $('c-charge-val').textContent=st.charge;$('c-conc-val').textContent=fmtConc(st.conc);$('c-conc').setAttribute('aria-valuetext',fmtConc(st.conc)+' mmol/L');$('c-valence-val').textContent=st.z;
   $('c-charge-minus').disabled=st.charge<=1;$('c-charge-plus').disabled=st.charge>=5;
   $('c-valence-minus').disabled=st.z<=1;$('c-valence-plus').disabled=st.z>=3;
-  const statusColor=st.status==='分散'?'#2563eb':st.status==='凝析しやすい'?'#f97316':'#dc2626';
+  const statusColor=stateColor(st.status==='分散'?0:st.status==='凝析しやすい'?1:2);
   $('badges-colloid').innerHTML=`<span class="badge"><strong style="color:${statusColor}">${st.status}</strong></span><span class="badge">対イオン <strong>${st.ionName}</strong></span><span class="badge solution">モデル上のCCC <strong>${st.ccc<.1?fmt(st.ccc,3):fmt(st.ccc,1)} mmol/L</strong></span><span class="badge">障壁 <strong>${fmt(Math.max(0,st.barrier),1)} k<sub>B</sub>T</strong></span><span class="badge">Schulze–Hardy <strong>CCC ∝ z⁻⁶</strong></span>`;
   drawColloidModel(st,statusColor);
   if(showDLVO)drawDLVO(st);
@@ -843,7 +862,7 @@ function drawColloidModel(st,statusColor){
   const ionR=Math.max(6,Math.min(9,layer*.42)),ionLabel=st.z===1?'+':st.z+'+';
   let s=`<defs><filter id="colloid-shadow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#172033" flood-opacity=".16"/></filter></defs>`;
   s+=`<rect x="32" y="72" width="716" height="390" rx="22" fill="#f8fbff" stroke="var(--border)" stroke-width="2"/>`;
-  s+=`<text x="390" y="42" text-anchor="middle" font-size="${24*FS}" font-weight="900" fill="${statusColor}">${st.status}</text><text x="390" y="63" text-anchor="middle" font-size="${12*FS}" font-weight="bold" fill="var(--ink2)">電気二重層が${st.ratio<.6?'粒子を離している':st.ratio<1?'圧縮され、障壁が低下':'圧縮され、引力が優勢'}</text>`;
+  s+=`<text x="390" y="${FS>1?38:42}" text-anchor="middle" font-size="${24*FS}" font-weight="900" fill="${statusColor}">${st.status}</text><text x="390" y="${FS>1?66:63}" text-anchor="middle" font-size="${12*FS}" font-weight="bold" fill="var(--ink2)">電気二重層が${st.ratio<.6?'粒子を離している':st.ratio<1?'圧縮され、障壁が低下':'圧縮され、引力が優勢'}</text>`;
   for(let i=0;i<dispersed.length;i++){
     const x=dispersed[i][0]*(1-a)+clustered[i][0]*a,y=dispersed[i][1]*(1-a)+clustered[i][1]*a;
     s+=`<circle cx="${fmt(x,1)}" cy="${fmt(y,1)}" r="${fmt(haloR,1)}" fill="#60a5fa" fill-opacity=".10" stroke="#60a5fa" stroke-opacity=".45" stroke-width="2" stroke-dasharray="5 4"/>`;
@@ -856,24 +875,38 @@ function drawColloidModel(st,statusColor){
   }
   s+=`<g font-size="${12*FS}" font-weight="bold" fill="var(--ink2)"><circle cx="62" cy="481" r="9" fill="#5b6578"/><text x="78" y="486">負に帯電した疎水コロイド</text><circle cx="282" cy="481" r="7" fill="#14b8a6"/><text x="296" y="486">対イオン ${st.ionName}</text><circle cx="430" cy="481" r="13" fill="#60a5fa" fill-opacity=".12" stroke="#60a5fa" stroke-dasharray="4 3"/><text x="451" y="486">電気二重層</text></g>`;
   $('model-colloid').innerHTML=s;
+  $('model-colloid').setAttribute('aria-label',`疎水コロイドの粒子模式図（${st.status}、対イオン ${st.ionName}、電解質 ${fmtConc(st.conc)} mmol/L）`);
 }
 function drawDLVO(st){
-  const w=520,hg=360,l=64,r=18,t=30,b=54,pw=w-l-r,ph=hg-t-b,xMin=.12,xMax=4.5;
-  const rep=[],att=[],tot=[];for(let i=0;i<=200;i++){const x=xMin+(xMax-xMin)*i/200;rep.push([x,st.repulsion(x)]);att.push([x,st.attraction(x)]);tot.push([x,st.total(x)]);}
+  const xMin=.12,xMax=4.5;
+  const rep=Chart2D.sample(st.repulsion,xMin,xMax,200),att=Chart2D.sample(st.attraction,xMin,xMax,200),tot=Chart2D.sample(st.total,xMin,xMax,200);
   const energies=[0,...rep.map(p=>p[1]),...att.map(p=>p[1]),...tot.map(p=>p[1])],rawMin=Math.min(...energies),rawMax=Math.max(...energies),rawSpan=Math.max(10,rawMax-rawMin);
-  const niceStep=range=>{const rough=range/5,pow=Math.pow(10,Math.floor(Math.log10(rough))),f=rough/pow;return(f<=1?1:f<=2?2:f<=5?5:10)*pow;};
-  const yStep=niceStep(rawSpan*1.18),yMin=Math.floor((rawMin-rawSpan*.08)/yStep)*yStep,yMax=Math.ceil((rawMax+rawSpan*.08)/yStep)*yStep;
-  const sx=x=>l+(x-xMin)/(xMax-xMin)*pw,sy=y=>t+ph-(Math.max(yMin,Math.min(yMax,y))-yMin)/(yMax-yMin)*ph;
-  let s='';
-  for(let v=Math.ceil(yMin/yStep)*yStep;v<=yMax+yStep*.01;v+=yStep){const vv=Math.abs(v)<yStep*.001?0:v;s+=`<line x1="${l}" y1="${sy(vv)}" x2="${l+pw}" y2="${sy(vv)}" stroke="var(--grid)"/><text x="${l-9}" y="${sy(vv)+4}" text-anchor="end" font-size="11" fill="var(--ink2)">${Number.isInteger(vv)?vv:fmt(vv,1)}</text>`;}
-  [.5,1,2,3,4].forEach(v=>{s+=`<line x1="${sx(v)}" y1="${t}" x2="${sx(v)}" y2="${t+ph}" stroke="var(--grid)"/><text x="${sx(v)}" y="${t+ph+21}" text-anchor="middle" font-size="11" fill="var(--ink2)">${v}</text>`;});
-  s+=`<line x1="${l}" y1="${t+ph}" x2="${l+pw}" y2="${t+ph}" stroke="var(--axis)" stroke-width="1.5"/><line x1="${l}" y1="${t}" x2="${l}" y2="${t+ph}" stroke="var(--axis)" stroke-width="1.5"/><text x="${l+pw/2}" y="346" text-anchor="middle" font-size="13" fill="var(--ink)">粒子表面間距離 h [nm]</text><text x="17" y="${t+ph/2}" text-anchor="middle" font-size="13" fill="var(--ink)" transform="rotate(-90 17 ${t+ph/2})">相互作用エネルギー [k<tspan baseline-shift="sub" font-size="9">B</tspan>T]</text>`;
-  const makePath=(pts,color,width,dash='')=>`<path d="${pts.map((p,i)=>(i?'L':'M')+fmt(sx(p[0]),1)+' '+fmt(sy(p[1]),1)).join(' ')}" fill="none" stroke="${color}" stroke-width="${width}" ${dash?`stroke-dasharray="${dash}"`:''} stroke-linecap="round" stroke-linejoin="round"/>`;
-  s+=makePath(rep,'#2563eb',2.4,'2 6')+makePath(att,'#f97316',2.4,'2 6')+makePath(tot,'#7c3aed',4);
-  s+=`<text x="${sx(2.15)}" y="${sy(st.repulsion(2.15))-10}" font-size="11" font-weight="bold" fill="#2563eb" stroke="#fff" stroke-width="4" paint-order="stroke fill">電気二重層反発</text><text x="${sx(2.15)}" y="${sy(st.attraction(2.15))+17}" font-size="11" font-weight="bold" fill="#ea580c" stroke="#fff" stroke-width="4" paint-order="stroke fill">van der Waals引力</text><text x="${sx(2.85)}" y="${sy(st.total(2.85))-11}" font-size="12" font-weight="900" fill="#7c3aed" stroke="#fff" stroke-width="4" paint-order="stroke fill">合計</text>`;
-  if(st.barrier>0){s+=`<line x1="${sx(st.barrierH)}" y1="${sy(0)}" x2="${sx(st.barrierH)}" y2="${sy(st.barrier)}" stroke="#dc2626" stroke-width="2"/><circle cx="${sx(st.barrierH)}" cy="${sy(st.barrier)}" r="5" fill="#dc2626" stroke="#fff" stroke-width="2"/><text x="${sx(st.barrierH)+10}" y="${Math.max(20,sy(st.barrier)-8)}" font-size="11" font-weight="bold" fill="#dc2626" stroke="#fff" stroke-width="4" paint-order="stroke fill">エネルギー障壁 ${fmt(st.barrier,1)} k<tspan baseline-shift="sub" font-size="8">B</tspan>T</text>`;}
-  s+=`<text x="${w-16}" y="17" text-anchor="end" font-size="10" font-weight="bold" fill="var(--ink3)">DLVO MODEL</text>`;
-  $('chart-dlvo').innerHTML=s;
+  const yStep=Chart2D.niceStep(rawSpan*1.18,5),yMin=Math.floor((rawMin-rawSpan*.08)/yStep)*yStep,yMax=Math.ceil((rawMax+rawSpan*.08)/yStep)*yStep,yDec=Chart2D.decimalsFor(yStep);
+  const yTicks=[];for(let k=Math.ceil(yMin/yStep-1e-9);k*yStep<=yMax+yStep*.01;k++){const v=+(k*yStep).toPrecision(12);yTicks.push({v,label:nf(v,yDec)});}
+  // 縦軸の目盛り「−60」などが軸ラベルと重ならないよう、左の余白を文字の大きさから決める
+  const probe=Chart2D.chart({svg:$('chart-dlvo'),W:SUB.W,H:SUB.H}),tickW=Math.max(...yTicks.map(t=>Chart2D.textWidth(Chart2D.minus(t.label),probe.fs(14))));
+  const c=Chart2D.chart({svg:$('chart-dlvo'),W:SUB.W,H:SUB.H,margin:{l:Math.max(64,10+tickW*1.15+8+probe.fs(16)*1.3),r:18,t:30,b:54},
+    x:{min:xMin,max:xMax,ticks:[.5,1,2,3,4].map(v=>({v,label:String(v)})),label:'粒子表面間距離 h [nm]'},
+    y:{min:yMin,max:yMax,ticks:yTicks,label:'相互作用エネルギー [k<tspan baseline-shift="sub" font-size="11">B</tspan>T]'}});
+  const L=(fill,o)=>Object.assign({fs:13,weight:'bold',fill,attrs:HALO},o||{});
+  let s=c.axes();
+  s+=c.hline(0,{color:'var(--axis)',width:1});
+  // 反発は破線、引力は点線、合計は太い実線（色だけで区別しない）
+  s+=c.path(rep,{color:'var(--t-blue)',width:2.6,dash:'dash'});
+  s+=c.path(att,{color:'var(--t-accent)',width:2.8,dash:'dot',cap:'round'});
+  s+=c.path(tot,{color:'var(--t-violet)',width:4});
+  if(st.barrier>0)s+=c.line(st.barrierH,0,st.barrierH,st.barrier,{color:'var(--t-red)',width:2})+c.dot(st.barrierH,st.barrier,{r:5,fill:'var(--t-red)',width:2});
+  s+=c.text(SUB.W-16,Math.max(17,c.fs(11)+4),'DLVO MODEL',{fs:11,weight:'bold',fill:'var(--ink3)',anchor:'end',avoid:false});
+  // 文字は曲線・ほかの文字と重ならない候補を選ぶ（凝析が進むと反発と合計が近づくため）
+  // 候補は「曲線のすぐ上・すぐ下」を先に、だめなら1段・2段離した位置（offs の順）
+  const f=c.fs(13),cand=(fn,hs,offs)=>offs.flatMap(o=>hs.map(h=>({x:c.sx(h),y:c.sy(fn(h))+o})));
+  const near=[-10,f+7],far=[-10-f*1.4,f+7+f*1.4,-10-f*2.8,f+7+f*2.8];
+  s+=c.put(cand(st.total,[2.85,2.3,3.4,1.9,3.9,1.4,1.0],near.concat(far)),'合計',L('var(--t-violet)',{fs:14,weight:900}));
+  const repC=cand(st.repulsion,[2.15,1.6,2.7,3.3,1.2,3.9,0.9],near.concat(far));
+  if(st.barrier>0){const bx=c.sx(st.barrierH),by=c.sy(st.barrier);s+=c.put([{x:bx+10,y:by-8},{x:bx+10,y:by-8-f*1.4},{x:bx+10,y:by+f+8},{x:bx+10,y:by+f+8+f*1.4},{x:bx-10,y:by-8,anchor:'end'},{x:bx+10,y:by-8-f*2.8},{x:bx+10,y:by+f+8+f*2.8}],`エネルギー障壁 ${fmt(st.barrier,1)} k<tspan baseline-shift="sub" font-size="10">B</tspan>T`,L('var(--t-red)'));const r=c.last.rect;c.avoid({x0:r.x0,x1:r.x1,y0:r.y1,y1:r.y1+f*.45});}
+  s+=c.put(repC.concat(repC.map(p=>Object.assign({},p,{anchor:'end'}))),'電気二重層反発',L('var(--t-blue)'));
+  s+=c.put(cand(st.attraction,[2.15,2.8,1.6,3.4,1.2,4.0],[f+7,-10,f+7+f*1.4,-10-f*1.4,f+7+f*2.8]),'van der Waals引力',L('var(--t-orange)'));
+  Chart2D.render('chart-dlvo',s,{chart:c,label:`DLVO曲線：粒子表面間距離と相互作用エネルギー（電気二重層反発・van der Waals引力・合計。${st.status}、障壁 ${fmt(Math.max(0,st.barrier),1)} kBT）`});
 }
 
 function setDLVOExpanded(expanded){
@@ -998,9 +1031,16 @@ $('toggle-dlvo').addEventListener('click',ev=>{
   $('panel-colloid').classList.toggle('dlvo-hidden',!showDLVO);$('expand-dlvo').disabled=!showDLVO;drawColloid();
 });
 $('expand-dlvo').addEventListener('click',()=>setDLVOExpanded(!$('panel-colloid').classList.contains('dlvo-expanded')));
-attachHover('chart-boiling','tip-boiling',()=>{const st=solutionState('b');return{xMin:70,xMax:125,lines:t=>[`温度 ${fmt(t,1)} ℃`,`純水 ${paSci(waterPsat(t))}`,...(showBoilingSolution?[`希薄溶液 ${paSci(boilRatio(st)*waterPsat(t))}`]:[])]};});
-attachHover('chart-freezing','tip-freezing',()=>{const st=solutionState('f'),tf=-st.i*KF*st.molality;return{xMin:0,xMax:60,lines:t=>[`冷却時間 ${fmt(t,1)} min`,`純水 ${fmt(pureCooling(t),1)} ℃`,...(showFreezingSolution?[`希薄溶液 ${fmt(solutionCooling(t,tf),1)} ℃`]:[])]};});
-attachHover('chart-osmosis','tip-osmosis',()=>{const st=osmosisState();return{xMin:0,xMax:1,lines:c=>[`モル濃度 ${fmt(c,3)} mol/L`,`純水 0 Pa`,...(showOsmosisSolution?[`希薄溶液 ${paSci(st.i*c*R*st.tempK)}`]:[])]};});
+// ホバー：曲線上の点・縦線・値（chart2d）。全画面で縦横比が変わってもずれない。キーボードの ← → でも動く
+Chart2D.hover('chart-boiling',{tip:'tip-boiling',domain:[70,125],step:.5,
+  series:()=>{const xr=boilRatio(solutionState('b'));return[{y:waterPsat,color:COLORS.pure},...(showBoilingSolution?[{y:t=>xr*waterPsat(t),color:COLORS.solution}]:[])];},
+  lines:(t,ys)=>[`温度 ${fmt(t,1)} ℃`,`純水 ${paSci(ys[0])}`,...(showBoilingSolution?[`希薄溶液 ${paSci(ys[1])}`]:[])]});
+Chart2D.hover('chart-freezing',{tip:'tip-freezing',domain:[0,60],step:.5,
+  series:()=>{const st=solutionState('f'),tf=-st.i*KF*st.molality;return[{y:pureCooling,color:COLORS.pure},...(showFreezingSolution?[{y:t=>solutionCooling(t,tf),color:COLORS.solution}]:[])];},
+  lines:(t,ys)=>[`冷却時間 ${fmt(t,1)} min`,`純水 ${nf(ys[0],1)} ℃`,...(showFreezingSolution?[`希薄溶液 ${nf(ys[1],1)} ℃`]:[])]});
+Chart2D.hover('chart-osmosis',{tip:'tip-osmosis',domain:[0,1],step:.01,
+  series:()=>{const st=osmosisState();return showOsmosisSolution?[{y:c=>st.i*c*R*st.tempK,color:COLORS.solution}]:[];},
+  lines:(c,ys)=>[`モル濃度 ${fmt(c,3)} mol/L`,`純水 0 Pa`,...(showOsmosisSolution?[`希薄溶液 ${paSci(ys[0])}`]:[])]});
 
 document.querySelectorAll('.tabs button').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b===btn));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+btn.dataset.tab));}));
 $('fullscreen').addEventListener('click',async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen();}catch(_){}});
@@ -1049,8 +1089,8 @@ function drawSaltModel(st){
   const anchors=[[105,150],[250,112],[560,118],[702,175],[118,340],[300,185],[600,300],[696,372],[180,448],[406,128],[520,438],[642,256]];
   const a=st.agg,frac=st.conc/st.cSalt;
   let s=`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="22" fill="#f8fbff" stroke="var(--border)" stroke-width="2"/>`;
-  const sc=st.agg<0.05?'#2563eb':st.agg<0.85?'#f97316':'#dc2626';
-  s+=`<text x="390" y="44" text-anchor="middle" font-size="${24*FS}" font-weight="900" fill="${sc}">${st.status}</text>`;
+  const sc=stateColor(st.agg<0.05?0:st.agg<0.85?1:2);
+  s+=`<text x="390" y="${FS>1?38:44}" text-anchor="middle" font-size="${24*FS}" font-weight="900" fill="${sc}">${st.status}</text>`;
   s+=`<text x="390" y="66" text-anchor="middle" font-size="${12*FS}" font-weight="bold" fill="var(--ink2)">${st.agg<0.05?'水和水の殻がコロイドを分散させている':st.agg<0.85?'多量の電解質が水和水を引き寄せ、奪っていく':'水和水を失って凝集・沈殿した'}</text>`;
   // コロイド本体（水和殻の水は下の水和水で描画。移動した分だけ殻から減る）
   const parts=[];
@@ -1073,29 +1113,32 @@ function drawSaltModel(st){
   }
   s+=`<g font-size="${12*FS}" font-weight="bold" fill="var(--ink2)"><circle cx="62" cy="481" r="9" fill="#6b7f9e"/><text x="78" y="485">親水コロイド</text><circle cx="232" cy="481" r="5" fill="#3b82f6"/><text x="244" y="485">水和水</text><circle cx="342" cy="481" r="7" fill="#14b8a6"/><text x="356" y="485">電解質イオン</text></g>`;
   $('model-salt').innerHTML=s;
+  $('model-salt').setAttribute('aria-label',`親水コロイドの塩析の粒子模式図（${st.status}、電解質 ${fmt(st.conc,2)} mol/L）`);
 }
 function drawSaltGraph(st){
-  const w=520,hg=360,l=64,r=20,t=40,b=54,pw=w-l-r,ph=hg-t-b,xMax=5;
-  const sx=x=>l+x/xMax*pw,sy=y=>t+ph-Math.max(0,Math.min(1,y))*ph;
-  let s=`<text x="${w/2}" y="22" text-anchor="middle" font-size="15" font-weight="bold" fill="var(--ink)">凝集度と電解質濃度</text>`;
-  for(const v of [0,0.5,1])s+=`<line x1="${l}" y1="${sy(v)}" x2="${l+pw}" y2="${sy(v)}" stroke="var(--grid)"/><text x="${l-9}" y="${sy(v)+4}" text-anchor="end" font-size="11" fill="var(--ink2)">${Math.round(v*100)}</text>`;
-  for(const v of [1,2,3,4,5])s+=`<line x1="${sx(v)}" y1="${t}" x2="${sx(v)}" y2="${t+ph}" stroke="var(--grid)"/><text x="${sx(v)}" y="${t+ph+20}" text-anchor="middle" font-size="11" fill="var(--ink2)">${v}</text>`;
-  s+=`<line x1="${l}" y1="${t+ph}" x2="${l+pw}" y2="${t+ph}" stroke="var(--axis)" stroke-width="1.5"/><line x1="${l}" y1="${t}" x2="${l}" y2="${t+ph}" stroke="var(--axis)" stroke-width="1.5"/>`;
-  s+=`<text x="${l+pw/2}" y="${hg-8}" text-anchor="middle" font-size="13" fill="var(--ink)">電解質濃度 [mol/L]</text><text x="16" y="${t+ph/2}" text-anchor="middle" font-size="13" fill="var(--ink)" transform="rotate(-90 16 ${t+ph/2})">凝集度 [％]</text>`;
-  const mk=(f,color,dash)=>{const pts=[];for(let i=0;i<=100;i++){const c=xMax*i/100;pts.push([c,f(c)]);}return`<path d="${pts.map((p,i)=>(i?'L':'M')+fmt(sx(p[0]),1)+' '+fmt(sy(p[1]),1)).join(' ')}" fill="none" stroke="${color}" stroke-width="3" ${dash?`stroke-dasharray="${dash}"`:''} stroke-linejoin="round"/>`;};
+  const xMax=5;
+  const c=Chart2D.chart({svg:$('chart-salt'),W:SUB.W,H:SUB.H,margin:{l:64,r:20,t:44,b:54},
+    x:{min:0,max:xMax,ticks:[0,1,2,3,4,5],label:'電解質濃度 [mol/L]'},
+    y:{min:0,max:1,ticks:[0,.5,1].map(v=>({v,label:String(Math.round(v*100))})),label:'凝集度 [％]'}});
+  const L=(fill,o)=>Object.assign({fs:13,weight:'bold',fill,attrs:HALO},o||{});
+  let s=c.axes();
+  s+=c.text(SUB.W/2,24,'凝集度と電解質濃度',{fs:16,weight:'bold',fill:'var(--ink)',anchor:'middle',avoid:false});
   const hydrophobic=c=>Math.max(0,Math.min(1,(c-0.02)/0.12)),hydrophilic=c=>Math.max(0,Math.min(1,(c-st.onset)/(st.cSalt-st.onset)));
-  if(showSaltCompare){s+=mk(hydrophobic,'#f97316');s+=`<text x="${sx(0.35)}" y="${sy(1)-6}" font-size="11" font-weight="bold" fill="#ea580c">疎水（凝析）少量で凝集</text>`;}
-  s+=mk(hydrophilic,'#7c3aed');
-  s+=`<text x="${sx(Math.min(4.2,st.cSalt))}" y="${sy(0.55)-8}" font-size="11" font-weight="bold" fill="#7c3aed">親水（塩析）多量が必要</text>`;
+  // 疎水（凝析）は破線、親水（塩析）は実線
+  if(showSaltCompare)s+=c.path(Chart2D.sample(hydrophobic,0,xMax,500),{color:'var(--t-accent)',width:3,dash:'dash'});
+  s+=c.path(Chart2D.sample(hydrophilic,0,xMax,250),{color:'var(--t-violet)',width:3});
   const cy=hydrophilic(st.conc);
-  s+=`<line x1="${sx(st.conc)}" y1="${t+ph}" x2="${sx(st.conc)}" y2="${sy(cy)}" stroke="var(--accent)" stroke-dasharray="4 4"/><circle cx="${sx(st.conc)}" cy="${sy(cy)}" r="6" fill="var(--accent)" stroke="#fff" stroke-width="2"/>`;
-  $('chart-salt').innerHTML=s;
+  s+=c.line(st.conc,0,st.conc,cy,{color:'var(--accent)',width:1.2,dash:'4 4'})+c.dot(st.conc,cy,{r:6,fill:'var(--accent)',width:2});
+  const f=c.fs(13),xAt=y=>st.onset+(st.cSalt-st.onset)*y;
+  if(showSaltCompare)s+=c.put([{x:c.sx(.3),y:c.y0+f+6},{x:c.sx(.3),y:c.sy(.8)},{x:c.sx(.3),y:c.sy(.6)},{x:c.sx(.3),y:c.sy(.4)},{x:c.sx(.3),y:c.sy(.2)}],'疎水（凝析）少量で凝集',L('var(--t-orange)'));
+  s+=c.put([.5,.3,.7,.15].map(y=>({x:c.sx(xAt(y))+12,y:c.sy(y)+f*.36})).concat([.5,.7].map(y=>({x:c.sx(xAt(y))-12,y:c.sy(y)+f*.36,anchor:'end'}))),'親水（塩析）多量が必要',L('var(--t-violet)'));
+  Chart2D.render('chart-salt',s,{chart:c,label:`電解質濃度と凝集度の関係（親水コロイドの塩析${showSaltCompare?'と疎水コロイドの凝析の比較':''}、現在 ${fmt(st.conc,2)} mol/L）`});
 }
 function drawSalt(){
   const st=saltState();
   $('s-hydro-val').textContent=st.hydro;$('s-conc-val').textContent=fmt(st.conc,2);
   $('s-hydro-minus').disabled=st.hydro<=1;$('s-hydro-plus').disabled=st.hydro>=5;
-  const sc=st.agg<0.05?'#2563eb':st.agg<0.85?'#f97316':'#dc2626';
+  const sc=stateColor(st.agg<0.05?0:st.agg<0.85?1:2);
   $('badges-salt').innerHTML=`<span class="badge"><strong style="color:${sc}">${st.status}</strong></span><span class="badge">電解質濃度 <strong>${fmt(st.conc,2)} mol/L</strong></span><span class="badge solution">塩析の目安 <strong>${fmt(st.cSalt,1)} mol/L</strong></span><span class="badge">水和の保持 <strong>${Math.round(st.shell*100)} ％</strong></span><span class="badge">例：豆腐・セッケン</span>`;
   drawSaltModel(st);drawSaltGraph(st);
 }
@@ -1116,8 +1159,8 @@ function drawProtectModel(st){
   const clustered=[[330,250],[380,235],[350,295],[300,270],[430,250],[470,290],[420,335],[360,345],[500,260],[520,320],[300,340],[560,300]];
   const a=st.agg,cov=st.cov;let s='';
   s+=`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="22" fill="#f8fbff" stroke="var(--border)" stroke-width="2"/>`;
-  const sc=st.status==='分散（保護されている）'?'#2563eb':st.status==='凝析しやすい'?'#f97316':'#dc2626';
-  s+=`<text x="390" y="44" text-anchor="middle" font-size="${24*FS}" font-weight="900" fill="${sc}">${st.status}</text>`;
+  const sc=stateColor(st.status==='分散（保護されている）'?0:st.status==='凝析しやすい'?1:2);
+  s+=`<text x="390" y="${FS>1?38:44}" text-anchor="middle" font-size="${24*FS}" font-weight="900" fill="${sc}">${st.status}</text>`;
   s+=`<text x="390" y="66" text-anchor="middle" font-size="${12*FS}" font-weight="bold" fill="var(--ink2)">${cov<0.05?'保護コロイドなし：少量の電解質で凝析する':st.status==='凝析'?'保護しきれず凝析した':'親水性の保護層が疎水コロイドを凝析から守る'}</text>`;
   for(let i=0;i<dispersed.length;i++){
     const x=dispersed[i][0]*(1-a)+clustered[i][0]*a,y=dispersed[i][1]*(1-a)+clustered[i][1]*a;
@@ -1126,29 +1169,39 @@ function drawProtectModel(st){
   }
   s+=`<g font-size="${12*FS}" font-weight="bold" fill="var(--ink2)"><circle cx="62" cy="481" r="9" fill="#5b6578"/><text x="78" y="485">疎水コロイド</text><circle cx="248" cy="481" r="10" fill="#34d399" fill-opacity=".3" stroke="#10b981"/><text x="264" y="485">保護コロイド（親水）</text></g>`;
   $('model-protect').innerHTML=s;
+  $('model-protect').setAttribute('aria-label',`保護コロイドが疎水コロイドを包む粒子模式図（保護量 ${st.protect} ％、${st.status}）`);
 }
 function drawProtectGraph(st){
-  const w=520,hg=360,l=64,r=24,t=48,b=54,pw=w-l-r,ph=hg-t-b,xMax=80;
-  const sx=x=>l+Math.min(x,xMax)/xMax*pw,barY=t+ph/2-26,barH=52;
-  let s=`<text x="${w/2}" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="var(--ink)">凝析に必要な電解質濃度</text>`;
-  s+=`<text x="${w/2}" y="42" text-anchor="middle" font-size="11" fill="var(--ink2)">保護コロイドを増やすほど、凝析には多量の電解質が要る</text>`;
-  s+=`<rect x="${l}" y="${barY}" width="${fmt(sx(st.effCCC)-l,1)}" height="${barH}" fill="#d1fae5" stroke="#10b981" stroke-width="1.5"/>`;
-  s+=`<rect x="${fmt(sx(st.effCCC),1)}" y="${barY}" width="${fmt(l+pw-sx(st.effCCC),1)}" height="${barH}" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>`;
+  const svg=$('chart-protect'),xMax=80,barTop=124,barBot=180;
+  // 帯の下に「現在」の印、その下に目盛り。文字の大きさ（最小サイズ）から段の位置を決める
+  const probe=Chart2D.chart({svg,W:SUB.W,H:SUB.H}),f=probe.fs(13),fT=probe.fs(14),fL=probe.fs(16);
+  const curY=barBot+12+f,tickTop=curY+6;
+  const c=Chart2D.chart({svg,W:SUB.W,H:SUB.H,autoMargin:false,margin:{l:64,r:24,t:barTop,b:SUB.H-tickTop},
+    x:{min:0,max:xMax,ticks:[0,20,40,60,80],grid:false,label:'電解質濃度 [mmol/L]',labelPos:tickTop+8+fT+10+fL},
+    y:{min:0,max:1,ticks:[],grid:false}});
+  const e=Math.min(st.effCCC,xMax),xE=c.sx(e),xN=c.sx(Math.min(st.conc,xMax));
+  const anchorAt=(x,str,fs)=>{const w=Chart2D.textWidth(str,fs)/2;return x>c.x1-w?'end':x<c.x0+w?'start':'middle';};
+  let s=c.axes({axes:false});
+  s+=c.text(SUB.W/2,24,'凝析に必要な電解質濃度',{fs:16,weight:'bold',fill:'var(--ink)',anchor:'middle',avoid:false});
+  s+=c.text(SUB.W/2,50,'保護コロイドを増やすほど、凝析には多量の電解質が要る',{fs:13,fill:'var(--ink2)',anchor:'middle',avoid:false});
+  s+=`<rect x="${fmt(c.x0,1)}" y="${barTop}" width="${fmt(xE-c.x0,1)}" height="${barBot-barTop}" fill="#d1fae5" stroke="#10b981" stroke-width="1.5"/>`;
+  s+=`<rect x="${fmt(xE,1)}" y="${barTop}" width="${fmt(c.x1-xE,1)}" height="${barBot-barTop}" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>`;
   // 帯の幅が文字より狭いときはラベルを出さない（枠外にはみ出さないように）
-  if(sx(st.effCCC)-l>=44)s+=`<text x="${fmt((l+sx(st.effCCC))/2,1)}" y="${barY+barH/2+4}" text-anchor="middle" font-size="12" font-weight="bold" fill="#047857">分散域</text>`;
-  if(l+pw-sx(st.effCCC)>=44)s+=`<text x="${fmt((sx(st.effCCC)+l+pw)/2,1)}" y="${barY+barH/2+4}" text-anchor="middle" font-size="12" font-weight="bold" fill="#b91c1c">凝析域</text>`;
-  const anchorAt=x=>x>l+pw-55?'end':x<l+55?'start':'middle';   // 端では文字を内側へ寄せる
-  s+=`<line x1="${fmt(sx(st.effCCC),1)}" y1="${barY-8}" x2="${fmt(sx(st.effCCC),1)}" y2="${barY+barH+8}" stroke="#0f766e" stroke-width="2"/><text x="${fmt(sx(st.effCCC),1)}" y="${barY-12}" text-anchor="${anchorAt(sx(st.effCCC))}" font-size="11" font-weight="bold" fill="#0f766e">実効CCC ${fmt(st.effCCC,0)} mmol/L</text>`;
-  s+=`<circle cx="${fmt(sx(st.conc),1)}" cy="${barY+barH+12}" r="5" fill="var(--accent)" stroke="#fff" stroke-width="2"/><line x1="${fmt(sx(st.conc),1)}" y1="${barY+barH+2}" x2="${fmt(sx(st.conc),1)}" y2="${barY+barH+12}" stroke="var(--accent)" stroke-width="2"/><text x="${fmt(sx(st.conc),1)}" y="${barY+barH+30}" text-anchor="${anchorAt(sx(st.conc))}" font-size="11" font-weight="bold" fill="var(--accent)">現在 ${fmt(st.conc,1)}</text>`;
-  s+=`<line x1="${l}" y1="${barY+barH+2}" x2="${l+pw}" y2="${barY+barH+2}" stroke="var(--axis)" stroke-width="1"/>`;
-  for(const v of [0,20,40,60,80])s+=`<text x="${sx(v)}" y="${barY+barH+48}" text-anchor="middle" font-size="11" fill="var(--ink2)">${v}</text>`;
-  s+=`<text x="${l+pw/2}" y="${hg-6}" text-anchor="middle" font-size="12" fill="var(--ink)">電解質濃度 [mmol/L]</text>`;
-  $('chart-protect').innerHTML=s;
+  const midY=(barTop+barBot)/2+f*.36;
+  if(xE-c.x0>=Chart2D.textWidth('分散域',f)+12)s+=c.text((c.x0+xE)/2,midY,'分散域',{fs:13,weight:'bold',fill:'#047857',anchor:'middle'});
+  if(c.x1-xE>=Chart2D.textWidth('凝析域',f)+12)s+=c.text((xE+c.x1)/2,midY,'凝析域',{fs:13,weight:'bold',fill:'#b91c1c',anchor:'middle'});
+  const cccText=`実効CCC ${fmt(st.effCCC,0)} mmol/L`,curText=`現在 ${fmt(st.conc,1)}`;
+  s+=`<line x1="${fmt(xE,1)}" y1="${barTop-8}" x2="${fmt(xE,1)}" y2="${barBot+8}" stroke="var(--teal)" stroke-width="2"/>`;
+  s+=c.text(xE,barTop-12,cccText,{fs:13,weight:'bold',fill:'var(--teal)',anchor:anchorAt(xE,cccText,f)});
+  s+=`<line x1="${fmt(c.x0,1)}" y1="${barBot+2}" x2="${fmt(c.x1,1)}" y2="${barBot+2}" stroke="var(--axis)" stroke-width="1"/>`;
+  s+=`<line x1="${fmt(xN,1)}" y1="${barBot+2}" x2="${fmt(xN,1)}" y2="${barBot+10}" stroke="var(--accent)" stroke-width="2"/><circle cx="${fmt(xN,1)}" cy="${barBot+10}" r="5" fill="var(--accent)" stroke="#fff" stroke-width="2"/>`;
+  s+=c.text(xN,curY+4,curText,{fs:13,weight:'bold',fill:'var(--accent)',anchor:anchorAt(xN,curText,f),attrs:HALO});
+  Chart2D.render(svg,s,{chart:c,label:`凝析に必要な電解質濃度（実効CCC ${fmt(st.effCCC,0)} mmol/L、現在 ${fmt(st.conc,1)} mmol/L、${st.status}）`});
 }
 function drawProtect(){
   const st=protectState();
   $('p-protect-val').textContent=st.protect;$('p-conc-val').textContent=fmt(st.conc,1);
-  const sc=st.status==='分散（保護されている）'?'#2563eb':st.status==='凝析しやすい'?'#f97316':'#dc2626';
+  const sc=stateColor(st.status==='分散（保護されている）'?0:st.status==='凝析しやすい'?1:2);
   $('badges-protect').innerHTML=`<span class="badge"><strong style="color:${sc}">${st.status}</strong></span><span class="badge">保護量 <strong>${st.protect} ％</strong></span><span class="badge solution">実効CCC <strong>${fmt(st.effCCC,0)} mmol/L</strong></span><span class="badge">電解質 <strong>${fmt(st.conc,1)} mmol/L</strong></span><span class="badge">例：墨汁・金コロイド</span>`;
   drawProtectModel(st);drawProtectGraph(st);
 }
@@ -1164,12 +1217,6 @@ function electroState(){
   const goesRight=(c.sign<0)?anodeRight:!anodeRight; // 負→陽極、正→陰極
   return{volt,conc,time,c,mobility,speed,disp,anodeRight,goesRight};
 }
-// U字管に沿った移動経路（源の腕→底のチャンネル→目的の腕）
-function ePathPt(t,sx,tx,armTopY,chY){
-  if(t<0.30)return [sx,armTopY+(chY-armTopY)*(t/0.30)];
-  if(t<0.70)return [sx+(tx-sx)*((t-0.30)/0.40),chY];
-  return [tx,chY+(armTopY-chY)*((t-0.70)/0.30)];
-}
 // 板状の電極（薄い金属板を溶液に差し込む）
 function ePlate(cx,color,sign,label){
   return `<rect x="${cx-13}" y="118" width="26" height="150" rx="3" fill="#b6bcc6" stroke="#4b5563" stroke-width="2"/><rect x="${cx-9}" y="123" width="6" height="141" rx="2" fill="#d8dce3"/><circle cx="${cx}" cy="101" r="14" fill="${color}"/><text x="${cx}" y="106" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">${sign}</text><text x="${cx}" y="81" text-anchor="middle" font-size="13" font-weight="bold" fill="${color}">${label}</text>`;
@@ -1183,21 +1230,24 @@ function drawElectroModel(st){
   const clamp=v=>Math.max(topY+14,Math.min(chTop-14,v));lB=clamp(lB);rB=clamp(rB);
   const Lx=(lx0+lx1)/2,Rx=(rx0+rx1)/2,chY=(chTop+botY)/2;
   let s=`<defs><marker id="electro-arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 9 4.5 L 0 9 Z" fill="${col}"/></marker></defs>`;
-  s+=`<text x="390" y="34" text-anchor="middle" font-size="${22*FS}" font-weight="900" fill="${col}">${c.name}（${c.charge}コロイド）</text>`;
-  s+=`<text x="390" y="58" text-anchor="middle" font-size="${13*FS}" font-weight="bold" fill="var(--ink2)">${st.volt<=0?'電圧 0：移動しない':(sign>0?'正コロイドは陰極(−)へ移動':'負コロイドは陽極(＋)へ移動')}</text>`;
+  s+=`<text x="390" y="${FS>1?37:34}" text-anchor="middle" font-size="${22*FS}" font-weight="900" fill="${col}">${c.name}（${c.charge}コロイド）</text>`;
+  s+=`<text x="390" y="${FS>1?66:58}" text-anchor="middle" font-size="${13*(FS>1?1.3:1)}" font-weight="bold" fill="var(--ink2)">${st.volt<=0?'電圧 0：移動しない':(sign>0?'正コロイドは陰極(−)へ移動':'負コロイドは陽極(＋)へ移動')}</text>`;
   // 溶媒（無色）と色付きコロイド溶液（境界が移動）
   s+=`<rect x="${lx0}" y="${topY}" width="${lx1-lx0}" height="${botY-topY}" fill="#f4f8fd"/><rect x="${rx0}" y="${topY}" width="${rx1-rx0}" height="${botY-topY}" fill="#f4f8fd"/>`;
   s+=`<rect x="${lx0}" y="${chTop}" width="${rx1-lx0}" height="${botY-chTop}" fill="${col}" opacity="0.24"/>`;
   s+=`<rect x="${lx0}" y="${fmt(lB,1)}" width="${lx1-lx0}" height="${fmt(chTop-lB,1)}" fill="${col}" opacity="0.24"/>`;
   s+=`<rect x="${rx0}" y="${fmt(rB,1)}" width="${rx1-rx0}" height="${fmt(chTop-rB,1)}" fill="${col}" opacity="0.24"/>`;
   s+=`<line x1="${lx0}" y1="${fmt(lB,1)}" x2="${lx1}" y2="${fmt(lB,1)}" stroke="${col}" stroke-width="2.5"/><line x1="${rx0}" y1="${fmt(rB,1)}" x2="${rx1}" y2="${fmt(rB,1)}" stroke="${col}" stroke-width="2.5"/>`;
-  // 移動する粒子（同じ粒子が経路上を連続移動：消えたり現れたりしない）
-  const srcX=st.goesRight?Lx:Rx,tgtX=st.goesRight?Rx:Lx,N=12;
+  // 移動する粒子：色の付いた範囲（源の腕の境界 → 底の管 → 目的の腕の境界）に並べる。
+  // 境界と同じ量だけ U 字管に沿って進むので、粒子の先頭・末尾は色の境界と一致する
+  const srcX=st.goesRight?Lx:Rx,tgtX=st.goesRight?Rx:Lx,srcB=st.goesRight?lB:rB,tgtB=st.goesRight?rB:lB;
+  const legV=chY-baseline,legH=Math.abs(tgtX-srcX),pathLen=2*legV+legH;
+  const sA=(srcB-baseline)+12,sB=pathLen+(baseline-tgtB)-12;   // 境界から粒子の半径ぶん内側
+  const along=u=>u<legV?[srcX,baseline+u,true]:u<legV+legH?[srcX+(tgtX-srcX)*(u-legV)/legH,chY,false]:[tgtX,chY-(u-legV-legH),true];
+  const N=14,OFF=[-44,-26,26,44];   // 腕では電極板（中央 ±13）を避けて左右にずらす
   for(let i=0;i<N;i++){
-    const base=0.06+0.82*(i/(N-1));
-    const t=Math.max(0.03,Math.min(0.97,base+disp*0.9));
-    const p=ePathPt(t,srcX,tgtX,baseline-4,chY);
-    const px=p[0]+((i%5)-2)*11,py=p[1]+(((i*7)%5)-2)*7;
+    const p=along(sA+(sB-sA)*(i+.5)/N),j=OFF[(i*3)%4];
+    const px=p[2]?p[0]+j:p[0],py=p[2]?p[1]:p[1]+j*.3;
     s+=`<circle cx="${fmt(px,1)}" cy="${fmt(py,1)}" r="8" fill="${col}" stroke="#1f2937" stroke-width="1.5"/><text x="${fmt(px,1)}" y="${fmt(py+3.4,1)}" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">${ch}</text>`;
   }
   // 管の外形と仕切り
@@ -1210,6 +1260,7 @@ function drawElectroModel(st){
   if(st.volt>0&&disp>0.01){const dir=st.goesRight?1:-1;s+=`<line x1="${390-dir*40}" y1="250" x2="${390+dir*40}" y2="250" stroke="${col}" stroke-width="4" marker-end="url(#electro-arrow)"/><text x="390" y="236" text-anchor="middle" font-size="12" font-weight="bold" fill="${col}">コロイドが移動</text>`;}
   s+=`<text x="390" y="${botY+30}" text-anchor="middle" font-size="${13*FS}" font-weight="bold" fill="var(--ink2)">${c.name}（表面電荷 ${c.charge}）を含む溶液の色が ${st.volt<=0?'—':(st.goesRight?'右':'左')}の電極側へ移動する</text>`;
   $('model-electro').innerHTML=s;
+  $('model-electro').setAttribute('aria-label',`U字管による電気泳動の模式図（${c.name}、${c.charge}コロイド、${st.volt<=0?'電圧 0':(st.goesRight?'右':'左')+'の電極側へ移動'}）`);
 }
 function buildEColloidRow(){
   const row=$('e-colloid-row');row.innerHTML='';
@@ -1240,6 +1291,11 @@ document.querySelector('.reset-btn[data-reset="electro"]').addEventListener('cli
 
 drawBoiling();drawFreezing();drawOsmosis();drawColloid();
 buildEColloidRow();drawSalt();drawProtect();drawElectro();
+// 表示の大きさが変わったら（窓の幅・全画面・タブ・入れ替え）描き直す。
+// 文字の最小サイズ（chart2d.js）で文字が大きくなるので、ラベルの置き場所も選び直す
+[['chart-boiling',drawBoiling],['chart-boiling-zoom',drawBoiling],['chart-freezing',drawFreezing],['chart-osmosis',drawOsmosis],
+ ['chart-dlvo',()=>{if(showDLVO)drawDLVO(colloidState());}],['chart-salt',()=>drawSaltGraph(saltState())],['chart-protect',()=>drawProtectGraph(protectState())]]
+  .forEach(([id,fn])=>Chart2D.watch($(id),fn));
 </script>
 <script src="site-shell.js"></script>
 </body>

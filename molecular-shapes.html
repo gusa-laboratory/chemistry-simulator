@@ -264,11 +264,16 @@ const colors={H:'#f8fafc',O:'#ef4444',N:'#2563eb',Cl:'#22c55e',C:'#374151',Be:'#
 const outlines={H:'#94a3b8',O:'#b91c1c',N:'#1d4ed8',Cl:'#15803d',C:'#111827',Be:'#64748b',B:'#b45309',F:'#0f766e',P:'#c2410c',S:'#a16207'};
 const radii={H:13,O:18,N:18,Cl:21,C:18,Be:18,B:18,F:17,P:21,S:21};
 
+// 2Dの構造式・電子式は原子のつながりだけを表し、結合角は表さない。紙面の角度と実際の形が違う分子にだけ注記を出す
+// （H₂O は直線に、NH₃・BF₃ は T 字に、CH₄ は十字に、SF₆ は六角形に描いている。CO₂・BeCl₂ は直線形なので描いた形のまま）
+const FORMULA_ANGLE_NOTE=new Set(['h2o','nh3','ch4','bf3','sf6']);
 function formulaSVG(key,lewis){
  const d=formulaData[key],bondGroups=[],compact=.85,px=x=>lewis?210+(x-210)*compact:x,py=y=>lewis?150+(y-150)*compact:y;
  d.bonds.forEach(b=>{const mx=(b[0]+b[2])/2,my=(b[1]+b[3])/2,dx=b[2]-b[0],dy=b[3]-b[1],n=Math.hypot(dx,dy)||1;let ux=dx/n,uy=dy/n;if(ux<-.001||(Math.abs(ux)<.001&&uy<0)){ux=-ux;uy=-uy}let g=bondGroups.find(x=>Math.abs(x.ux*ux+x.uy*uy)>.98&&Math.hypot(x.mx-mx,x.my-my)<31);if(g){g.lines.push(b);g.mx=(g.mx*(g.lines.length-1)+mx)/g.lines.length;g.my=(g.my*(g.lines.length-1)+my)/g.lines.length}else bondGroups.push({mx,my,ux,uy,lines:[b]})});
  const bonds=lewis?bondGroups.map(g=>{const nx=-g.uy,ny=g.ux,count=g.lines.length;return g.lines.map((_,i)=>{const along=(i-(count-1)/2)*18,cx=px(g.mx+g.ux*along),cy=py(g.my+g.uy*along);return `<circle class="shared-electron" cx="${cx-nx*7}" cy="${cy-ny*7}" r="5"/><circle class="shared-electron" cx="${cx+nx*7}" cy="${cy+ny*7}" r="5"/>`}).join('')}).join(''):d.bonds.map(b=>`<line class="bond" x1="${b[0]}" y1="${b[1]}" x2="${b[2]}" y2="${b[3]}"/>`).join(''),atoms=d.atoms.map(a=>`<text class="atom ${a[0]}" x="${px(a[1])}" y="${py(a[2])}">${a[0]}</text>`).join(''),pairs=lewis?d.pairs.map(p=>{const cx=px((p[0]+p[2])/2),cy=py((p[1]+p[3])/2),hx=(p[2]-p[0])/2,hy=(p[3]-p[1])/2;return `<circle class="nonshared-electron" cx="${cx-hx}" cy="${cy-hy}" r="5"/><circle class="nonshared-electron" cx="${cx+hx}" cy="${cy+hy}" r="5"/>`}).join(''):'';
- return `<svg viewBox="0 0 420 300" role="img" aria-label="${molecules[key].label}の${lewis?'電子式':'構造式'}"><style>.bond{stroke:#111827;stroke-width:7;stroke-linecap:square}.atom{font:400 62px Arial,'Yu Gothic',sans-serif;fill:#111827;text-anchor:middle;dominant-baseline:middle}.shared-electron{fill:#0891b2}.nonshared-electron{fill:#7c3aed}</style>${bonds}${pairs}${atoms}</svg>`
+ const m=molecules[key],kind=lewis?'電子式':'構造式',note=FORMULA_ANGLE_NOTE.has(key),viewH=note?352:300;
+ const noteText=note?`<text class="angle-note" x="210" y="318" font-weight="700">${kind}は結合角を表さない</text><text class="angle-note" x="210" y="343">実際は${m.shape}（${m.angle}）→ 形は3Dで見る</text>`:'';
+ return `<svg class="ms-formula" viewBox="0 0 420 ${viewH}" role="img" aria-label="${m.name}（${m.label}）の${kind}${note?`。${kind}は結合角を表さない。実際の形は${m.shape}、結合角${m.angle}`:''}"><style>.ms-formula .bond{stroke:#111827;stroke-width:7;stroke-linecap:square}.ms-formula .atom{font:400 62px Arial,'Yu Gothic',sans-serif;fill:#111827;text-anchor:middle;dominant-baseline:middle}.ms-formula .shared-electron{fill:#0891b2}.ms-formula .nonshared-electron{fill:#7c3aed}.ms-formula .angle-note{font-family:'Yu Gothic',Meiryo,sans-serif;font-size:19px;fill:var(--ink2);text-anchor:middle}</style>${bonds}${pairs}${atoms}${noteText}</svg>`
 }
 
 // 3Dモデルの球の大きさ。state.model で切り替える

@@ -16,8 +16,9 @@
     --blue:var(--t-blue); --deep:var(--t-blue-deep); --ink:var(--t-ink); --ink2:var(--t-ink2); --ink3:var(--t-ink3);
     --bg:var(--t-bg); --card:var(--t-card); --line:var(--t-line); --accent:var(--t-accent);
     --grid:var(--t-grid); --axis:var(--t-axis);
-    /* 化学種の色。この教材固有なのでトークンには上げない */
-    --h2:var(--t-sky); --i2:var(--t-violet); --hi:var(--t-orange); --n2:var(--t-blue); --nh3:var(--t-green);
+    /* 化学種の色。この教材固有なのでトークンには上げない。
+       HI は赤。オレンジ（--t-orange）だと強調色 --accent（--t-accent）と見分けにくい */
+    --h2:var(--t-sky); --i2:var(--t-violet); --hi:var(--t-red); --n2:var(--t-blue); --nh3:var(--t-green);
     --ok:var(--t-green); --no:var(--t-mute);
     --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
   }
@@ -476,11 +477,12 @@
       </div>
       <div class="side">
         <div class="card law">
-          <div class="eqline">A + B ⇄ 2C</div>
+          <div class="eqline">H₂ + I₂ ⇄ 2HI</div>
           <div class="diagram-block">
             <span class="diagram-label">YIELD (%) vs TEMPERATURE</span>
-            <svg id="cont-shiftt" viewBox="0 0 300 150" role="img" aria-label="温度と生成物の割合の関係"></svg>
+            <svg id="cont-shiftt" viewBox="0 0 300 150" role="img" aria-label="温度と HI の割合の関係"></svg>
           </div>
+          <p class="real-note"><b>このタブの反応は模型</b>　発熱・吸熱の切り替えと反応エンタルピーの大きさは、温度による移動を見るための模型の値。実際の H₂ + I₂ → 2HI は ΔH 約 −9 kJ（HI 2 mol ができるとき）。</p>
         </div>
         <div class="card">
           <h2>変数（スライダーで操作）</h2>
@@ -545,6 +547,7 @@
 
 <footer>大阪女学院中学校・高等学校　Yuto Yamaguchi</footer>
 
+<script src="chart2d.js"></script>
 <script>
 /* ============================================================
    共通の道具（gas-laws / equilibrium と同じ作法）
@@ -553,96 +556,26 @@ const $ = id => document.getElementById(id);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const fmt = (x, d = 0) => (+x).toFixed(d);
 
-const SUP = ['⁰','¹','²','³','⁴','⁵','⁶','⁷','⁸','⁹'];
-function fmtSci(x) {
-  if (!isFinite(x)) return '—';
-  if (x === 0) return '0';
-  const sign = x < 0 ? '−' : '';
-  x = Math.abs(x);
-  if (x >= 0.01 && x < 1000) return sign + x.toPrecision(3);
-  let e = Math.floor(Math.log10(x));
-  let m = (x / Math.pow(10, e)).toPrecision(3);
-  if (+m >= 10) { m = (+m / 10).toPrecision(3); e++; }
-  const es = String(e).split('').map(c => (c === '-' ? '⁻' : SUP[+c])).join('');
-  return `${sign}${m}×10${es}`;
-}
+// 表示用の数の書式（負は「−」）。fmt は SVG の座標にも使うので「-」のまま残す
+const nf = Chart2D.fmt;
+const fmtSci = x => Chart2D.fmtSci(x);
 
-const W = 760, H = 480, ML = 78, MR = 26, MT = 26, MB = 62;
-const PW = W - ML - MR, PH = H - MT - MB;
-
-function scales(xMin, xMax, yMin, yMax) {
-  return {
-    sx: x => ML + ((x - xMin) / (xMax - xMin)) * PW,
-    sy: y => MT + PH - ((y - yMin) / (yMax - yMin)) * PH,
-  };
-}
-
-function frame(o) {
-  const xMin = o.xMin ?? 0, yMin = o.yMin ?? 0;
-  const { sx, sy } = scales(xMin, o.xMax, yMin, o.yMax);
-  let s = '';
-  for (const t of o.xTicks) {
-    if (t.v === xMin) continue;
-    s += `<line x1="${fmt(sx(t.v),1)}" y1="${MT}" x2="${fmt(sx(t.v),1)}" y2="${MT + PH}" stroke="var(--grid)" stroke-width="1"/>`;
-  }
-  for (const t of o.yTicks) {
-    if (t.v === yMin) continue;
-    s += `<line x1="${ML}" y1="${fmt(sy(t.v),1)}" x2="${ML + PW}" y2="${fmt(sy(t.v),1)}" stroke="var(--grid)" stroke-width="1"/>`;
-  }
-  s += `<line x1="${ML}" y1="${fmt(sy(yMin),1)}" x2="${ML + PW}" y2="${fmt(sy(yMin),1)}" stroke="var(--axis)" stroke-width="1.5"/>`;
-  s += `<line x1="${ML}" y1="${MT}" x2="${ML}" y2="${MT + PH}" stroke="var(--axis)" stroke-width="1.5"/>`;
-  for (const t of o.xTicks) s += `<text x="${fmt(sx(t.v),1)}" y="${MT + PH + 22}" text-anchor="middle" font-size="14" fill="var(--ink2)">${t.label}</text>`;
-  for (const t of o.yTicks) s += `<text x="${ML - 10}" y="${fmt(sy(t.v) + 5,1)}" text-anchor="end" font-size="14" fill="var(--ink2)">${t.label}</text>`;
-  s += `<text x="${ML + PW / 2}" y="${H - 14}" text-anchor="middle" font-size="16" fill="var(--ink)">${o.xLabel}</text>`;
-  s += `<text x="20" y="${MT + PH / 2}" text-anchor="middle" font-size="16" fill="var(--ink)" transform="rotate(-90 20 ${MT + PH / 2})">${o.yLabel}</text>`;
-  return { sx, sy, axesSvg: s };
-}
-
-function ticks(min, max, step, dec) {
-  const out = [];
-  for (let v = min; v <= max + step * 1e-6; v += step) out.push({ v, label: fmt(v, dec ?? 0) });
-  return out;
-}
-
-function polyline(pts, sx, sy, stroke, width, dash) {
-  if (!pts.length) return '';
-  const d = pts.map((p, i) => (i ? 'L' : 'M') + fmt(sx(p[0]), 1) + ' ' + fmt(sy(p[1]), 1)).join(' ');
-  return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
-}
+// グラフの枠・目盛り・折れ線・凡例・ラベルの重なり回避・ホバーは chart2d.js
+const W = 760, H = 480;
+const FRAME = { W, H, margin: { l: 78, r: 26, t: 26, b: 62 } };
+const mkChart = (id, x, y, extra) => Chart2D.chart(Object.assign({ svg: $(id) }, FRAME, { x, y }, extra || {}));
+// 右カラムの小さいグラフ（viewBox 300×150）
+const mkMini = (id, x, y, margin) => Chart2D.chart({
+  svg: $(id), W: 300, H: 150, margin: margin || { l: 44, r: 14, t: 10, b: 42 },
+  fontTick: 11, fontLabel: 11.5, x, y,
+});
+const show = (id, s, o) => Chart2D.render($(id), s, o);
+// 軸のない手描きの図は固定座標で組んであるので、文字の最小サイズ（fitText）を当てない。
+// 当てると狭い画面で文字だけが大きくなり、隣の文字と重なる
+const showFixed = (id, s, o) => { const svg = $(id); if (svg) svg.setAttribute('data-fit', 'no'); Chart2D.render(svg, s, o); };
 
 function setReadout(el, rows) {
   el.innerHTML = rows.map(r => `<span class="k">${r[0]}</span><span class="v${r[2] ? ' dep' : ''}">${r[1]}</span>`).join('');
-}
-
-function chartLegend(items, x, y) {
-  let s = '', dx = 0;
-  for (const it of items) {
-    const label = String(it.label);
-    // 全角と半角で幅が倍ちがうので、文字ごとに数えないと項目が詰まって重なる
-    const w = [...label].reduce((a, ch) => a + (ch.charCodeAt(0) < 128 ? 7.4 : 13.2), 0);
-    s += `<rect x="${fmt(x + dx,1)}" y="${y - 9}" width="12" height="12" rx="3" fill="${it.color}"/>`;
-    s += `<text x="${fmt(x + dx + 17,1)}" y="${y + 1}" font-size="13" fill="var(--ink2)" font-weight="700">${label}</text>`;
-    dx += 30 + w;
-  }
-  return s;
-}
-
-function attachHover(svgId, tipId, getState) {
-  const svg = $(svgId), tip = $(tipId);
-  svg.addEventListener('pointermove', ev => {
-    const st = getState();
-    const rect = svg.getBoundingClientRect();
-    const px = (ev.clientX - rect.left) / rect.width * W;
-    const xData = st.xMin + (px - ML) / PW * (st.xMax - st.xMin);
-    if (xData < st.domain[0] || xData > st.domain[1]) { tip.style.display = 'none'; return; }
-    tip.innerHTML = st.lines(xData).join('<br>');
-    tip.style.display = 'block';
-    const wr = svg.parentElement.getBoundingClientRect();
-    let left = ev.clientX - wr.left + 14, top = ev.clientY - wr.top - 10;
-    if (left + tip.offsetWidth > wr.width - 8) left -= tip.offsetWidth + 28;
-    tip.style.left = left + 'px'; tip.style.top = top + 'px';
-  });
-  svg.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
 }
 
 // 決定的疑似乱数（seed 固定）。再描画で粒子の散らばりが飛ばないようにする
@@ -829,7 +762,8 @@ function drawCollide() {
   // 下段：このぶつかり方のエネルギーと山の高さ
   const GX0 = 96, GX1 = W - 56, GY = 396;
   const gx = e => GX0 + clamp(e / COL_EMAX, 0, 1) * (GX1 - GX0);
-  s += `<text x="${BX}" y="${GY - 34}" font-size="13" font-weight="800" fill="var(--ink3)">ぶつかったときのエネルギー</text>`;
+  // 見出しは Eₐ の札より1段上に置く（狭い画面で文字が大きくなっても札と重ならない）
+  s += `<text x="${BX}" y="${GY - 48}" font-size="13" font-weight="800" fill="var(--ink3)">ぶつかったときのエネルギー</text>`;
   s += `<line x1="${GX0}" y1="${GY + 26}" x2="${GX1}" y2="${GY + 26}" stroke="var(--axis)" stroke-width="1.5"/>`;
   for (let e = 0; e <= COL_EMAX; e += 15) {
     s += `<line x1="${fmt(gx(e),1)}" y1="${GY + 26}" x2="${fmt(gx(e),1)}" y2="${GY + 31}" stroke="var(--axis)" stroke-width="1.2"/>`;
@@ -848,7 +782,7 @@ function drawCollide() {
   s += `<line x1="${fmt(gx(COL_EA),1)}" y1="${GY - 16}" x2="${fmt(gx(COL_EA),1)}" y2="${GY + 34}" stroke="var(--blue)" stroke-width="2.4"/>`;
   s += `<text x="${fmt(gx(COL_EA),1)}" y="${GY - 22}" text-anchor="middle" font-size="13" font-weight="850" fill="var(--blue)">Eₐ = ${fmt(COL_EA, 0)}</text>`;
 
-  $('chart-collide').innerHTML = s;
+  showFixed('chart-collide', s);
 
   // 数えた結果
   const c = colCount();
@@ -876,22 +810,6 @@ function drawCollide() {
 // 前半は反応物の高さ(0)から山(Ea)へ、後半は山から生成物(ΔH)へ。
 // なめらかな階段関数 s(t)=t²(3−2t) を使うので、つなぎ目の傾きが 0 になり
 // 山の頂上はちょうど Ea、両端はちょうど 0 と ΔH になる
-// ラベルのおおよその外接矩形。文字数から幅を見積もる（実測との差は余白で吸収する）
-function labelRect(x, y, text, anchor, fs) {
-  const w = [...text].reduce((s, ch) => s + (ch.charCodeAt(0) < 128 ? fs * 0.58 : fs * 1.02), 0);
-  const x0 = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
-  return { x0, x1: x0 + w, y0: y - fs, y1: y + fs * 0.3 };
-}
-const rectsOverlap = (a, b) => a.x0 < b.x1 - 1 && b.x0 < a.x1 - 1 && a.y0 < b.y1 - 1 && b.y0 < a.y1 - 1;
-// 候補の置き場所を順に試し、すでに置いた文字と重ならない最初の場所を返す
-function placeLabel(cands, text, fs, taken) {
-  for (const c of cands) {
-    const r = labelRect(c.x, c.y, text, c.anchor, fs);
-    if (!taken.some(t => rectsOverlap(r, t))) return { ...c, rect: r };
-  }
-  return { ...cands[0], rect: labelRect(cands[0].x, cands[0].y, text, cands[0].anchor, fs) };
-}
-
 const smooth = t => t * t * (3 - 2 * t);
 function energyAt(x, Ea, dH) {
   return x <= 0.5 ? Ea * smooth(x / 0.5) : Ea + (dH - Ea) * smooth((x - 0.5) / 0.5);
@@ -927,36 +845,47 @@ function drawEnergy() {
   // 分子のエネルギーが山より高いとき、その高さの線が枠の外へ出てしまうので
   // 縦軸の上限は山と分子のエネルギーの大きい方に合わせる
   const yMin = Math.min(0, p.dH) - 20, yMax = Math.max(p.Ea, p.E) + 30;
-  const f = frame({
-    xMin: 0, xMax: 1, yMin, yMax,
-    xTicks: [], yTicks: ticks(Math.ceil(yMin / 20) * 20, yMax, 20, 0),
-    xLabel: '反応の進み方', yLabel: 'エネルギー（kJ/mol）',
-  });
-  const { sx, sy } = f;
-  let s = f.axesSvg;
+  const c = mkChart('chart-energy',
+    { min: 0, max: 1, ticks: [], label: '反応の進み方' },
+    { min: yMin, max: yMax, ticks: { step: 20 }, label: 'エネルギー（kJ/mol）' });
+  const { sx, sy } = c;
+  let s = c.axes();
+  s += c.legend([{ color: 'var(--blue)', label: '山＝活性化エネルギー' }]);
 
   // エネルギー曲線
-  const pts = [];
-  for (let i = 0; i <= 300; i++) { const x = i / 300; pts.push([x, energyAt(x, p.Ea, p.dH)]); }
-  s += polyline(pts, sx, sy, 'var(--blue)', 3.4);
+  s += c.path(Chart2D.sample(x => energyAt(x, p.Ea, p.dH), 0, 1, 300), { color: 'var(--blue)', width: 3.4 });
 
   // 反応物・生成物の高さの目安線
-  s += `<line x1="${ML}" y1="${fmt(sy(0),1)}" x2="${fmt(sx(0.5),1)}" y2="${fmt(sy(0),1)}" stroke="var(--axis)" stroke-width="1" stroke-dasharray="4 4"/>`;
-  s += `<line x1="${fmt(sx(0.5),1)}" y1="${fmt(sy(p.dH),1)}" x2="${ML + PW}" y2="${fmt(sy(p.dH),1)}" stroke="var(--axis)" stroke-width="1" stroke-dasharray="4 4"/>`;
-  const taken = [];
-  const put = (x, y, text, anchor, fs, fill, weight) => {
-    taken.push(labelRect(x, y, text, anchor, fs));
-    return `<text x="${fmt(x,1)}" y="${fmt(y,1)}"${anchor !== 'start' ? ` text-anchor="${anchor}"` : ''} font-size="${fs}" font-weight="${weight || 800}" fill="${fill}">${text}</text>`;
+  s += c.line(0, 0, 0.5, 0, { width: 1, dash: '4 4' });
+  s += c.line(0.5, p.dH, 1, p.dH, { width: 1, dash: '4 4' });
+  // いまの分子の位置（先に置き、反応物・生成物の名前がこの点を避けられるようにする）
+  const ok = p.E >= p.Ea;
+  const bx = ok ? 1 : climbX(p.E, p.Ea);
+  const by = ok ? p.dH : p.E;
+  const dotSvg = c.dot(bx, by, { r: 11, fill: ok ? 'var(--ok)' : 'var(--no)', width: 2.8 });
+  // 名前は線の上が定位置。点と重なるときだけ線の下へ移す（曲線は気にしない）
+  const nearDot = new Chart2D.Placer(null);
+  nearDot.add({ x0: sx(bx) - 13, x1: sx(bx) + 13, y0: sy(by) - 13, y1: sy(by) + 13 });
+  const nameAt = (cands, text) => {
+    const q = nearDot.place(cands, text, c.fs(14));
+    return c.text(q.x, q.y, text, { fs: 14, weight: 800, anchor: q.anchor });
   };
-  s += put(sx(0.02), sy(0) - 9, 'H₂ + I₂', 'start', 14, 'var(--ink2)');
-  s += put(sx(0.98), sy(p.dH) - 9, '2HI', 'end', 14, 'var(--ink2)');
+  s += nameAt([
+    { x: sx(0.02), y: sy(0) - 9, anchor: 'start' },
+    { x: sx(0.02), y: sy(0) + 22, anchor: 'start' },
+  ], 'H₂ + I₂');
+  s += nameAt([
+    { x: sx(0.98), y: sy(p.dH) - 9, anchor: 'end' },
+    { x: sx(0.98), y: sy(p.dH) + 22, anchor: 'end' },
+  ], '2HI');
 
   // 活性化エネルギーの矢印（反応物の高さ → 山の頂上）
   const ax = sx(0.5) - 66;
   s += `<line x1="${fmt(ax,1)}" y1="${fmt(sy(0),1)}" x2="${fmt(ax,1)}" y2="${fmt(sy(p.Ea),1)}" stroke="var(--blue)" stroke-width="2"/>`;
   s += `<path d="M${fmt(ax,1)} ${fmt(sy(p.Ea),1)} l-4.5 9 h9 z" fill="var(--blue)"/>`;
   s += `<path d="M${fmt(ax,1)} ${fmt(sy(0),1)} l-4.5 -9 h9 z" fill="var(--blue)"/>`;
-  s += put(ax - 8, (sy(0) + sy(p.Ea)) / 2 + 5, `Eₐ ${fmt(p.Ea, 0)}`, 'end', 14, 'var(--blue)', 850);
+  c.avoidCurve([[c.ix(ax), 0], [c.ix(ax), p.Ea]]);
+  s += c.text(ax - 8, (sy(0) + sy(p.Ea)) / 2 + 5, `Eₐ ${fmt(p.Ea, 0)}`, { fs: 14, weight: 850, fill: 'var(--blue)', anchor: 'end' });
 
   // 反応エンタルピーの矢印（反応物 → 生成物）
   if (Math.abs(p.dH) > 0.5) {
@@ -965,37 +894,32 @@ function drawEnergy() {
     s += `<line x1="${fmt(hx,1)}" y1="${fmt(sy(0),1)}" x2="${fmt(hx,1)}" y2="${fmt(sy(p.dH),1)}" stroke="${col2}" stroke-width="2"/>`;
     s += `<path d="M${fmt(hx,1)} ${fmt(sy(p.dH),1)} l-4.5 ${p.dH < 0 ? -9 : 9} h9 z" fill="${col2}"/>`;
     // 縦軸が縮むと矢印の中点が「2HI」と重なるので、こちらも空き場所を探す
-    const hLabel = `ΔH ${p.dH < 0 ? '−' : '+'}${fmt(Math.abs(p.dH), 0)}`;
     const hmid = (sy(0) + sy(p.dH)) / 2 + 5;
-    const hspot = placeLabel([
+    s += c.put([
       { x: hx + 9, y: hmid, anchor: 'start' },
       { x: hx - 9, y: hmid, anchor: 'end' },
       { x: hx + 9, y: hmid - 17, anchor: 'start' },
       { x: hx + 9, y: hmid + 17, anchor: 'start' },
-    ], hLabel, 14, taken);
-    s += put(hspot.x, hspot.y, hLabel, hspot.anchor, 14, col2, 850);
+      { x: hx - 9, y: hmid + 22, anchor: 'end' },
+      { x: hx - 9, y: hmid - 22, anchor: 'end' },
+    ], `ΔH ${nf(p.dH, 0, { sign: true })}`, { fs: 14, weight: 850, fill: col2 });
   }
 
   // いまの分子のエネルギーの高さと、そこまでしか登れないこと
-  const ok = p.E >= p.Ea;
-  const bx = ok ? 1 : climbX(p.E, p.Ea);
-  const by = ok ? p.dH : p.E;
-  s += `<line x1="${ML}" y1="${fmt(sy(p.E),1)}" x2="${ML + PW}" y2="${fmt(sy(p.E),1)}" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="6 5"/>`;
-  // 反応物・生成物の高さと重なりやすいので、空いている置き場所を探して置く
-  const eLabel = `分子のエネルギー ${fmt(p.E, 1)}`;
-  const spot = placeLabel([
-    { x: ML + PW - 6, y: sy(p.E) - 8, anchor: 'end' },
-    { x: ML + 6, y: sy(p.E) - 8, anchor: 'start' },
-    { x: ML + PW - 6, y: sy(p.E) + 20, anchor: 'end' },
-    { x: ML + 6, y: sy(p.E) + 20, anchor: 'start' },
-    { x: sx(0.5), y: sy(p.E) - 8, anchor: 'middle' },
-    { x: sx(0.5), y: sy(p.E) + 20, anchor: 'middle' },
-  ], eLabel, 13, taken);
-  s += put(spot.x, spot.y, eLabel, spot.anchor, 13, 'var(--accent)', 850);
-  s += `<circle cx="${fmt(sx(bx),1)}" cy="${fmt(sy(by),1)}" r="11" fill="${ok ? 'var(--ok)' : 'var(--no)'}" stroke="#fff" stroke-width="2.8"/>`;
-  s += chartLegend([{ color: 'var(--blue)', label: '山＝活性化エネルギー' }], ML + 8, MT + 18);
+  s += c.hline(p.E, { color: 'var(--accent)', width: 1.6, dash: '6 5' });
+  s += dotSvg;
+  // 反応物・生成物の高さや曲線と重なりやすいので、空いている置き場所を探して置く
+  const yE = sy(p.E);
+  s += c.put([
+    { x: c.x1 - 6, y: yE - 8, anchor: 'end' },
+    { x: c.x0 + 6, y: yE - 8, anchor: 'start' },
+    { x: c.x1 - 6, y: yE + 20, anchor: 'end' },
+    { x: c.x0 + 6, y: yE + 20, anchor: 'start' },
+    { x: sx(0.5), y: yE - 8, anchor: 'middle' },
+    { x: sx(0.5), y: yE + 20, anchor: 'middle' },
+  ], `分子のエネルギー ${nf(p.E, 1)}`, { fs: 13, weight: 850, fill: 'var(--accent)' });
 
-  $('chart-energy').innerHTML = s;
+  show('chart-energy', s, { chart: c });
 
   // 右カラムの小さい模式図：山とエネルギーの高さ比べ
   const mh = 96, mw = 300;
@@ -1007,7 +931,7 @@ function drawEnergy() {
   m += `<rect x="162" y="${fmt(hy(p.E),1)}" width="104" height="${fmt(bot - hy(p.E),1)}" rx="4" fill="${ok ? '#dcfce7' : '#eef2f7'}" stroke="${ok ? 'var(--ok)' : 'var(--no)'}" stroke-width="1.6"/>`;
   m += `<text x="214" y="${fmt(hy(p.E) - 5,1)}" text-anchor="middle" font-size="11" font-weight="850" fill="${ok ? 'var(--ok)' : 'var(--no)'}">分子 ${fmt(p.E, 0)}</text>`;
   m += `<line x1="10" y1="${bot}" x2="${mw - 10}" y2="${bot}" stroke="var(--axis)" stroke-width="1.4"/>`;
-  $('cont-energy').innerHTML = m;
+  showFixed('cont-energy', m);
 
   setReadout($('en-readout'), [
     ['活性化エネルギー（正）', fmt(p.Ea, 1) + ' kJ/mol'],
@@ -1031,54 +955,50 @@ function drawDist() {
   $('di-ea-val').textContent = fmt(Ea, 1);
 
   const xMax = Math.max(45, Ea + 8);
-  const curve = t => {
-    const pts = [];
-    for (let i = 0; i <= 400; i++) { const E = i / 400 * xMax; pts.push([E, maxwell(E, t)]); }
-    return pts;
-  };
+  // 縦軸は「エネルギーが 1 kJ/mol の幅に入る分子の割合（％）」＝ 分布の密度 × 100。
+  // 曲線の下の面積の合計が 100 ％ になる
+  const curve = t => Chart2D.sample(E => maxwell(E, t) * 100, 0, xMax, 400);
   const cur = curve(T), ref = curve(DIST_REF_T);
   const yMax = Math.max(...cur.map(p => p[1]), ...ref.map(p => p[1])) * 1.1;
+  const hasRef = T !== DIST_REF_T;
 
-  const f = frame({
-    xMin: 0, xMax, yMin: 0, yMax,
-    xTicks: ticks(0, xMax, 10, 0), yTicks: [],
-    xLabel: '分子のもつエネルギー（kJ/mol）', yLabel: '分子の数の割合',
-  });
-  const { sx, sy } = f;
-  let s = f.axesSvg;
+  const c = mkChart('chart-dist',
+    { min: 0, max: xMax, ticks: { step: 10 }, label: '分子のもつエネルギー（kJ/mol）' },
+    { min: 0, max: yMax, ticks: { maxN: 6 }, label: '1 kJ/mol あたりの分子の割合（％）' });
+  const { sx, sy } = c;
+  let s = c.axes();
 
   // Ea より右側の面積（＝反応できる分子）を塗る
-  const tail = cur.filter(p => p[0] >= Ea);
-  if (tail.length) {
-    const d = `M${fmt(sx(Ea),1)} ${fmt(sy(0),1)} `
-      + tail.map(p => `L${fmt(sx(p[0]),1)} ${fmt(sy(p[1]),1)}`).join(' ')
-      + ` L${fmt(sx(xMax),1)} ${fmt(sy(0),1)} Z`;
-    s += `<path d="${d}" fill="var(--accent)" opacity=".34"/>`;
-  }
-  const refTail = ref.filter(p => p[0] >= Ea);
-  if (refTail.length && T !== DIST_REF_T) {
-    const d = `M${fmt(sx(Ea),1)} ${fmt(sy(0),1)} `
-      + refTail.map(p => `L${fmt(sx(p[0]),1)} ${fmt(sy(p[1]),1)}`).join(' ')
-      + ` L${fmt(sx(xMax),1)} ${fmt(sy(0),1)} Z`;
-    s += `<path d="${d}" fill="var(--no)" opacity=".3"/>`;
+  const tailOf = (pts, t) => [[Ea, maxwell(Ea, t) * 100], ...pts.filter(p => p[0] > Ea)];
+  if (Ea < xMax) {
+    s += c.area(tailOf(cur, T), { fill: 'var(--accent)', opacity: .34 });
+    if (hasRef) s += c.area(tailOf(ref, DIST_REF_T), { fill: 'var(--no)', opacity: .3 });
   }
 
-  if (T !== DIST_REF_T) s += polyline(ref, sx, sy, 'var(--no)', 2.2, '7 5');
-  s += polyline(cur, sx, sy, 'var(--blue)', 3.4);
+  if (hasRef) s += c.path(ref, { color: 'var(--no)', width: 2.2, dash: 'dash' });
+  s += c.path(cur, { color: 'var(--blue)', width: 3.4 });
 
   // 活性化エネルギーの線
-  s += `<line x1="${fmt(sx(Ea),1)}" y1="${MT}" x2="${fmt(sx(Ea),1)}" y2="${fmt(sy(0),1)}" stroke="var(--accent)" stroke-width="2.6"/>`;
-  // 凡例と同じ高さに置くと文字が重なるので、1段下げる
-  s += `<text x="${fmt(sx(Ea) + 7,1)}" y="${MT + 44}" font-size="14" font-weight="850" fill="var(--accent)">Eₐ = ${fmt(Ea, 0)}</text>`;
-
-  s += chartLegend([
+  s += c.vline(Ea, { color: 'var(--accent)', width: 2.6 });
+  c.avoidCurve([[Ea, 0], [Ea, yMax]]);
+  // 凡例は曲線を描いた後に置き、曲線と重ならない側（左上か右上）を選ばせる。
+  // Eₐ のラベルはその後に置くので凡例を避けられる
+  s += c.legend([
     { color: 'var(--blue)', label: `${fmt(T, 0)} K` },
     // 基準の曲線を描かないとき（T＝基準温度）は凡例からも外す
-    ...(T !== DIST_REF_T ? [{ color: 'var(--no)', label: `${DIST_REF_T} K（基準）` }] : []),
-    { color: 'var(--accent)', label: 'Eₐ を超えた分子' },
-  ], ML + 8, MT + 18);
+    ...(hasRef ? [{ color: 'var(--no)', dash: 'dash', width: 2.2, label: `${DIST_REF_T} K（基準）` }] : []),
+    { color: 'var(--accent)', type: 'area', label: `Eₐ を超えた分子（${fmt(T, 0)} K）` },
+    ...(hasRef ? [{ color: 'var(--no)', type: 'area', opacity: .45, label: `Eₐ を超えた分子（${DIST_REF_T} K）` }] : []),
+  ]);
+  s += c.put([
+    { x: sx(Ea) + 7, y: c.y0 + 44, anchor: 'start' },
+    { x: sx(Ea) + 7, y: c.y0 + 66, anchor: 'start' },
+    { x: sx(Ea) - 7, y: c.y0 + 44, anchor: 'end' },
+    { x: sx(Ea) + 7, y: c.y0 + 88, anchor: 'start' },
+    { x: sx(Ea) - 7, y: c.y0 + 66, anchor: 'end' },
+  ], `Eₐ = ${fmt(Ea, 0)}`, { fs: 14, weight: 850, fill: 'var(--accent)' });
 
-  $('chart-dist').innerHTML = s;
+  show('chart-dist', s, { chart: c, label: `分子のエネルギー分布（${fmt(T, 0)} K と ${DIST_REF_T} K）。Eₐ ＝ ${fmt(Ea, 0)} kJ/mol より右の面積が反応できる分子` });
 
   // 200個の分子のうち何個が超えているか
   const frac = fractionAbove(Ea, T);
@@ -1091,7 +1011,7 @@ function drawDist() {
     const on = hot.has(i);
     m += `<circle cx="${fmt(cx,1)}" cy="${fmt(cy,1)}" r="${on ? 5 : 3.6}" fill="${on ? 'var(--accent)' : '#dbe3ee'}" stroke="${on ? 'rgba(23,32,51,.35)' : 'none'}" stroke-width=".8"/>`;
   }
-  $('cont-dist').innerHTML = m;
+  showFixed('cont-dist', m);
 
   const ratio10 = fractionAbove(Ea, T + 10) / frac;
   setReadout($('di-readout'), [
@@ -1134,19 +1054,22 @@ function drawConc() {
   s += `<line x1="${fmt(gx(CN_BASE),1)}" y1="${GY - 4}" x2="${fmt(gx(CN_BASE),1)}" y2="${GY + 38}" stroke="var(--blue)" stroke-width="2.2"/>`;
   s += `<text x="${fmt(gx(CN_BASE),1)}" y="${GY + 54}" text-anchor="middle" font-size="12" font-weight="800" fill="var(--blue)">はじめ (4×4)</text>`;
   s += `<text x="${fmt(Math.min(gx(pairs) + 9, GX1),1)}" y="${GY + 23}" text-anchor="${gx(pairs) > GX1 - 110 ? 'end' : 'start'}" font-size="15" font-weight="850" fill="var(--accent)">${a} × ${b} = ${pairs}</text>`;
-  $('chart-conc').innerHTML = s;
+  showFixed('chart-conc', s);
 
-  // 右カラム：[H₂] と速さが比例することを直線で
-  const mw = 300, mh = 150, mL = 34, mR = 10, mT = 12, mB = 26;
-  const px = v => mL + v / CN_MAX * (mw - mL - mR);
-  const py = v => mh - mB - v / (CN_MAX * CN_MAX) * (mh - mB - mT);
-  let m = `<line x1="${mL}" y1="${mh - mB}" x2="${mw - mR}" y2="${mh - mB}" stroke="var(--axis)" stroke-width="1.3"/>`;
-  m += `<line x1="${mL}" y1="${mT}" x2="${mL}" y2="${mh - mB}" stroke="var(--axis)" stroke-width="1.3"/>`;
-  m += `<path d="M${fmt(px(0),1)} ${fmt(py(0),1)} L${fmt(px(CN_MAX),1)} ${fmt(py(CN_MAX * b),1)}" fill="none" stroke="var(--blue)" stroke-width="2.4"/>`;
-  m += `<circle cx="${fmt(px(a),1)}" cy="${fmt(py(pairs),1)}" r="6" fill="var(--accent)" stroke="#fff" stroke-width="2.2"/>`;
-  m += `<text x="${mw - mR}" y="${mh - 8}" text-anchor="end" font-size="11" font-weight="800" fill="var(--ink3)">H₂ の数</text>`;
-  m += `<text x="4" y="${mT + 8}" font-size="11" font-weight="800" fill="var(--ink3)">速さ</text>`;
-  $('cont-conc').innerHTML = m;
+  // 右カラム：[H₂] と速さが比例することを直線で。
+  // 速さは k を掛ける前の「出会う組み合わせの数」（H₂ の数 × I₂ の数）で目盛る
+  const mc = mkMini('cont-conc',
+    { min: 0, max: CN_MAX, ticks: [0, 2, 4, 6, 8, 10, 12], label: 'H₂ の数（個）' },
+    { min: 0, max: CN_MAX * CN_MAX, ticks: [0, 48, 96, 144], label: '速さ（組）' },
+    { l: 44, r: 14, t: 10, b: 42 });
+  let m = mc.axes();
+  m += mc.path([[0, 0], [CN_MAX, CN_MAX * b]], { color: 'var(--blue)', width: 2.4 });
+  m += mc.dot(a, pairs, { r: 6, fill: 'var(--accent)', width: 2.2 });
+  m += mc.put([
+    { x: mc.sx(CN_MAX) - 4, y: mc.sy(CN_MAX * b) + 16, anchor: 'end' },
+    { x: mc.x0 + 6, y: mc.y0 + 12, anchor: 'start' },
+  ], `I₂ ${b} 個`, { fs: 11, weight: 800, fill: 'var(--blue)' });
+  show('cont-conc', m, { label: `H₂ の数と反応の速さの関係。I₂ が ${b} 個のとき、原点を通る直線` });
 
   $('cn-pairs').textContent = pairs;
   $('cn-times').textContent = fmt(times, times < 10 ? 1 : 0);
@@ -1182,51 +1105,47 @@ function timeTo99() {
 // 触媒あり／なしの [HI] の時間変化。到達の速さは違うが、行き着く高さは同じ
 function catConcSvg(factor) {
   const t99 = timeTo99(), xMax = t99 * 1.3, hiEq = eqAt(EQ_TMAX)[2];
-  const f = frame({
-    xMin: 0, xMax, yMin: 0, yMax: hiEq * 1.25,
-    xTicks: ticks(0, xMax, xMax / 4, 1), yTicks: ticks(0, hiEq * 1.25, 0.25, 2),
-    xLabel: '時間 t（s）', yLabel: '[HI]（mol/L）',
-  });
-  const { sx, sy } = f;
-  let s = f.axesSvg;
+  // 時間軸は 1・2・5×10ⁿ の刻みにする（xMax/4 刻みだと 2.6, 5.2 … と半端な小数になる）
+  const c = mkChart('chart-cat',
+    { min: 0, max: xMax, ticks: { maxN: 7 }, label: '時間 t（s）' },
+    { min: 0, max: hiEq * 1.25, ticks: { maxN: 6 }, label: '[HI]（mol/L）' });
+  const { sx, sy } = c;
+  let s = c.axes();
 
-  const mk = lam => {
-    const p = [];
-    for (let i = 0; i <= 400; i++) { const t = i / 400 * xMax; p.push([t, eqAt(Math.min(t * lam, EQ_TMAX))[2]]); }
-    return p;
-  };
+  const mk = lam => Chart2D.sample(t => eqAt(Math.min(t * lam, EQ_TMAX))[2], 0, xMax, 400);
   // 行き着く高さ（どちらも同じ）
-  s += `<line x1="${ML}" y1="${fmt(sy(hiEq),1)}" x2="${ML + PW}" y2="${fmt(sy(hiEq),1)}" stroke="var(--ink3)" stroke-width="1.4" stroke-dasharray="6 5"/>`;
-  s += polyline(mk(1), sx, sy, 'var(--blue)', 3.4);
-  if (cat.on) s += polyline(mk(factor), sx, sy, 'var(--ok)', 3.4);
+  s += c.hline(hiEq, { color: 'var(--ink3)', width: 1.4, dash: '6 5' });
+  s += c.path(mk(1), { color: 'var(--blue)', width: 3.4 });
+  if (cat.on) s += c.path(mk(factor), { color: 'var(--ok)', width: 3.4, dash: 'long' });
 
-  const taken = [];
-  const put = (x, y, text, anchor, fs, fill, weight) => {
-    taken.push(labelRect(x, y, text, anchor, fs));
-    return `<text x="${fmt(x,1)}" y="${fmt(y,1)}"${anchor !== 'start' ? ` text-anchor="${anchor}"` : ''} font-size="${fs}" font-weight="${weight || 800}" fill="${fill}">${text}</text>`;
-  };
-  s += put(ML + PW - 6, sy(hiEq) - 10, `どちらも同じ高さで止まる（[HI] = ${fmt(hiEq, 2)}）`, 'end', 13, 'var(--ink2)', 850);
+  s += c.legend([
+    { color: 'var(--blue)', label: '触媒なし' },
+    ...(cat.on ? [{ color: 'var(--ok)', dash: 'long', label: '触媒あり' }] : []),
+  ]);
+  s += c.put([
+    { x: c.x1 - 6, y: sy(hiEq) - 10, anchor: 'end' },
+    { x: c.x1 - 6, y: sy(hiEq) + 22, anchor: 'end' },
+  ], `どちらも同じ高さで止まる（[HI] = ${fmt(hiEq, 2)}）`, { fs: 13, weight: 850, fill: 'var(--ink2)' });
 
   // 到達した時刻に印
-  s += `<circle cx="${fmt(sx(t99),1)}" cy="${fmt(sy(hiEq * 0.99),1)}" r="7" fill="var(--blue)" stroke="#fff" stroke-width="2.4"/>`;
-  const l0 = `触媒なし ${fmt(t99, 1)} s`;
-  const p0 = placeLabel([
-    { x: sx(t99) + 12, y: sy(hiEq * 0.99) + 22, anchor: 'start' },
-    { x: sx(t99) - 12, y: sy(hiEq * 0.99) + 22, anchor: 'end' },
-  ], l0, 13, taken);
-  s += put(p0.x, p0.y, l0, p0.anchor, 13, 'var(--blue)', 850);
+  const y99 = sy(hiEq * 0.99);
+  s += c.dot(t99, hiEq * 0.99, { fill: 'var(--blue)' });
+  s += c.put([
+    { x: sx(t99) + 12, y: y99 + 22, anchor: 'start' },
+    { x: sx(t99) - 12, y: y99 + 22, anchor: 'end' },
+    { x: sx(t99) - 12, y: y99 + 44, anchor: 'end' },
+  ], `触媒なし ${fmt(t99, 1)} s`, { fs: 13, weight: 850, fill: 'var(--blue)' });
   if (cat.on) {
     const tc = t99 / factor;
-    s += `<circle cx="${fmt(sx(tc),1)}" cy="${fmt(sy(hiEq * 0.99),1)}" r="7" fill="var(--ok)" stroke="#fff" stroke-width="2.4"/>`;
-    const l1 = `触媒あり ${fmtSci(tc)} s`;
-    const p1 = placeLabel([
-      { x: sx(tc) + 12, y: sy(hiEq * 0.99) - 14, anchor: 'start' },
-      { x: sx(tc) + 12, y: sy(hiEq * 0.99) - 34, anchor: 'start' },
-      { x: sx(tc) + 12, y: sy(hiEq * 0.99) + 22, anchor: 'start' },
-    ], l1, 13, taken);
-    s += put(p1.x, p1.y, l1, p1.anchor, 13, 'var(--ok)', 850);
+    s += c.dot(tc, hiEq * 0.99, { fill: 'var(--ok)' });
+    s += c.put([
+      { x: sx(tc) + 12, y: y99 - 14, anchor: 'start' },
+      { x: sx(tc) + 12, y: y99 - 34, anchor: 'start' },
+      { x: sx(tc) + 12, y: y99 + 22, anchor: 'start' },
+      { x: sx(tc) + 12, y: y99 + 44, anchor: 'start' },
+    ], `触媒あり ${fmtSci(tc)} s`, { fs: 13, weight: 850, fill: 'var(--ok)' });
   }
-  return s;
+  return { s, c };
 }
 
 function drawCat() {
@@ -1240,52 +1159,55 @@ function drawCat() {
   $('ct-t-val').textContent = fmt(T, 0);
   const dH = -50;                            // 反応そのものは同じなので反応エンタルピーは固定
 
-  const yMin = dH - 20, yMax = ea0 + 30;
-  const f = frame({
-    xMin: 0, xMax: 1, yMin, yMax,
-    xTicks: [], yTicks: ticks(Math.ceil(yMin / 20) * 20, yMax, 20, 0),
-    xLabel: '反応の進み方', yLabel: 'エネルギー（kJ/mol）',
-  });
-  const { sx, sy } = f;
-  let s = f.axesSvg;
-
-  const mk = ea => { const p = []; for (let i = 0; i <= 300; i++) { const x = i / 300; p.push([x, energyAt(x, ea, dH)]); } return p; };
-  s += polyline(mk(ea0), sx, sy, cat.on ? '#c3d3e8' : 'var(--blue)', cat.on ? 2.4 : 3.6);
-  if (cat.on) s += polyline(mk(ea1), sx, sy, 'var(--ok)', 3.6);
-
-  s += `<line x1="${ML}" y1="${fmt(sy(0),1)}" x2="${ML + PW}" y2="${fmt(sy(0),1)}" stroke="var(--axis)" stroke-width="1" stroke-dasharray="4 4"/>`;
-  s += `<line x1="${ML}" y1="${fmt(sy(dH),1)}" x2="${ML + PW}" y2="${fmt(sy(dH),1)}" stroke="var(--axis)" stroke-width="1" stroke-dasharray="4 4"/>`;
-
-  const taken = [];
-  const put = (x, y, text, anchor, fs, fill, weight) => {
-    taken.push(labelRect(x, y, text, anchor, fs));
-    return `<text x="${fmt(x,1)}" y="${fmt(y,1)}"${anchor !== 'start' ? ` text-anchor="${anchor}"` : ''} font-size="${fs}" font-weight="${weight || 800}" fill="${fill}">${text}</text>`;
-  };
-  s += put(sx(0.02), sy(0) - 9, 'H₂ + I₂', 'start', 14, 'var(--ink2)');
-  s += put(sx(0.98), sy(dH) - 9, '2HI', 'end', 14, 'var(--ink2)');
-  s += put(sx(0.5), sy(ea0) - 12, `触媒なし ${fmt(ea0, 0)}`, 'middle', 14, cat.on ? '#8ba3c2' : 'var(--blue)', 850);
-  if (cat.on) {
-    const spot = placeLabel([
-      { x: sx(0.5), y: sy(ea1) - 12, anchor: 'middle' },
-      { x: sx(0.5), y: sy(ea1) + 22, anchor: 'middle' },
-      { x: sx(0.28), y: sy(ea1) - 12, anchor: 'middle' },
-    ], `触媒あり ${fmt(ea1, 0)}`, 14, taken);
-    s += put(spot.x, spot.y, `触媒あり ${fmt(ea1, 0)}`, spot.anchor, 14, 'var(--ok)', 850);
-  }
-  // 反応エンタルピーは触媒があってもなくても同じ
-  const hx = sx(0.9);
-  s += `<line x1="${fmt(hx,1)}" y1="${fmt(sy(0),1)}" x2="${fmt(hx,1)}" y2="${fmt(sy(dH),1)}" stroke="var(--ink3)" stroke-width="2"/>`;
-  s += `<path d="M${fmt(hx,1)} ${fmt(sy(dH),1)} l-4.5 -9 h9 z" fill="var(--ink3)"/>`;
-  const hLabel = `ΔH −${fmt(Math.abs(dH), 0)}（変わらない）`;
-  const hspot = placeLabel([
-    { x: hx - 9, y: (sy(0) + sy(dH)) / 2 + 5, anchor: 'end' },
-    { x: hx - 9, y: (sy(0) + sy(dH)) / 2 - 14, anchor: 'end' },
-  ], hLabel, 13, taken);
-  s += put(hspot.x, hspot.y, hLabel, hspot.anchor, 13, 'var(--ink3)', 850);
-
   const factor = catFactor();
   $('chartwrap-cat').dataset.label = cat.view === 'energy' ? 'ENERGY DIAGRAM' : 'CONCENTRATION vs TIME';
-  $('chart-cat').innerHTML = cat.view === 'energy' ? s : catConcSvg(factor);
+  if (cat.view === 'energy') {
+    const yMin = dH - 20, yMax = ea0 + 30;
+    const c = mkChart('chart-cat',
+      { min: 0, max: 1, ticks: [], label: '反応の進み方' },
+      { min: yMin, max: yMax, ticks: { step: 20 }, label: 'エネルギー（kJ/mol）' });
+    const { sx, sy } = c;
+    let s = c.axes();
+
+    const mk = ea => Chart2D.sample(x => energyAt(x, ea, dH), 0, 1, 300);
+    // 触媒ありのときは、触媒なしの山を灰色の破線にして比べる
+    s += c.path(mk(ea0), cat.on ? { color: 'var(--no)', width: 2.6, dash: 'dash' } : { color: 'var(--blue)', width: 3.6 });
+    if (cat.on) s += c.path(mk(ea1), { color: 'var(--ok)', width: 3.6 });
+
+    s += c.hline(0, { width: 1, dash: '4 4' });
+    s += c.hline(dH, { width: 1, dash: '4 4' });
+
+    s += c.text(sx(0.02), sy(0) - 9, 'H₂ + I₂', { fs: 14, weight: 800 });
+    s += c.text(sx(0.98), sy(dH) - 9, '2HI', { fs: 14, weight: 800, anchor: 'end' });
+    s += c.put([
+      { x: sx(0.5), y: sy(ea0) - 12, anchor: 'middle' },
+      { x: sx(0.5) + 16, y: sy(ea0) - 12, anchor: 'start' },
+    ], `触媒なし ${fmt(ea0, 0)}`, { fs: 14, weight: 850, fill: cat.on ? 'var(--ink3)' : 'var(--blue)' });
+    if (cat.on) {
+      s += c.put([
+        { x: sx(0.5), y: sy(ea1) - 12, anchor: 'middle' },
+        { x: sx(0.5), y: sy(ea1) + 22, anchor: 'middle' },
+        { x: sx(0.28), y: sy(ea1) - 12, anchor: 'middle' },
+        { x: sx(0.72), y: sy(ea1) - 12, anchor: 'middle' },
+      ], `触媒あり ${fmt(ea1, 0)}`, { fs: 14, weight: 850, fill: 'var(--ok)' });
+    }
+    // 反応エンタルピーは触媒があってもなくても同じ
+    const hx = sx(0.9);
+    s += `<line x1="${fmt(hx,1)}" y1="${fmt(sy(0),1)}" x2="${fmt(hx,1)}" y2="${fmt(sy(dH),1)}" stroke="var(--ink3)" stroke-width="2"/>`;
+    s += `<path d="M${fmt(hx,1)} ${fmt(sy(dH),1)} l-4.5 -9 h9 z" fill="var(--ink3)"/>`;
+    c.avoidCurve([[0.9, 0], [0.9, dH]]);
+    s += c.put([
+      { x: hx - 9, y: (sy(0) + sy(dH)) / 2 + 5, anchor: 'end' },
+      { x: hx - 9, y: (sy(0) + sy(dH)) / 2 - 14, anchor: 'end' },
+      { x: hx - 9, y: (sy(0) + sy(dH)) / 2 + 24, anchor: 'end' },
+      { x: hx - 9, y: sy(dH) + 22, anchor: 'end' },
+      { x: hx - 9, y: sy(0) - 9, anchor: 'end' },
+    ], `ΔH ${nf(dH, 0)}（変わらない）`, { fs: 13, weight: 850, fill: 'var(--ink3)' });
+    show('chart-cat', s, { chart: c, label: '触媒があるときとないときのエネルギー図の比較。ΔH は変わらない' });
+  } else {
+    const r = catConcSvg(factor);
+    show('chart-cat', r.s, { chart: r.c, label: '触媒があるときとないときの [HI] の時間変化。行き着く濃度は同じ' });
+  }
 
   // 右カラム：越えられる分子がどれだけ増えるか。
   // 実際の Ea だと分布の裾はどちらも極小で、全体を描くと差が見えない。
@@ -1312,7 +1234,7 @@ function drawCat() {
   m += `<line x1="${mL}" y1="${fmt(py(0),1)}" x2="${mw - mR}" y2="${fmt(py(0),1)}" stroke="var(--axis)" stroke-width="1.3"/>`;
   m += `<text x="${mL}" y="${mT - 8}" font-size="10.5" font-weight="800" fill="var(--ink3)">山の近くを拡大</text>`;
   m += `<text x="${mw - mR}" y="${mh - 6}" text-anchor="end" font-size="10.5" font-weight="800" fill="var(--ink3)">エネルギー</text>`;
-  $('cont-cat').innerHTML = m;
+  showFixed('cont-cat', m);
 
   const eaNow = cat.on ? ea1 : ea0, fNow = cat.on ? f1 : f0;
   const times = fmt(factor, factor < 100 ? 1 : 0);
@@ -1446,7 +1368,7 @@ function drawEqBox(t) {
        : id === 1 ? diatomic(cx, cy, 'var(--i2)', 'var(--i2)', lay.r)
        :            diatomic(cx, cy, 'var(--h2)', 'var(--hi)', lay.r);
   }
-  $('cont-eqrate').innerHTML = m;
+  showFixed('cont-eqrate', m);
   const c = fr.ids.reduce((a, v) => (a[v]++, a), [0, 0, 0]);
   $('eq-swaps').textContent = fr.churn;
   $('eq-nhi').textContent = c[2];
@@ -1492,30 +1414,22 @@ function drawEqrate() {
   const c = eqAt(t);
 
   const yMax = vF(eqAt(0)) * 1.12;
-  const f = frame({
-    xMin: 0, xMax: EQ_TMAX, yMin: 0, yMax,
-    xTicks: ticks(0, EQ_TMAX, 2, 0), yTicks: ticks(0, yMax, 0.2, 1),
-    xLabel: '時間 t（s）', yLabel: '反応の速さ',
-  });
-  const { sx, sy } = f;
-  let s = f.axesSvg;
+  // 速さの単位：濃度 mol/L・時間 s の模型なので mol/(L·s)
+  const ch = mkChart('chart-eqrate',
+    { min: 0, max: EQ_TMAX, ticks: { step: 2 }, label: '時間 t（s）' },
+    { min: 0, max: yMax, ticks: { step: 0.2 }, label: '反応の速さ（mol/(L·s)）' });
+  let s = ch.axes();
+  s += ch.path(Chart2D.sample(tt => vF(eqAt(tt)), 0, EQ_TMAX, 300), { color: 'var(--blue)', width: 3.4 });
+  s += ch.path(Chart2D.sample(tt => vR(eqAt(tt)), 0, EQ_TMAX, 300), { color: 'var(--hi)', width: 3.4, dash: 'dash' });
 
-  const fwd = [], rev = [];
-  for (let i = 0; i <= 300; i++) {
-    const tt = i / 300 * EQ_TMAX, cc = eqAt(tt);
-    fwd.push([tt, vF(cc)]); rev.push([tt, vR(cc)]);
-  }
-  s += polyline(fwd, sx, sy, 'var(--blue)', 3.4);
-  s += polyline(rev, sx, sy, 'var(--hi)', 3.4);
-
-  s += `<line x1="${fmt(sx(t),1)}" y1="${MT}" x2="${fmt(sx(t),1)}" y2="${fmt(sy(0),1)}" stroke="var(--ink3)" stroke-width="1.2" stroke-dasharray="4 4"/>`;
-  s += `<circle cx="${fmt(sx(t),1)}" cy="${fmt(sy(vF(c)),1)}" r="7" fill="var(--blue)" stroke="#fff" stroke-width="2.4"/>`;
-  s += `<circle cx="${fmt(sx(t),1)}" cy="${fmt(sy(vR(c)),1)}" r="7" fill="var(--hi)" stroke="#fff" stroke-width="2.4"/>`;
-  s += chartLegend([
+  s += ch.legend([
     { color: 'var(--blue)', label: '正反応 v = k正[H₂][I₂]' },
-    { color: 'var(--hi)', label: '逆反応 v = k逆[HI]²' },
-  ], ML + 8, MT + 18);
-  $('chart-eqrate').innerHTML = s;
+    { color: 'var(--hi)', dash: 'dash', label: '逆反応 v = k逆[HI]²' },
+  ]);
+  s += ch.vline(t, { color: 'var(--ink3)', width: 1.2, dash: '4 4' });
+  s += ch.dot(t, vF(c), { fill: 'var(--blue)' });
+  s += ch.dot(t, vR(c), { fill: 'var(--hi)' });
+  show('chart-eqrate', s, { chart: ch });
 
   drawEqBox(t);
   $('eq-step').disabled = t >= EQ_TMAX;
@@ -1591,7 +1505,8 @@ function stackBar(x, y, w, h, specs) {
     const bw = p.v / total * w;
     if (bw > 0.5) {
       s += `<rect x="${fmt(x + dx,1)}" y="${y}" width="${fmt(bw,1)}" height="${h}" fill="${p.color}" opacity=".9"/>`;
-      if (bw > 44) s += `<text x="${fmt(x + dx + bw / 2,1)}" y="${fmt(y + h / 2 + 5,1)}" text-anchor="middle" font-size="13" font-weight="850" fill="#fff">${p.label}</text>`;
+      // 文字色は地の明るさで白か黒を選ぶ（水色の H₂ に白文字だと読めない）
+      if (bw > 44) s += `<text x="${fmt(x + dx + bw / 2,1)}" y="${fmt(y + h / 2 + 5,1)}" text-anchor="middle" font-size="13" font-weight="850" fill="${Chart2D.textOn(p.color, { alpha: .9 })}">${p.label}</text>`;
     }
     dx += bw;
   }
@@ -1642,15 +1557,30 @@ function drawKconst() {
   // 計算を数字のまま見せる
   const sh = kcShown(e);
   const cy = 350;
-  s += `<text x="${W / 2}" y="${cy}" text-anchor="middle" font-size="26" font-weight="850" fill="var(--deep)">`
-     + `${sh.c[2]}² ÷ ( ${sh.c[0]} × ${sh.c[1]} ) = <tspan fill="var(--accent)">${sh.K}</tspan></text>`;
-  s += `<text x="${W / 2}" y="${cy + 30}" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink3)">[HI]²　　　[H₂]　　[I₂]</text>`;
+  // 式を部品ごとに置き、[HI]²・[H₂]・[I₂] の札をそれぞれの数のちょうど下にそろえる
+  // （全角スペースで位置を合わせると、数の桁数や文字の大きさで札がずれる）
+  const kcc = Chart2D.chart({ svg: $('chart-kconst'), W, H });
+  // 手描きの図なので文字は固定の大きさ（fit: false）。倍率で大きくすると札と式が重なる
+  const fsBig = 26, gapX = fsBig * 0.32;
+  const parts = [
+    { t: `${sh.c[2]}²`, lab: '[HI]²' }, { t: '÷' }, { t: '(' },
+    { t: sh.c[0], lab: '[H₂]' }, { t: '×' }, { t: sh.c[1], lab: '[I₂]' },
+    { t: ')' }, { t: '=' }, { t: sh.K, fill: 'var(--accent)' },
+  ];
+  parts.forEach(p => { p.w = Chart2D.textWidth(p.t, fsBig); });
+  let px = W / 2 - (parts.reduce((a, p) => a + p.w, 0) + gapX * (parts.length - 1)) / 2;
+  for (const p of parts) {
+    const mid = px + p.w / 2;
+    s += kcc.text(mid, cy, p.t, { fs: 26, fit: false, weight: 850, fill: p.fill || 'var(--deep)', anchor: 'middle' });
+    if (p.lab) s += kcc.text(mid, cy + 30, p.lab, { fs: 14, fit: false, weight: 800, fill: 'var(--ink3)', anchor: 'middle' });
+    px += p.w + gapX;
+  }
   s += stackBar(140, cy + 56, W - 280, 30, [
     { v: e[0], color: 'var(--h2)', label: 'H₂' },
     { v: e[1], color: 'var(--i2)', label: 'I₂' },
     { v: e[2], color: 'var(--hi)', label: 'HI' },
   ]);
-  $('chart-kconst').innerHTML = s;
+  showFixed('chart-kconst', s);
 
   const rows = kc.log.map(r =>
     `<tr><td>${fmt(r.a, 2)}</td><td>${fmt(r.b, 2)}</td><td>${r.c[0]}</td><td>${r.c[1]}</td><td>${r.c[2]}</td><td class="kv">${r.K}</td></tr>`).join('');
@@ -1709,7 +1639,7 @@ function drawShiftc() {
   } else {
     s += `<text x="${W / 2}" y="${ay + 5}" text-anchor="middle" font-size="15" font-weight="850" fill="var(--ok)">Q = K　平衡</text>`;
   }
-  $('chart-shiftc').innerHTML = s;
+  showFixed('chart-shiftc', s);
 
   // Q と K の数直線
   const mw = 300, mh = 84, mL = 16, mR = 16, base = 54;
@@ -1722,7 +1652,7 @@ function drawShiftc() {
     m += `<circle cx="${fmt(px(Q),1)}" cy="${base}" r="6.5" fill="var(--accent)" stroke="#fff" stroke-width="2"/>`;
     m += `<text x="${fmt(px(Q),1)}" y="${base - 26}" text-anchor="middle" font-size="11.5" font-weight="850" fill="var(--accent)">Q ${fmt(Q, 2)}</text>`;
   }
-  $('line-shiftc').innerHTML = m;
+  showFixed('line-shiftc', m);
 
   setReadout($('sc-readout'), [
     ['[H₂]', fmt(a, 2) + ' mol/L'],
@@ -1786,7 +1716,7 @@ function drawShiftv() {
   s += box(564, 'H₂ + I₂ ⇄ 2HI',
     [{ n: nB[0], draw: glyphH2 }, { n: nB[1], draw: glyphI2 }, { n: nB[2], draw: glyphHI }],
     B.pct, '分子の数が変わらない反応');
-  $('chart-shiftv').innerHTML = s;
+  showFixed('chart-shiftv', s);
 
   const A8 = nh3At(8);
   setReadout($('sv-readout'), [
@@ -1823,7 +1753,7 @@ function drawShiftt() {
   const T = +$('st-T').value;
   $('st-T-val').textContent = fmt(T, 0);
   $('st-H-val').textContent = fmt(+$('st-H').value, 0);
-  const cur = stYield(T), ref = stYield(ST_TREF);
+  const cur = stYield(T), ref = stYield(ST_TREF), exo0 = st.heat === 'exo';
 
   const unit = 0.1;
   const n = cur.eq.map(v => dotCount(v, unit));
@@ -1836,39 +1766,30 @@ function drawShiftt() {
     { n: n[0], draw: glyphH2 }, { n: n[1], draw: glyphI2 }, { n: n[2], draw: glyphHI },
   ], { wf: 3.5, hf: 2.6, baseR: 21 });
   s += stackBar(140, 316, W - 280, 32, [
-    { v: cur.eq[0], color: 'var(--h2)', label: 'A' },
-    { v: cur.eq[1], color: 'var(--i2)', label: 'B' },
-    { v: cur.eq[2], color: 'var(--hi)', label: 'C' },
+    { v: cur.eq[0], color: 'var(--h2)', label: 'H₂' },
+    { v: cur.eq[1], color: 'var(--i2)', label: 'I₂' },
+    { v: cur.eq[2], color: 'var(--hi)', label: 'HI' },
   ]);
-  s += `<text x="${W / 2}" y="${390}" text-anchor="middle" font-size="24" font-weight="850" fill="var(--deep)">生成物 C　<tspan fill="var(--accent)">${fmt(cur.pct, 1)} ％</tspan></text>`;
+  s += `<text x="${W / 2}" y="${390}" text-anchor="middle" font-size="24" font-weight="850" fill="var(--deep)">生成物 HI　<tspan fill="var(--accent)">${fmt(cur.pct, 1)} ％</tspan></text>`;
   s += `<text x="${W / 2}" y="${418}" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink3)">基準 400 K では ${fmt(ref.pct, 1)} ％　　K = ${fmtSci(cur.K)}</text>`;
-  $('chart-shiftt').innerHTML = s;
+  showFixed('chart-shiftt', s);
 
   // 右カラム：生成物の割合の温度変化。
   // K そのものを線形軸で描くと、発熱反応の低温側で K が4万を超えて他が潰れる。
   // 割合は 0〜100 に収まるので、どちらへ動いたかが常に読める（K は読み出しに数値で出す）
-  const mw = 300, mh = 150, mL = 34, mR = 10, mT = 12, mB = 24;
-  const pts = [];
-  for (let t = 250; t <= 800.001; t += 10) pts.push([t, stYield(t).pct]);
-  const px = v => mL + (v - 250) / 550 * (mw - mL - mR);
-  const py = v => mh - mB - clamp(v / 100, 0, 1) * (mh - mB - mT);
-  let m = `<line x1="${mL}" y1="${mh - mB}" x2="${mw - mR}" y2="${mh - mB}" stroke="var(--axis)" stroke-width="1.3"/>`;
-  m += `<line x1="${mL}" y1="${mT}" x2="${mL}" y2="${mh - mB}" stroke="var(--axis)" stroke-width="1.3"/>`;
-  for (const v of [50, 100]) {
-    m += `<line x1="${mL}" y1="${fmt(py(v),1)}" x2="${mw - mR}" y2="${fmt(py(v),1)}" stroke="var(--grid)" stroke-width="1"/>`;
-    m += `<text x="${mL - 4}" y="${fmt(py(v) + 4,1)}" text-anchor="end" font-size="9.5" font-weight="800" fill="var(--ink3)">${v}</text>`;
-  }
-  m += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + fmt(px(p[0]),1) + ' ' + fmt(py(p[1]),1)).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2.4"/>`;
-  m += `<line x1="${fmt(px(ST_TREF),1)}" y1="${mT}" x2="${fmt(px(ST_TREF),1)}" y2="${fmt(py(0),1)}" stroke="#c9d8ea" stroke-width="1.2" stroke-dasharray="4 4"/>`;
-  m += `<circle cx="${fmt(px(T),1)}" cy="${fmt(py(cur.pct),1)}" r="6" fill="var(--accent)" stroke="#fff" stroke-width="2.2"/>`;
-  // 縦軸の単位は見出し（YIELD (%)）に持たせる。ここに置くと目盛の「100」と重なる
-  m += `<text x="${mw - mR}" y="${mh - 6}" text-anchor="end" font-size="10.5" font-weight="800" fill="var(--ink3)">温度 T（K）</text>`;
-  $('cont-shiftt').innerHTML = m;
+  const mc = mkMini('cont-shiftt',
+    { min: 250, max: 800, ticks: [300, 400, 500, 600, 700, 800], label: '温度 T（K）' },
+    { min: 0, max: 100, ticks: [0, 50, 100], label: '割合（％）' });
+  let m = mc.axes();
+  m += mc.vline(ST_TREF, { color: 'var(--ink3)', width: 1.2, dash: '4 4' });
+  m += mc.path(Chart2D.sample(t => stYield(t).pct, 250, 800, 55), { color: 'var(--blue)', width: 2.4 });
+  m += mc.dot(T, cur.pct, { r: 6, fill: 'var(--accent)', width: 2.2 });
+  show('cont-shiftt', m, { label: `温度と HI の割合の関係（${exo0 ? '発熱' : '吸熱'}反応）` });
 
   setReadout($('st-readout'), [
     ['温度 T', fmt(T, 0) + ' K'],
     ['平衡定数 K', fmtSci(cur.K), true],
-    ['生成物 C の割合', fmt(cur.pct, 1) + ' ％'],
+    ['HI の割合', fmt(cur.pct, 1) + ' ％'],
     ['400 K との差', (cur.pct >= ref.pct ? '+' : '−') + fmt(Math.abs(cur.pct - ref.pct), 1) + ' ポイント'],
   ]);
   const up = T > ST_TREF, exo = st.heat === 'exo';
@@ -1915,28 +1836,38 @@ function drawHaber() {
   $('hb-P-val').textContent = fmtSci(P * 1e5);
   const cur = haberYield(Tc, P);
 
-  const f = frame({
-    xMin: 0, xMax: 600, yMin: 0, yMax: 100,
-    xTicks: ticks(0, 600, 100, 0).map(t => ({ v: t.v, label: fmt(t.v / 100, 0) })), yTicks: ticks(0, 100, 20, 0),
-    xLabel: '全圧 P（×10⁷ Pa）', yLabel: 'NH₃ の割合（％）',
-  });
-  const { sx, sy } = f;
-  let s = f.axesSvg;
-  // 参考の等温線
-  for (const t of [300, 450, 600]) {
-    const pts = [];
-    for (let p = 10; p <= 600.001; p += 10) pts.push([p, haberYield(t, p).pct]);
-    s += polyline(pts, sx, sy, '#c3d3e8', 2);
-    s += `<text x="${fmt(sx(600) - 4,1)}" y="${fmt(sy(haberYield(t, 600).pct) - 7,1)}" text-anchor="end" font-size="12" font-weight="800" fill="#8ba3c2">${t} ℃</text>`;
+  const c = mkChart('chart-haber',
+    { min: 0, max: 600, ticks: { step: 100, scale: 100 }, label: '全圧 P（×10⁷ Pa）' },
+    { min: 0, max: 100, ticks: { step: 20 }, label: 'NH₃ の割合（％）' });
+  const { sx, sy } = c;
+  let s = c.axes();
+  const curveAt = t => Chart2D.sample(p => haberYield(t, p).pct, 10, 600, 59);
+  // 参考の等温線（灰色の破線）。ラベルは曲線を描き終えてから、空いている場所に置く
+  const ISO = [300, 450, 600];
+  for (const t of ISO) s += c.path(curveAt(t), { color: 'var(--no)', width: 2, dash: 'dash' });
+  s += c.path(curveAt(Tc), { color: 'var(--blue)', width: 3.4 });
+  s += c.legend([
+    { color: 'var(--blue)', label: `${fmt(Tc, 0)} ℃（いまの温度）` },
+    { color: 'var(--no)', dash: 'dash', width: 2, label: '参考の温度' },
+  ]);
+  s += c.line(P, 0, P, cur.pct, { color: 'var(--accent)', width: 1, dash: '4 4' });
+  s += c.line(0, cur.pct, P, cur.pct, { color: 'var(--accent)', width: 1, dash: '4 4' });
+  s += c.dot(P, cur.pct, { r: 7.5, fill: 'var(--accent)' });
+  for (const t of ISO) {
+    const at = p => ({ x: sx(p), y: sy(haberYield(t, p).pct) });
+    const e = at(600), m1 = at(500), m2 = at(400), m3 = at(300);
+    s += c.put([
+      { x: e.x - 4, y: e.y - 7, anchor: 'end' },
+      { x: e.x - 4, y: e.y + 17, anchor: 'end' },
+      { x: m1.x, y: m1.y - 7, anchor: 'middle' },
+      { x: m1.x, y: m1.y + 17, anchor: 'middle' },
+      { x: m2.x, y: m2.y - 7, anchor: 'middle' },
+      { x: m2.x, y: m2.y + 17, anchor: 'middle' },
+      { x: m3.x, y: m3.y - 7, anchor: 'middle' },
+      { x: m3.x, y: m3.y + 17, anchor: 'middle' },
+    ], `${t} ℃`, { fs: 13, weight: 800, fill: 'var(--ink3)' });
   }
-  const now = [];
-  for (let p = 10; p <= 600.001; p += 10) now.push([p, haberYield(Tc, p).pct]);
-  s += polyline(now, sx, sy, 'var(--blue)', 3.4);
-  s += `<line x1="${fmt(sx(P),1)}" y1="${fmt(sy(cur.pct),1)}" x2="${fmt(sx(P),1)}" y2="${fmt(sy(0),1)}" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 4"/>`;
-  s += `<line x1="${ML}" y1="${fmt(sy(cur.pct),1)}" x2="${fmt(sx(P),1)}" y2="${fmt(sy(cur.pct),1)}" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 4"/>`;
-  s += `<circle cx="${fmt(sx(P),1)}" cy="${fmt(sy(cur.pct),1)}" r="7.5" fill="var(--accent)" stroke="#fff" stroke-width="2.4"/>`;
-  s += chartLegend([{ color: 'var(--blue)', label: `${fmt(Tc, 0)} ℃` }], ML + 8, MT + 18);
-  $('chart-haber').innerHTML = s;
+  show('chart-haber', s, { chart: c, label: `圧力とアンモニアの割合の関係。いまの温度 ${fmt(Tc, 0)} ℃ と、参考の 300・450・600 ℃` });
 
   // 気体の内訳
   const x = cur.pct / 100, xn = (1 - x) / 4, xh = 3 * (1 - x) / 4;
@@ -1947,7 +1878,7 @@ function drawHaber() {
     { n: Math.max(0, nH), draw: glyphH2 },
     { n: Math.max(0, nA), draw: (cx, cy, r) => ammoniaGlyph(cx, cy, r * .8) },
   ], { wf: 3.5, hf: 2.6, baseR: 20 });
-  $('cont-haber').innerHTML = m;
+  showFixed('cont-haber', m);
 
   const rate = relRate(Tc);
   setReadout($('hb-readout'), [
@@ -1961,33 +1892,31 @@ function drawHaber() {
     : `収率 ${fmt(cur.pct, 1)} ％。低温ほど収率は上がるが、遅くなりすぎて実際には使えない。`;
 }
 
-attachHover('chart-haber', 'tip-haber', () => ({
-  xMin: 0, xMax: 600, domain: [10, 600],
-  lines: p => [`${fmtSci(p * 1e5)} Pa`, `NH₃ ${fmt(haberYield(+$('hb-T').value, p).pct, 1)} ％`],
-}));
-
-attachHover('chart-eqrate', 'tip-eqrate', () => ({
-  xMin: 0, xMax: EQ_TMAX, domain: [0, EQ_TMAX],
-  lines: t => {
-    const c = eqAt(clamp(t, 0, EQ_TMAX));
-    return [`t = ${fmt(t, 1)} s`, `正反応 ${fmt(vF(c), 3)}`, `逆反応 ${fmt(vR(c), 3)}`];
-  },
-}));
-
-attachHover('chart-dist', 'tip-dist', () => {
-  const T = +$('di-t').value, Ea = +$('di-ea').value;
-  const xMax = Math.max(45, Ea + 8);
-  return {
-    xMin: 0, xMax, domain: [0, xMax],
-    lines: E => [`${fmt(E, 1)} kJ/mol`, `ここより右の割合 ${fmtSci(fractionAbove(E, T) * 100)} ％`],
-  };
+// ホバー：曲線上の点と縦線、その位置の値。キーボードの ← → でも動かせる
+Chart2D.hover('chart-haber', {
+  tip: 'tip-haber', domain: [10, 600], step: 10,
+  series: () => [{ y: p => haberYield(+$('hb-T').value, p).pct, color: 'var(--blue)' }],
+  lines: (p, ys) => [`${fmtSci(p * 1e5)} Pa`, `NH₃ ${fmt(ys[0], 1)} ％`],
 });
-attachHover('chart-energy', 'tip-energy', () => {
-  const p = { Ea: +$('en-ea').value, dH: +$('en-dh').value };
-  return {
-    xMin: 0, xMax: 1, domain: [0, 1],
-    lines: x => [`エネルギー ${fmt(energyAt(x, p.Ea, p.dH), 1)} kJ/mol`],
-  };
+// ⑥ 正反応・逆反応の速さを同じ時刻で読み比べる（クロスヘアと値）
+Chart2D.hover('chart-eqrate', {
+  tip: 'tip-eqrate', domain: [0, EQ_TMAX], step: EQ_STEP,
+  series: [
+    { y: t => vF(eqAt(t)), color: 'var(--blue)' },
+    { y: t => vR(eqAt(t)), color: 'var(--hi)' },
+  ],
+  lines: (t, ys) => [`t = ${fmt(t, 2)} s`, `正反応 ${fmt(ys[0], 3)}`, `逆反応 ${fmt(ys[1], 3)}`, '（mol/(L·s)）'],
+});
+Chart2D.hover('chart-dist', {
+  tip: 'tip-dist',
+  series: () => [{ y: E => maxwell(E, +$('di-t').value) * 100, color: 'var(--blue)' }],
+  lines: (E, ys) => [`${fmt(E, 1)} kJ/mol`, `1 kJ/mol あたり ${fmtSci(ys[0])} ％`,
+    `ここより右の割合 ${fmtSci(fractionAbove(E, +$('di-t').value) * 100)} ％`],
+});
+Chart2D.hover('chart-energy', {
+  tip: 'tip-energy', domain: [0, 1],
+  series: () => [{ y: x => energyAt(x, +$('en-ea').value, +$('en-dh').value), color: 'var(--blue)' }],
+  lines: (x, ys) => [`エネルギー ${nf(ys[0], 1)} kJ/mol`],
 });
 
 /* ============================================================
@@ -2133,6 +2062,13 @@ document.addEventListener('fullscreenchange', () => {
 colReset();
 scReset();
 Object.values(DRAW).forEach(fn => fn());
+
+// 表示の大きさが変わったら（窓の幅・全画面・タブの切り替え）描き直す。
+// 文字の最小サイズ（chart2d.js）で文字が大きくなるので、ラベルの置き場所も選び直す
+document.querySelectorAll('.panel svg').forEach(svg => {
+  const key = svg.closest('.panel').id.replace('panel-', '');
+  Chart2D.watch(svg, () => DRAW[key]());
+});
 </script>
 <script src="site-shell.js"></script>
 </body>

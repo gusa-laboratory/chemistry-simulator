@@ -1491,6 +1491,9 @@ const SECTION_CAP={
 };
 function drawSection(key){
   const svg=$(key+'-section');if(!svg)return;
+  {const L=LATTICES[key];let lab=(L?L.name:key)+'の'+(key==='diamond'?'小立方体の対角面（1辺と原子半径の関係）':'断面図（a と r の関係）');
+   if(key==='nacl'||key==='cscl'){const ir=ionRadii(key);lab+=`、r₊/r₋ = ${fmt(ir.rho,3)}、${ir.stable?'安定':'不安定'}`;}
+   svg.setAttribute('role','img');svg.setAttribute('aria-label',lab);}
   const BLUE='#3b82f6',ORANGE='#f6a24b',GREEN='#22c55e',PURPLE='#a855f7',STROKE='#1e3a5f',DIAG='#c2410c',INK='#334155';
   const halo=(t,x,y,anchor,size,col)=>`<text x="${x}" y="${y}" text-anchor="${anchor||'middle'}" font-size="${size||16}" font-weight="800" fill="${col||INK}" stroke="#fff" stroke-width="4" paint-order="stroke fill">${t}</text>`;
   let s='';
@@ -1500,9 +1503,9 @@ function drawSection(key){
     svg.setAttribute('viewBox','0 0 310 300');
     const cor=[];for(let k=0;k<6;k++){const t=k*Math.PI/3;cor.push([cx+R*Math.cos(t),cy-R*Math.sin(t)]);}
     const hex='M '+cor.map(p=>fmt(p[0],1)+' '+fmt(p[1],1)).join(' L ')+' Z';
-    s+=`<defs><clipPath id="hexclip"><path d="${hex}"/></clipPath></defs>`;
+    s+=`<defs><clipPath id="secclip-hcp"><path d="${hex}"/></clipPath></defs>`;
     s+=`<path d="${hex}" fill="#e8f0fb"/>`;                                                  // 六角形の下地
-    s+=`<g clip-path="url(#hexclip)">`;                                                       // 格子（六角形）からはみ出す分は切る＝頂点は1/3扇形
+    s+=`<g clip-path="url(#secclip-hcp)">`;                                                       // 格子（六角形）からはみ出す分は切る＝頂点は1/3扇形
     for(const [px,py] of cor)s+=`<circle cx="${fmt(px,1)}" cy="${fmt(py,1)}" r="${r}" fill="${BLUE}" fill-opacity=".8" stroke="${STROKE}" stroke-width="2.5"/>`;
     s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${BLUE}" fill-opacity=".8" stroke="${STROKE}" stroke-width="2.5"/>`;
     s+=`</g>`;
@@ -1520,7 +1523,7 @@ function drawSection(key){
     //  安定（ρ≥√2−1）：辺に沿って陽陰が接する a = 2(r₊+r₋)。不安定：面の対角線で陰イオンどうしが接する √2a = 4r₋（a = 2√2 r₋）。
     const ir=ionRadii(key),rho=ir.rho,stable=ir.stable,Ra=54,Rc=Ra*rho;
     const side=stable?2*(Ra+Rc):2*SQRT2*Ra;
-    const VW=Math.max(side+116,330),x0=(VW-side)/2,y0=46,x1=x0+side,y1=y0+side,mx=(x0+x1)/2,my=(y0+y1)/2,cid='secclip-ion';
+    const VW=Math.max(side+116,330),x0=(VW-side)/2,y0=46,x1=x0+side,y1=y0+side,mx=(x0+x1)/2,my=(y0+y1)/2,cid='secclip-nacl';
     svg.setAttribute('viewBox',`0 0 ${fmt(VW,1)} ${fmt(y1+78,1)}`);
     s+=`<defs><clipPath id="${cid}"><rect x="${fmt(x0,1)}" y="${fmt(y0,1)}" width="${fmt(side,1)}" height="${fmt(side,1)}"/></clipPath></defs>`;
     s+=`<line x1="${fmt(x0,1)}" y1="${fmt(y1,1)}" x2="${fmt(x1,1)}" y2="${fmt(y0,1)}" stroke="${stable?'#b6c2d6':'#dc2626'}" stroke-width="${stable?2:3.5}" ${stable?'stroke-dasharray="6 5"':''}/>`;   // 面の対角線（不安定なら陰陰接触を赤で）
@@ -1544,7 +1547,7 @@ function drawSection(key){
     const ir=ionRadii(key),rho=ir.rho,lim=ir.lim,stable=ir.stable,Ra=54,Rc=Ra*rho;
     let W,H;
     {const a=stable?2*(Ra+Rc)/SQRT3:2*Ra;H=a;W=SQRT2*a;}
-    const M=58,x0=M,y0=46,x1=x0+W,y1=y0+H,mx=(x0+x1)/2,my=(y0+y1)/2,cid='secclip-ion';
+    const M=58,x0=M,y0=46,x1=x0+W,y1=y0+H,mx=(x0+x1)/2,my=(y0+y1)/2,cid='secclip-cscl';
     svg.setAttribute('viewBox',`0 0 ${fmt(x1+M,1)} ${fmt(y1+78,1)}`);
     s+=`<defs><clipPath id="${cid}"><rect x="${fmt(x0,1)}" y="${fmt(y0,1)}" width="${fmt(W,1)}" height="${fmt(H,1)}"/></clipPath></defs>`;
     s+=`<line x1="${fmt(x0,1)}" y1="${fmt(y1,1)}" x2="${fmt(x1,1)}" y2="${fmt(y0,1)}" stroke="${stable?DIAG:'#b6c2d6'}" stroke-width="${stable?3.5:2}" ${stable?'':'stroke-dasharray="6 5"'}/>`;   // 対角線＝陽陰接触
@@ -1654,7 +1657,7 @@ function buildPanel(key){
     <div class="side">
       <div class="card seccard" id="${key}-seccard"${st.section?'':' hidden'}>
         <h2>${key==='diamond'?'8等分：小立方体で 1辺を求める':'切り口の断面図（a と r の関係）'}</h2>
-        <svg id="${key}-section" viewBox="0 0 300 260" style="width:100%;height:auto;display:block"></svg>
+        <svg id="${key}-section" role="img" aria-label="${L.name}の断面図" viewBox="0 0 300 260" style="width:100%;height:auto;display:block"></svg>
         <p class="note">${SECTION_CAP[key]}</p>
       </div>
       <div class="card">

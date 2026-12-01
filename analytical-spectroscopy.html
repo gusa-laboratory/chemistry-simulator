@@ -20,6 +20,7 @@
     --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
 
     --green:#0f766e; /* この教材固有（積分曲線など）*/
+    --grid:var(--t-grid); --axis:var(--t-axis); /* chart2d.js の刻み線・軸 */
     --ink3:#8190a6;  /* 統一候補: var(--t-ink3) #8290a5 */
   }
 *{box-sizing:border-box}html{min-width:320px;background:var(--bg)}body{margin:0;min-height:100vh;color:var(--ink);font-family:Inter,'Yu Gothic UI','Yu Gothic',Meiryo,sans-serif;-webkit-font-smoothing:antialiased;background:radial-gradient(circle at 5% -4%,rgba(37,99,235,.13),transparent 27rem),radial-gradient(circle at 97% 2%,rgba(14,165,233,.09),transparent 25rem),linear-gradient(180deg,#f6f9fd 0,var(--bg) 30rem)}
@@ -27,7 +28,7 @@ button,select,input{font:inherit}button:focus-visible,select:focus-visible,input
 header{padding:20px clamp(16px,4vw,54px) 0;background:rgba(250,252,255,.95);border-bottom:1px solid #cbd8e8;box-shadow:0 4px 18px rgba(31,55,89,.05);position:sticky;top:0;z-index:20}.head-row{max-width:1500px;margin:0 auto 14px;display:flex;align-items:center;justify-content:space-between;gap:18px}.title-block{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}h1{margin:0;color:var(--deep);font-size:clamp(23px,2.6vw,33px);line-height:1.2;letter-spacing:-.035em}.tabs{display:flex;max-width:1500px;margin:0 auto;gap:6px;overflow-x:auto;scrollbar-width:thin}.tabs button{appearance:none;flex:0 0 auto;min-height:42px;padding:10px 15px 12px;border:1px solid transparent;border-bottom:0;border-radius:11px 11px 0 0;background:transparent;color:#59677c;font-size:13px;font-weight:800;cursor:pointer}.tabs button[aria-selected="true"]{border-color:#cfd9e6;background:var(--bg);color:var(--blue);box-shadow:inset 0 3px 0 var(--blue)}
 main{max-width:1500px;margin:0 auto;padding:20px clamp(14px,3.5vw,50px) 46px}.panel{display:none}.panel.active{display:block}.toolbar{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:14px;flex-wrap:wrap}.field{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:12px;font-weight:800}.field select{min-height:38px;padding:0 34px 0 12px;border:1px solid #c7d5e7;border-radius:11px;background:#fff;color:var(--deep);font-weight:800}.lesson-title{text-align:center;margin:0 0 14px;color:var(--deep);font-size:clamp(20px,2.2vw,28px)}
 .layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.75fr);gap:14px;align-items:stretch}.card{min-width:0;border:1px solid #d6e0ed;border-radius:18px;background:rgba(255,255,255,.96);box-shadow:var(--shadow);padding:13px}.visual-card{border-top:4px solid var(--cyan)}.side-card{display:flex;flex-direction:column;gap:11px}.eyebrow{margin:0 0 7px;color:var(--ink3);font:900 10px/1 Inter,Arial,sans-serif;letter-spacing:.11em}.chart{display:block;width:100%;height:clamp(360px,54vh,590px);min-height:360px}.chart text{font-family:Inter,'Yu Gothic UI','Yu Gothic',Meiryo,sans-serif}.axis{stroke:#53657d;stroke-width:1.4}.grid-line{stroke:#dce5f0;stroke-width:1}.tick-label{fill:#617188;font-size:11px}.axis-label{fill:#35465e;font-size:12px;font-weight:800}.peak-buttons{display:flex;gap:6px;flex-wrap:wrap}.peak-buttons button{padding:7px 10px;border:1px solid #cbd8e8;border-radius:999px;background:#fff;color:var(--ink2);font-size:11px;font-weight:800;cursor:pointer}.peak-buttons button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:#fff}.detail{padding:10px 12px;border-left:4px solid var(--blue);border-radius:9px;background:#eef4ff;color:#31445f;font-size:12px;line-height:1.6}.detail strong{color:var(--deep)}
-.vibration{width:100%;height:210px;border:1px solid #e0e7f0;border-radius:14px;background:radial-gradient(circle at 50% 42%,#fff,#f1f6fb)}.vib-caption{text-align:center;color:var(--ink2);font-size:12px;font-weight:800}.atom-label{fill:#fff;font-size:16px;font-weight:900;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#172033;stroke-width:3px;stroke-linejoin:round}.bond{stroke:#64748b;stroke-width:7;stroke-linecap:round}.motion-arrow{stroke:#ea580c;stroke-width:2;fill:none;marker-end:url(#arrowhead)}
+.vibration{width:100%;height:210px;border:1px solid #e0e7f0;border-radius:14px;background:radial-gradient(circle at 50% 42%,#fff,#f1f6fb)}.vib-caption{text-align:center;color:var(--ink2);font-size:12px;font-weight:800}.atom-label{fill:#fff;font-size:16px;font-weight:900;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#172033;stroke-width:3px;stroke-linejoin:round}.bond{stroke:#64748b;stroke-width:7;stroke-linecap:round}.motion-arrow{stroke:var(--t-orange);stroke-width:2;fill:none;marker-end:url(#arrowhead)}
 .fragment-box{display:grid;place-items:center;min-height:190px;border:1px solid #e0e7f0;border-radius:14px;background:radial-gradient(circle at 50% 42%,#fff,#f1f6fb);text-align:center}.fragment-formula{font-size:clamp(28px,4vw,46px);font-weight:900;color:var(--deep)}.fragment-charge{color:var(--orange)}.mz{font-size:13px;color:var(--ink2);font-weight:800}.stick{cursor:pointer}.stick:hover{stroke:#ea580c}
 .fragment-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fragment-option{display:grid;place-items:center;min-height:94px;padding:10px 6px;border:2px solid #d4dfec;border-radius:14px;background:radial-gradient(circle at 50% 35%,#fff,#f3f7fc);color:var(--deep);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}.fragment-option:hover{border-color:#7aa7ec;transform:translateY(-1px)}.fragment-option[aria-pressed="true"]{border-color:var(--blue);background:#eaf2ff;box-shadow:0 0 0 2px rgba(37,99,235,.12)}.fragment-option-formula{font-size:clamp(19px,2vw,27px);font-weight:900;line-height:1.1;white-space:nowrap}.fragment-option-meta{margin-top:7px;color:var(--ink2);font-size:10px;font-weight:800;white-space:nowrap}
 .ms-source-map{display:block;width:100%;height:190px;border:1px solid #dce5f0;border-radius:13px;background:#f8fbff}.ms-source-bond{stroke:#8da0b8;stroke-width:5;stroke-linecap:round}.ms-source-bond.kept{stroke:#2563eb}.ms-source-bond.cut{stroke:#ea580c;stroke-width:4;stroke-dasharray:7 6}.ms-source-group{fill:#60728a;font-size:22px;font-weight:900;text-anchor:middle;dominant-baseline:middle}.ms-source-group.kept{fill:#123f83}.ms-source-halo{fill:#f8fbff;stroke:#cbd8e8;stroke-width:2}.ms-source-halo.kept{fill:#dbeafe;stroke:#60a5fa}.ms-source-note{margin-top:-5px;color:var(--ink2);font-size:11px;font-weight:800;text-align:center}.ms-source-key{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;color:var(--ink3);font-size:10px;font-weight:800}.ms-source-key span::before{content:'';display:inline-block;width:14px;height:5px;margin-right:4px;border-radius:4px;background:#2563eb;vertical-align:middle}.ms-source-key span:last-child::before{background:repeating-linear-gradient(90deg,#ea580c 0 5px,transparent 5px 8px)}
@@ -35,13 +36,17 @@ main{max-width:1500px;margin:0 auto;padding:20px clamp(14px,3.5vw,50px) 46px}.pa
 .structure{display:flex;align-items:center;justify-content:center;min-height:116px;padding:15px;border:1px solid #e0e7f0;border-radius:14px;background:#f8fbff;font-size:clamp(21px,3vw,34px);font-weight:900;letter-spacing:.01em;flex-wrap:wrap}.structure span{padding:4px 5px;border-radius:8px}.structure span.active{background:#dbeafe;color:#1d4ed8;box-shadow:0 0 0 2px #93c5fd}.signal-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.signal-info div{padding:8px;border:1px solid #dbe4ef;border-radius:9px;background:#f8fbff}.signal-info small{display:block;color:var(--ink3);font-size:10px;font-weight:800}.signal-info strong{display:block;margin-top:3px;color:var(--deep);font-size:13px}
 .ir-map{display:block;width:100%;height:210px;min-height:210px;padding:7px;border:1px solid #e0e7f0;border-radius:14px;background:#f8fbff}.ir-map .formula-bond{stroke:#172033;stroke-width:5;stroke-linecap:round}.ir-map .formula-atom{fill:#172033;font-size:25px;font-weight:700;text-anchor:middle;dominant-baseline:central}.ir-map .active-bond{stroke:#2563eb;animation:ir-bond-pulse .8s ease-in-out infinite alternate}.ir-map .active-atom{fill:#1d4ed8;paint-order:stroke;stroke:#dbeafe;stroke-width:8px;stroke-linejoin:round;animation:ir-atom-pulse .8s ease-in-out infinite alternate}.ir-map .bend-mark{fill:none;stroke:#7c3aed;stroke-width:3;stroke-linecap:round;stroke-dasharray:5 4}.vibration-kind{display:inline-flex;align-self:center;padding:5px 9px;border-radius:999px;background:#fff7ed;color:#c2410c;font-size:11px;font-weight:900}.ir-guide{text-align:center;color:var(--ink3);font-size:11px;font-weight:700}@keyframes ir-bond-pulse{from{stroke-width:5;opacity:.65}to{stroke-width:9;opacity:1}}@keyframes ir-atom-pulse{from{opacity:.72}to{opacity:1}}
 .ir-reference{margin-bottom:14px;border-top:4px solid var(--violet)}.ir-reference[hidden]{display:none}.ir-reference-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.ir-reference-head h3{margin:0;color:var(--deep);font-size:17px}.ir-reference-chart{display:block;width:100%;height:470px}.range-bar{cursor:pointer}.range-label{fill:#26374f;font-size:11px;font-weight:800;pointer-events:none}.range-value{fill:#617188;font-size:10px;pointer-events:none}.reference-links{display:flex;gap:12px;flex-wrap:wrap;font-size:11px}.reference-links a{color:var(--blue);font-weight:800}.range-highlight{fill:#f97316;fill-opacity:.14;stroke:#ea580c;stroke-width:1.5;stroke-dasharray:5 4}
-.ir-overlay-bar{cursor:pointer}.ir-overlay-label{fill:#172033;font-size:9px;font-weight:900;pointer-events:none;paint-order:stroke;stroke:rgba(255,255,255,.88);stroke-width:3px;stroke-linejoin:round}.ir-overlay-info{margin-top:8px}.ir-overlay-info[hidden]{display:none}
-.peak-region-highlight{fill:#f97316;fill-opacity:.10;stroke:#ea580c;stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
-.nmr-region-highlight{fill:#7c3aed;fill-opacity:.09;stroke:#7c3aed;stroke-width:2;stroke-dasharray:6 4;pointer-events:none}.nmr-overlay-label{fill:#172033;font-size:9px;font-weight:900;pointer-events:none;paint-order:stroke;stroke:rgba(255,255,255,.9);stroke-width:3px;stroke-linejoin:round}.nmr-range-info{margin-top:8px}.nmr-range-info[hidden]{display:none}
+.ir-overlay-bar{cursor:pointer}.ir-overlay-label{fill:var(--ink);font-weight:900;pointer-events:none;paint-order:stroke;stroke:rgba(255,255,255,.88);stroke-width:3px;stroke-linejoin:round}.ir-overlay-info{margin-top:8px}.ir-overlay-info[hidden]{display:none}
+.peak-region-highlight{fill:var(--t-accent);fill-opacity:.10;stroke:var(--t-orange);stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
+.nmr-region-highlight{fill:var(--violet);fill-opacity:.09;stroke:var(--violet);stroke-width:2;stroke-dasharray:6 4;pointer-events:none}.nmr-overlay-label{fill:var(--ink);font-weight:900;pointer-events:none;paint-order:stroke;stroke:rgba(255,255,255,.9);stroke-width:3px;stroke-linejoin:round}.nmr-range-info{margin-top:8px}.nmr-range-info[hidden]{display:none}
 .beer-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(310px,.7fr);gap:14px}.beer-controls{display:flex;flex-direction:column;gap:11px}.slider label{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px;color:var(--ink2);font-size:12px;font-weight:800}.slider output{color:var(--deep);font-variant-numeric:tabular-nums}.slider input{width:100%;accent-color:var(--blue)}.equation{padding:13px;border-radius:12px;background:#eef4ff;color:var(--deep);text-align:center;font-size:clamp(20px,3vw,31px);font-weight:900}.equation small{display:block;margin-top:5px;color:var(--ink2);font-size:11px}.cuvette-stage{display:grid;place-items:center;min-height:220px;border:1px solid #e0e7f0;border-radius:14px;background:linear-gradient(90deg,#f8fbff,#eef5fb)}.cuvette{position:relative;width:92px;height:150px;border:5px solid #94a3b8;border-top:0;border-radius:0 0 14px 14px;background:rgba(255,255,255,.7);overflow:hidden}.solution{position:absolute;inset:25px 4px 4px;background:rgba(37,99,235,.35);border-radius:0 0 7px 7px;transition:background .18s ease}.beam{position:absolute;left:-86px;right:-86px;top:72px;height:7px;background:linear-gradient(90deg,#facc15,#fb923c);box-shadow:0 0 10px rgba(250,204,21,.8)}.beam.out{left:92px;right:-86px;opacity:var(--beam-opacity,.5)}.beer-readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.beer-readout div{padding:9px;border:1px solid #dbe4ef;border-radius:10px;background:#f8fbff}.beer-readout small{display:block;color:var(--ink3);font-size:10px;font-weight:800}.beer-readout strong{display:block;margin-top:3px;color:var(--deep);font-size:17px;font-variant-numeric:tabular-nums}
-.compact-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.action{min-height:36px;padding:7px 11px;border:1px solid #bfd0e7;border-radius:10px;background:#fff;color:var(--deep);font-size:12px;font-weight:800;cursor:pointer}.action.primary,.action[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:#fff}.check{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px;font-weight:800}.mini-note{color:var(--ink3);font-size:11px;line-height:1.5}.reaction{padding:10px;border-radius:10px;background:#f8fbff;color:var(--deep);font-size:15px;font-weight:900;text-align:center}.split-stage{padding:10px;border:1px solid #dbe4ef;border-radius:10px;background:#f8fbff;text-align:center;color:var(--deep);font-size:12px;font-weight:800}.field input[type="range"]{width:120px;accent-color:var(--blue)}.quiz-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(290px,.75fr);gap:14px}.evidence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.evidence{min-height:220px}.evidence h3{margin:0 0 9px;color:var(--deep);font-size:15px}.evidence-body{color:var(--ink2);font-size:13px;line-height:1.65}.locked{display:grid;place-items:center;min-height:150px;color:var(--ink3);font-weight:800}.answer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.answer-grid button{min-height:108px;padding:6px}.answer-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.answer-structure-svg{display:block;width:100%;height:78px;overflow:visible}.answer-structure-svg .answer-bond{stroke:#111827;stroke-width:3.5;stroke-linecap:round}.answer-structure-svg .answer-atom{fill:#0f3d7a;font:900 20px/1 Inter,'Yu Gothic UI',sans-serif;text-anchor:middle;dominant-baseline:middle}.answer-structure-svg .answer-carbon{fill:#111827;font:900 18px/1 Inter,'Yu Gothic UI',sans-serif;text-anchor:middle;dominant-baseline:middle}.feedback{min-height:52px}.zone-label{fill:#64748b;font-size:10px;font-weight:800}.integral{fill:none;stroke:#0f766e;stroke-width:2}.nmr-integral-curve{fill:none;stroke:#ef4444;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.nmr-integral-label{fill:#dc2626;font-size:11px;font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:4px}.magnet{display:flex;justify-content:center;gap:14px;align-items:center;color:var(--ink2);font-size:12px;font-weight:800}.magnet .arrow{color:var(--orange);font-size:20px}.regression{font-variant-numeric:tabular-nums}
+.compact-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.action{min-height:36px;padding:7px 11px;border:1px solid #bfd0e7;border-radius:10px;background:#fff;color:var(--deep);font-size:12px;font-weight:800;cursor:pointer}.action.primary,.action[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:#fff}.check{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px;font-weight:800}.mini-note{color:var(--ink3);font-size:11px;line-height:1.5}.reaction{padding:10px;border-radius:10px;background:#f8fbff;color:var(--deep);font-size:15px;font-weight:900;text-align:center}.split-stage{padding:10px;border:1px solid #dbe4ef;border-radius:10px;background:#f8fbff;text-align:center;color:var(--deep);font-size:12px;font-weight:800}.field input[type="range"]{width:120px;accent-color:var(--blue)}.quiz-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(290px,.75fr);gap:14px}.evidence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.evidence{min-height:220px}.evidence h3{margin:0 0 9px;color:var(--deep);font-size:15px}.evidence-body{color:var(--ink2);font-size:13px;line-height:1.65}.locked{display:grid;place-items:center;min-height:150px;color:var(--ink3);font-weight:800}.answer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.answer-grid button{min-height:108px;padding:6px}.answer-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.answer-structure-svg{display:block;width:100%;height:78px;overflow:visible}.answer-structure-svg .answer-bond{stroke:#111827;stroke-width:3.5;stroke-linecap:round}.answer-structure-svg .answer-atom{fill:#0f3d7a;font:900 20px/1 Inter,'Yu Gothic UI',sans-serif;text-anchor:middle;dominant-baseline:middle}.answer-structure-svg .answer-carbon{fill:#111827;font:900 18px/1 Inter,'Yu Gothic UI',sans-serif;text-anchor:middle;dominant-baseline:middle}.feedback{min-height:52px}.zone-label{fill:#64748b;font-size:10px;font-weight:800}.integral{fill:none;stroke:#0f766e;stroke-width:2}.nmr-integral-curve{fill:none;stroke:var(--t-red);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.nmr-integral-label{fill:#dc2626;font-size:11px;font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:4px}.magnet{display:flex;justify-content:center;gap:14px;align-items:center;color:var(--ink2);font-size:12px;font-weight:800}.magnet .arrow{color:var(--orange);font-size:20px}.regression{font-variant-numeric:tabular-nums}
 .unknown-analysis-tabs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.unknown-analysis-tabs .action{min-width:94px}.unknown-chart{height:clamp(430px,60vh,650px)}
 .unknown-signal-label{fill:#52657d;font-size:11px;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+/* グラフのホバー（chart2d.js）・MS の棒の当たり判定・図のフォーカス */
+.tooltip{position:absolute;z-index:5;display:none;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.97);box-shadow:var(--shadow-sm);color:var(--ink);font-size:12.5px;font-weight:700;line-height:1.5;pointer-events:none;white-space:nowrap}
+.stick-hit{cursor:pointer}.visual-card{position:relative}.chart:focus{outline:none}.chart:focus-visible{outline:3px solid var(--t-focus);outline-offset:2px}
+#vib-play{align-self:center}
 /* ⑤未知試料：分子式 → IR → MS → ¹H NMR → 物質の段階式 */
 .unknown-side [hidden]{display:none!important}
 .unknown-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0;padding:0;list-style:none}
@@ -93,7 +98,7 @@ body.is-fullscreen .locked{min-height:110px}
 body.is-fullscreen .answer-grid button{min-height:88px}
 @media(max-width:900px){header{position:static}.layout,.beer-layout,.quiz-layout{grid-template-columns:1fr}.chart{height:430px}.side-card{display:grid;grid-template-columns:minmax(250px,.7fr) minmax(0,1fr)}.side-card .eyebrow,.side-card .peak-buttons,.side-card .fragment-options{grid-column:1/-1}.vibration,.fragment-box{min-height:210px}.beer-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.beer-controls .equation,.beer-controls .cuvette-stage{grid-column:1/-1}}
 @media(max-width:560px){header{padding:14px 12px 0}.head-row{gap:10px}h1{font-size:21px}.tabs button{padding:8px 11px 10px;font-size:12px}main{padding:14px 10px 30px}.layout,.beer-layout,.quiz-layout{gap:11px}.card{padding:10px}.chart{height:350px;min-height:350px}.side-card{display:flex}.lesson-title{font-size:20px}.beer-controls{display:flex}.signal-info{grid-template-columns:1fr 1fr}.answer-grid{grid-template-columns:1fr}.structure{font-size:21px}.evidence-grid{grid-template-columns:1fr}.field input[type="range"]{width:95px}}
-@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}.solution{transition:none}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}.solution{transition:none}.ir-map .active-bond,.ir-map .active-atom{animation:none}}
 </style>
 </head>
 <body>
@@ -128,7 +133,7 @@ body.is-fullscreen .answer-grid button{min-height:88px}
     </section>
     <div class="layout">
       <div class="card visual-card"><p class="eyebrow">IR SPECTRUM</p><svg class="chart" id="ir-chart" role="img" aria-label="赤外吸収スペクトル"></svg><div class="detail ir-overlay-info" id="ir-overlay-info" hidden>半透明の帯を選ぶと、代表範囲と読み取りのポイントを表示します。範囲はIBデータブック（化学資料集）の表の値で、＊の帯はデータブックにない参考の範囲です。</div></div>
-      <aside class="card side-card"><p class="eyebrow">VIBRATING PART</p><svg class="ir-map" id="ir-structure" viewBox="0 0 500 210" role="img" aria-label="選択した吸収に対応する分子の2D構造式"></svg><div class="ir-guide">青く動いている原子・結合が、この吸収に主に関係する部分</div><div class="vibration-kind" id="vibration-kind"></div><p class="eyebrow">BOND VIBRATION</p><svg class="vibration" id="vibration" viewBox="0 0 360 210" role="img" aria-label="選択した結合の振動"></svg><div class="vib-caption" id="vib-caption"></div><div class="peak-buttons" id="ir-peaks"></div><div class="detail" id="ir-detail"></div><div class="mini-note">青：官能基領域　灰：指紋領域。比較線は破線で表示。</div></aside>
+      <aside class="card side-card"><p class="eyebrow">VIBRATING PART</p><svg class="ir-map" id="ir-structure" viewBox="0 0 500 210" role="img" aria-label="選択した吸収に対応する分子の2D構造式"></svg><div class="ir-guide">青く動いている原子・結合が、この吸収に主に関係する部分</div><div class="vibration-kind" id="vibration-kind"></div><p class="eyebrow">BOND VIBRATION</p><svg class="vibration" id="vibration" viewBox="0 0 360 210" role="img" aria-label="選択した結合の振動"></svg><div class="vib-caption" id="vib-caption"></div><button class="action" id="vib-play" type="button" hidden>振動を1回再生</button><div class="peak-buttons" id="ir-peaks"></div><div class="detail" id="ir-detail"></div><div class="mini-note">青：官能基領域　灰：指紋領域。比較線は破線で表示。</div></aside>
     </div>
   </section>
 
@@ -214,13 +219,26 @@ new ResizeObserver(()=>{const active=document.querySelector('.panel.active')?.id
 drawIR();drawMS();drawNMR();drawBeer();drawVibration();
 })();
 </script>
+<script src="chart2d.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 const el=(name,attrs={},text='')=>{const n=document.createElementNS(NS,name);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;return n};
 const clear=n=>{while(n.firstChild)n.removeChild(n.firstChild)};
-const dims=svg=>{const w=Math.max(520,svg.clientWidth||800),h=Math.max(330,svg.clientHeight||460);svg.setAttribute('viewBox',`0 0 ${w} ${h}`);return{w,h,left:58,right:20,top:25,bottom:48}};
-function axes(svg,d,xTicks,yTicks,xMap,yMap,xLabel,yLabel){xTicks.forEach(v=>{const x=xMap(v);svg.append(el('line',{x1:x,y1:d.top,x2:x,y2:d.h-d.bottom,class:'grid-line'}));svg.append(el('text',{x,y:d.h-d.bottom+20,'text-anchor':'middle',class:'tick-label'},String(v)))});yTicks.forEach(v=>{const y=yMap(v);svg.append(el('line',{x1:d.left,y1:y,x2:d.w-d.right,y2:y,class:'grid-line'}));svg.append(el('text',{x:d.left-9,y:y+4,'text-anchor':'end',class:'tick-label'},String(v)))});svg.append(el('line',{x1:d.left,y1:d.top,x2:d.left,y2:d.h-d.bottom,class:'axis'}));svg.append(el('line',{x1:d.left,y1:d.h-d.bottom,x2:d.w-d.right,y2:d.h-d.bottom,class:'axis'}));svg.append(el('text',{x:(d.left+d.w-d.right)/2,y:d.h-8,'text-anchor':'middle',class:'axis-label'},xLabel));svg.append(el('text',{x:15,y:(d.top+d.h-d.bottom)/2,'text-anchor':'middle',class:'axis-label',transform:`rotate(-90 15 ${(d.top+d.h-d.bottom)/2})`},yLabel))}
+// スペクトルの枠は chart2d.js で描く。viewBox を表示の大きさ（px）にそろえるので 1 単位がほぼ 1px になり、
+// 狭い画面でも文字が縮まない（旧版は viewBox の幅が最小 520 で、560px 未満では図全体が縮んでいた）
+const FONT={band:13,peak:13},HALO='paint-order="stroke" stroke="var(--card)" stroke-width="4" stroke-linejoin="round"',CHARTS={},HOVERS={},fmt=Chart2D.fmt,esc=Chart2D.esc;
+const chartW=svg=>Math.max(300,Math.round(svg.clientWidth)||800);
+function mkChart(svg,x,y,top=26){const W=chartW(svg),H=Math.max(300,Math.round(svg.clientHeight)||460);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);clear(svg);const c=Chart2D.chart({svg,W,H,margin:{l:66,r:20,t:top,b:58},x,y});c.d={w:W,h:H,left:c.x0,right:W-c.x1,top:c.y0,bottom:H-c.y1};CHARTS[svg.id]=c;return c}
+function finishChart(svg,label){svg.setAttribute('role','img');svg.setAttribute('aria-label',label);Chart2D.fitText(svg);const h=HOVERS[svg.id];if(h)h.refresh()}
+// 帯の文字の大きさはレーンの高さに合わせる（9〜13。スマートフォンではレーンが約13しかない）
+// 帯の名前の x：右端からはみ出すときは内側へ寄せる
+const bandX=(c,x,t,fs)=>Math.max(c.x0+2,Math.min(x,c.x1-2-Chart2D.textWidth(t,fs)*1.08));
+const bandFont=lane=>Math.max(9,Math.min(FONT.band,Math.floor(lane*.72)));
+// 物質名。授業モードでは「試料n」（図の aria-label と凡例は伏せ字の処理の外なので、ここで置き換える）
+const shownName=(key,name)=>classMode&&classNumbers[key]?`試料${classNumbers[key]}`:name;
+// 点のそばの数値ラベル：線・点・ほかのラベルと重ならない場所を選び、点から離れたら引き出し線を付ける
+function peakLabel(c,px,py,text,o={}){const cands=[[0,-10,'middle'],[9,-4,'start'],[-9,-4,'end'],[0,-26,'middle'],[0,22,'middle'],[9,16,'start'],[-9,16,'end'],[9,-22,'start'],[-9,-22,'end'],[0,-42,'middle'],[0,38,'middle']].map(([dx,dy,anchor])=>({x:px+dx,y:py+dy,anchor}));const s=c.put(cands,esc(text),{fs:FONT.peak,weight:o.sel?900:700,fill:o.fill||(o.sel?'var(--t-orange)':'var(--ink2)'),attrs:HALO}),p=c.last;if(Math.hypot(p.x-px,p.y-(py-10))<13)return s;const r=p.rect,lx=Math.max(r.x0,Math.min(r.x1,px)),ly=p.y<py?r.y1:r.y0;return `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="var(--ink3)" stroke-width="1"/>`+s}
 function button(text,active,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-pressed',active);b.addEventListener('click',fn);return b}
 
 const IR={
@@ -232,27 +250,27 @@ acetonitrile:{name:'エタンニトリル（アセトニトリル）',structure:
 // IBデータブックにない帯（ib:false）は＊を付けて区別する
 const irRangeLabel=r=>r.ib===false?r.label+' ＊':r.label,irRangeNote=r=>r.ib===false?'　＊IBデータブックにない帯（参考）':'';
 const IR_RANGES=[
-{label:'O–H 伸縮（アルコール）',high:3600,low:3200,mode:'伸縮',color:'#2563eb',note:'強く幅広い。水素結合が強いほど低波数側へ広がる。'},
-{label:'O–H 伸縮（カルボン酸）',high:3000,low:2500,mode:'伸縮',color:'#2563eb',note:'非常に幅広く、C–H伸縮領域まで重なることがある。'},
-{label:'N–H 伸縮',high:3500,low:3300,mode:'伸縮',color:'#2563eb',note:'O–Hより鋭い。第一級アミンでは通常2本、第二級では1本が目安。'},
-{ib:false,label:'≡C–H 伸縮',high:3330,low:3270,mode:'伸縮',color:'#0f766e',note:'末端アルキンに見られる鋭い吸収。'},
-{label:'=C–H 伸縮（sp²）',high:3090,low:3000,mode:'伸縮',color:'#0f766e',note:'データブックではC–H伸縮をまとめて2850–3090 cm⁻¹とする。アルケン・芳香族のC–H。3000 cm⁻¹より高波数側。'},
-{label:'C–H 伸縮（sp³）',high:3000,low:2850,mode:'伸縮',color:'#0f766e',note:'データブックではC–H伸縮をまとめて2850–3090 cm⁻¹とする。アルカンのC–H。およそ3000 cm⁻¹より低波数側。'},
-{ib:false,label:'C≡N 伸縮',high:2260,low:2210,mode:'伸縮',color:'#0891b2',note:'ニトリルの比較的鋭い吸収。'},
-{ib:false,label:'N=C=O 伸縮',high:2275,low:2250,mode:'伸縮',color:'#0891b2',note:'イソシアネート基に特徴的な強い吸収。'},
-{label:'C≡C 伸縮',high:2260,low:2100,mode:'伸縮',color:'#0891b2',note:'アルキン。対称性が高いと弱い、または見えにくいことがある。'},
-{label:'C=O 伸縮',high:1750,low:1700,mode:'伸縮',color:'#ea580c',note:'強い吸収。アルデヒド、ケトン、カルボン酸、エステルなどで位置が少し異なる。'},
-{label:'C=C 伸縮',high:1680,low:1620,mode:'伸縮',color:'#ea580c',note:'アルケンの中程度の吸収。共役によって低波数側へ移動する。'},
-{ib:false,label:'N–H 変角',high:1650,low:1550,mode:'変角',color:'#7c3aed',note:'アミン・アミドなどで見られる変角振動。'},
-{ib:false,label:'芳香環 C=C 伸縮',high:1600,low:1450,mode:'伸縮',color:'#ea580c',note:'芳香環ではこの範囲に複数の吸収が現れやすい。'},
-{ib:false,label:'C–H 変角',high:1470,low:1350,mode:'変角',color:'#7c3aed',note:'CH₂・CH₃のはさみ、変角振動など。'},
-{label:'C–O 伸縮',high:1410,low:1050,mode:'伸縮',color:'#0f766e',note:'アルコール、エーテル、エステルなど。化合物の種類で範囲が変わる。'},
-{ib:false,label:'C–N 伸縮',high:1230,low:1030,mode:'伸縮',color:'#0f766e',note:'アミンなど。指紋領域内の他の吸収と重なりやすい。'},
-{ib:false,label:'C–C 骨格振動',high:1200,low:800,mode:'伸縮・変角',color:'#64748b',note:'指紋領域に多数現れる。単独の帯として官能基を決めるより、全体のパターン比較に使う。'},
-{ib:false,label:'芳香族C–H 面外変角',high:900,low:690,mode:'変角',color:'#7c3aed',note:'置換様式の推定に使われる強い面外変角振動。'},
-{ib:false,label:'CH₂ 横揺れ',high:750,low:700,mode:'変角',color:'#7c3aed',note:'長いメチレン鎖では約720 cm⁻¹付近が目安。'},
-{label:'C–Cl 伸縮',high:800,low:600,mode:'伸縮',color:'#64748b',note:'低波数側の指紋領域に現れる。'},
-{ib:false,label:'アルデヒド C–H 伸縮',high:2830,low:2695,mode:'伸縮',color:'#0891b2',note:'アルデヒドに特徴的な弱い吸収。しばしば約2820 cm⁻¹と2720 cm⁻¹付近にフェルミ共鳴による2本組として現れる。'}];
+{label:'O–H 伸縮（アルコール）',high:3600,low:3200,mode:'伸縮',color:'var(--t-blue)',note:'強く幅広い。水素結合が強いほど低波数側へ広がる。'},
+{label:'O–H 伸縮（カルボン酸）',high:3000,low:2500,mode:'伸縮',color:'var(--t-blue)',note:'非常に幅広く、C–H伸縮領域まで重なることがある。'},
+{label:'N–H 伸縮',high:3500,low:3300,mode:'伸縮',color:'var(--t-blue)',note:'O–Hより鋭い。第一級アミンでは通常2本、第二級では1本が目安。'},
+{ib:false,label:'≡C–H 伸縮',high:3330,low:3270,mode:'伸縮',color:'var(--green)',note:'末端アルキンに見られる鋭い吸収。'},
+{label:'=C–H 伸縮（sp²）',high:3090,low:3000,mode:'伸縮',color:'var(--green)',note:'データブックではC–H伸縮をまとめて2850–3090 cm⁻¹とする。アルケン・芳香族のC–H。3000 cm⁻¹より高波数側。'},
+{label:'C–H 伸縮（sp³）',high:3000,low:2850,mode:'伸縮',color:'var(--green)',note:'データブックではC–H伸縮をまとめて2850–3090 cm⁻¹とする。アルカンのC–H。およそ3000 cm⁻¹より低波数側。'},
+{ib:false,label:'C≡N 伸縮',high:2260,low:2210,mode:'伸縮',color:'var(--t-cyan)',note:'ニトリルの比較的鋭い吸収。'},
+{ib:false,label:'N=C=O 伸縮',high:2275,low:2250,mode:'伸縮',color:'var(--t-cyan)',note:'イソシアネート基に特徴的な強い吸収。'},
+{label:'C≡C 伸縮',high:2260,low:2100,mode:'伸縮',color:'var(--t-cyan)',note:'アルキン。対称性が高いと弱い、または見えにくいことがある。'},
+{label:'C=O 伸縮',high:1750,low:1700,mode:'伸縮',color:'var(--t-orange)',note:'強い吸収。アルデヒド、ケトン、カルボン酸、エステルなどで位置が少し異なる。'},
+{label:'C=C 伸縮',high:1680,low:1620,mode:'伸縮',color:'var(--t-orange)',note:'アルケンの中程度の吸収。共役によって低波数側へ移動する。'},
+{ib:false,label:'N–H 変角',high:1650,low:1550,mode:'変角',color:'var(--t-violet)',note:'アミン・アミドなどで見られる変角振動。'},
+{ib:false,label:'芳香環 C=C 伸縮',high:1600,low:1450,mode:'伸縮',color:'var(--t-orange)',note:'芳香環ではこの範囲に複数の吸収が現れやすい。'},
+{ib:false,label:'C–H 変角',high:1470,low:1350,mode:'変角',color:'var(--t-violet)',note:'CH₂・CH₃のはさみ、変角振動など。'},
+{label:'C–O 伸縮',high:1410,low:1050,mode:'伸縮',color:'var(--green)',note:'アルコール、エーテル、エステルなど。化合物の種類で範囲が変わる。'},
+{ib:false,label:'C–N 伸縮',high:1230,low:1030,mode:'伸縮',color:'var(--green)',note:'アミンなど。指紋領域内の他の吸収と重なりやすい。'},
+{ib:false,label:'C–C 骨格振動',high:1200,low:800,mode:'伸縮・変角',color:'var(--t-ink2)',note:'指紋領域に多数現れる。単独の帯として官能基を決めるより、全体のパターン比較に使う。'},
+{ib:false,label:'芳香族C–H 面外変角',high:900,low:690,mode:'変角',color:'var(--t-violet)',note:'置換様式の推定に使われる強い面外変角振動。'},
+{ib:false,label:'CH₂ 横揺れ',high:750,low:700,mode:'変角',color:'var(--t-violet)',note:'長いメチレン鎖では約720 cm⁻¹付近が目安。'},
+{label:'C–Cl 伸縮',high:800,low:600,mode:'伸縮',color:'var(--t-ink2)',note:'低波数側の指紋領域に現れる。'},
+{ib:false,label:'アルデヒド C–H 伸縮',high:2830,low:2695,mode:'伸縮',color:'var(--t-cyan)',note:'アルデヒドに特徴的な弱い吸収。しばしば約2820 cm⁻¹と2720 cm⁻¹付近にフェルミ共鳴による2本組として現れる。'}];
 let irRangeIndex=-1,irOverlayVisible=false;
 const atomColor={C:'#374151',H:'#f8fafc',O:'#ef4444',N:'#3b82f6'};
 IR.acetone.name='プロパノン（アセトン）';IR.acetic.name='エタン酸（酢酸）';
@@ -314,13 +332,49 @@ function irTransmission(data,wn,scale){
   });
   return floor+(baseline-floor)*Math.exp(-absorbance)
 }
-function irPath(data,x,y,scale){const pts=[];for(let wn=4000;wn>=400;wn-=6)pts.push(`${x(wn).toFixed(1)},${y(irTransmission(data,wn,scale)).toFixed(1)}`);return pts.join(' ')}
-function drawIR(){const svg=$('ir-chart'),d=dims(svg);clear(svg);const x=v=>d.left+(4000-v)/3600*(d.w-d.left-d.right),y=v=>d.top+(100-v)/100*(d.h-d.top-d.bottom),scale=irScale();svg.append(el('rect',{x:x(4000),y:d.top,width:x(1500)-x(4000),height:d.h-d.top-d.bottom,fill:'#dbeafe','fill-opacity':.42}));svg.append(el('rect',{x:x(1500),y:d.top,width:x(400)-x(1500),height:d.h-d.top-d.bottom,fill:'#e2e8f0','fill-opacity':.42}));svg.append(el('text',{x:(x(4000)+x(1500))/2,y:d.top+14,'text-anchor':'middle',class:'zone-label'},'官能基領域'));svg.append(el('text',{x:(x(1500)+x(400))/2,y:d.top+14,'text-anchor':'middle',class:'zone-label'},'指紋領域'));axes(svg,d,[4000,3500,3000,2500,2000,1500,1000,500],[0,25,50,75,100],x,y,'波数 [cm⁻¹]','透過率 [%]');const data=IR[irKey];svg.append(el('polyline',{points:irPath(data,x,y,scale),fill:'none',stroke:'#0891b2','stroke-width':1.65,'stroke-linejoin':'round'}));const compare=$('ir-compare').value;if(compare&&compare!==irKey)svg.append(el('polyline',{points:irPath(IR[compare],x,y,1),fill:'none',stroke:'#7c3aed','stroke-width':1.35,'stroke-dasharray':'7 5'}));data.peaks.forEach((p,i)=>{const wn=p.wn*scale,px=x(wn),py=y(irTransmission(data,wn,scale));const c=el('circle',{cx:px,cy:py,r:i===irIndex?6:4,fill:i===irIndex?'#ea580c':'#fff',stroke:'#ea580c','stroke-width':2,style:'cursor:pointer'});c.addEventListener('click',()=>{irIndex=i;drawIR()});svg.append(c);svg.append(el('text',{x:px,y:py-10,'text-anchor':'middle',class:'tick-label'},Math.round(wn)))});renderIRSide()}
+function irPoints(data,scale){const pts=[];for(let wn=4000;wn>=400;wn-=6)pts.push([wn,irTransmission(data,wn,scale)]);return pts}
+// IR の軸。横軸は波数で、右ほど小さい（reverse）。目盛りは小さい順に渡す（chart2d.js は reverse の軸で目盛りの間引きを小さい順で判定する）
+function irChart(svg,top){return mkChart(svg,{min:400,max:4000,reverse:true,label:'波数 [cm⁻¹]',ticks:[500,1000,1500,2000,2500,3000,3500,4000]},{min:0,max:100,label:'透過率 [%]',ticks:[0,25,50,75,100]},top)}
+// 凡例が何段になるか（chart2d.js の legend と同じ折り返し方で数える）
+function legendRows(items,maxW,fs=13,gap=18){let x=0,rows=1;items.forEach(it=>{const w=32+Chart2D.textWidth(it.label,fs);if(x>0&&x+w>maxW){rows++;x=0}x+=w+gap});return rows}
+function drawIR(){
+  const svg=$('ir-chart'),data=IR[irKey],scale=irScale(),compare=$('ir-compare').value,cmp=compare&&compare!==irKey&&IR[compare]?compare:'',
+    // 比較スペクトルがあるときは、図の上の余白に凡例（線種でも区別する）。帯やスペクトルの線と重ならないように描画域の外へ
+    legend=cmp?[{label:esc(shownName(irKey,data.name)),color:'var(--t-cyan)',width:2.6},{label:esc(`比較：${shownName(cmp,IR[cmp].name)}`),color:'var(--violet)',width:2.6,dash:'7 5'}]:null,
+    legendH=legend?20*legendRows(legend,chartW(svg)-102):0,
+    // 振動域を重ねたときの説明文も、帯と重ならないよう描画域の上の余白に置く
+    c=irChart(svg,26+legendH+(irOverlayVisible?20:0)),
+    // 官能基領域・指紋領域の名前は描画域のすぐ上に置く（帯・凡例・ピークの数字と重ならない）
+    zoneText=(a,b,label)=>c.text((c.sx(a)+c.sx(b))/2,c.y0-8,label,{fs:13,anchor:'middle',weight:800,fill:'var(--ink2)',avoid:false});
+  Chart2D.append(svg,c.rect(4000,0,1500,100,{fill:'var(--t-blue-soft)',opacity:.8})+c.rect(1500,0,400,100,{fill:'var(--t-line-soft)',opacity:.7})+c.axes()+zoneText(4000,1500,'官能基領域')+zoneText(1500,400,'指紋領域'));
+  // 振動域の帯はスペクトルの線より先に描く（線が帯の下に隠れないように。⑤未知試料と同じ順）
+  const note=renderIRRangeHighlight(c);
+  Chart2D.append(svg,(cmp?c.path(irPoints(IR[cmp],1),{color:'var(--violet)',width:1.6,dash:'7 5'}):'')+c.path(irPoints(data,scale),{color:'var(--t-cyan)',width:1.9}));
+  const pts=data.peaks.map((p,i)=>{const wn=p.wn*scale,px=c.sx(wn),py=c.sy(irTransmission(data,wn,scale)),r=i===irIndex?6:4;c.avoid({x0:px-r,x1:px+r,y0:py-r,y1:py+r});return{p,i,wn,px,py}});
+  // ピークの波数：選択中を先に置き、線・点・ほかの数字と重ならない場所へ（例 プロパナールの 2820 と 2725）
+  let s='';[...pts].sort((a,b)=>(b.i===irIndex)-(a.i===irIndex)).forEach(q=>{s+=peakLabel(c,q.px,q.py,Math.round(q.wn),{sel:q.i===irIndex})});
+  if(note)s+=c.text(c.x0,18+legendH,esc(note),{fs:13,weight:800,fill:'var(--ink)',avoid:false});
+  if(legend)s+=c.legend(legend,{x:c.x0+8,y:18,maxW:c.x1-c.x0-16,fs:13});
+  Chart2D.append(svg,s);
+  pts.forEach(({p,i,px,py})=>{const sel=i===irIndex,dot=el('circle',{cx:px.toFixed(1),cy:py.toFixed(1),r:sel?6:4,fill:sel?'var(--t-orange)':'var(--card)',stroke:'var(--t-orange)','stroke-width':2,style:'cursor:pointer'});dot.append(el('title',{},`${p.wn} cm⁻¹　${p.label}`));dot.addEventListener('click',()=>{irIndex=i;drawIR()});svg.append(dot)});
+  renderIRSide();
+  const p=data.peaks[irIndex];
+  finishChart(svg,`${shownName(irKey,data.name)}の赤外吸収スペクトル（横軸 波数 4000〜400 cm⁻¹、縦軸 透過率）。選択中の吸収 ${p.wn} cm⁻¹ ${p.label}${cmp?`。紫の破線は比較の${shownName(cmp,IR[cmp].name)}`:''}`);
+}
 const IR_SHORT=['O–H','酸 O–H','N–H','≡C–H','=C–H','sp³ C–H','C≡N','N=C=O','C≡C','C=O','C=C','N–H変角','芳香環C=C','C–H変角','C–O','C–N','C–C骨格','芳香族C–H','CH₂横揺れ','C–Cl','CHO C–H'];
 function getIRPeakRangeIndex(key,p){if(p.label.includes('O–H'))return key==='acetic'?1:0;if(p.label.includes('アルデヒドC–H'))return 20;if(p.label.includes('C–H 伸縮'))return 5;if(p.label.includes('C–H 変角')||p.label.includes('CH₃ 変角'))return 13;if(p.label.includes('C≡N'))return 6;if(p.label.includes('C=O'))return 9;if(p.label.includes('C–O'))return 14;return IR_RANGES.findIndex(r=>p.wn<=r.high&&p.wn>=r.low)}
-function renderIRRangeHighlight(){if(!irOverlayVisible)return;const svg=$('ir-chart'),d=dims(svg),x=v=>d.left+(4000-v)/3600*(d.w-d.left-d.right),plotH=d.h-d.top-d.bottom,lane=plotH/IR_RANGES.length,opacity=+$('ir-overlay-opacity').value,peak=IR[irKey].peaks[irIndex],peakRange=getIRPeakRangeIndex(irKey,peak),activeRange=IR_RANGES[peakRange];if(activeRange){svg.append(el('rect',{x:x(activeRange.high),y:d.top,width:x(activeRange.low)-x(activeRange.high),height:plotH,class:'peak-region-highlight'}));svg.append(el('text',{x:d.w-d.right-8,y:d.top+15,'text-anchor':'end',class:'axis-label'},`${peak.wn} cm⁻¹ → ${irRangeLabel(activeRange)}（${activeRange.low}–${activeRange.high}）`))}IR_RANGES.forEach((r,i)=>{const y=d.top+i*lane+1,h=Math.max(7,Math.min(12,lane-3)),manual=i===irRangeIndex,belongs=i===peakRange,rect=el('rect',{x:x(r.high),y,width:Math.max(4,x(r.low)-x(r.high)),height:h,rx:h/2,fill:r.color,'fill-opacity':Math.min(.95,opacity+(belongs?.42:manual?.28:0)),stroke:belongs?'#1d4ed8':manual?'#172033':'none','stroke-width':belongs?3:manual?2:0,class:'ir-overlay-bar'});rect.append(el('title',{},`${irRangeLabel(r)}：${r.low}–${r.high} cm⁻¹`));rect.addEventListener('click',()=>{irRangeIndex=i;$('ir-overlay-info').innerHTML=`<strong>${irRangeLabel(r)}</strong>　${r.low}–${r.high} cm⁻¹（${r.mode}）${irRangeNote(r)}<br>${r.note}`;drawIR()});svg.append(rect);svg.append(el('text',{x:Math.max(d.left+2,x(r.high)+3),y:y+h-2,class:'ir-overlay-label'},r.ib===false?IR_SHORT[i]+'＊':IR_SHORT[i]))})}
-function renderIRSide(){renderIRRangeHighlight();const data=IR[irKey],host=$('ir-peaks');host.innerHTML='';data.peaks.forEach((p,i)=>host.append(button(`${p.wn} ${p.label}`,i===irIndex,()=>{irIndex=i;drawIR()})));const p=data.peaks[irIndex];drawIRStructure(data,p);$('vibration-kind').textContent=p.mode==='bend'?'∠ 変角振動：結合角が変化':'↔ 伸縮振動：結合距離が変化';$('vib-caption').textContent=`${p.wn} cm⁻¹　${p.label}`;$('ir-detail').innerHTML=`<strong>${data.name}</strong><br>${p.note}<br>2D構造式で青く強調された原子・結合と、下の振動モデルが対応しています。<br><small>SDBS No. ${data.sdbsNo}／IR：${data.sdbsCondition}。掲載ピーク位置を教材用の線幅で再描画。</small>`}
-function drawVibration(){const svg=$('vibration'),p=IR[irKey].peaks[irIndex],a=p.bond[0],b=p.bond[1],s=Math.sin(vibPhase),bend=p.mode==='bend',x1=bend?125:118-9*s,x2=bend?235:242+9*s,y1=bend?105-18*s:105,y2=bend?105+18*s:105;clear(svg);const defs=el('defs'),marker=el('marker',{id:'arrowhead',markerWidth:8,markerHeight:8,refX:6,refY:3,orient:'auto'});marker.append(el('path',{d:'M0 0 6 3 0 6Z',fill:'#ea580c'}));defs.append(marker);svg.append(defs);svg.append(el('line',{x1:x1+24,y1,x2:x2-24,y2,class:'bond'}));if(p.double||p.triple)svg.append(el('line',{x1:x1+24,y1:y1-9,x2:x2-24,y2:y2-9,class:'bond','stroke-width':4}));if(p.triple)svg.append(el('line',{x1:x1+24,y1:y1+9,x2:x2-24,y2:y2+9,class:'bond','stroke-width':4}));[[x1,y1,a],[x2,y2,b]].forEach(([x,y,sym])=>{svg.append(el('circle',{cx:x,cy:y,r:sym==='H'?22:28,fill:atomColor[sym],stroke:'#64748b','stroke-width':2}));svg.append(el('text',{x,y,class:'atom-label'},sym))});if(bend){svg.append(el('path',{d:'M92 70 Q125 50 156 72',class:'motion-arrow'}));svg.append(el('path',{d:'M268 140 Q235 160 204 138',class:'motion-arrow'}))}else{svg.append(el('line',{x1:x1-32,y1:105,x2:x1-58,y2:105,class:'motion-arrow'}));svg.append(el('line',{x1:x2+32,y1:105,x2:x2+58,y2:105,class:'motion-arrow'}))}vibPhase+=.08;requestAnimationFrame(drawVibration)}
+// 振動域の帯（クリックで説明）。帯の名前は重なり回避に入れる。選択中の吸収の説明文は返して、線を描いた後に置く
+function renderIRRangeHighlight(c){if(!irOverlayVisible)return '';const svg=$('ir-chart'),d=c.d,x=c.sx,plotH=c.ph,lane=plotH/IR_RANGES.length,fs=bandFont(lane),opacity=+$('ir-overlay-opacity').value,peak=IR[irKey].peaks[irIndex],peakRange=getIRPeakRangeIndex(irKey,peak),activeRange=IR_RANGES[peakRange];if(activeRange)svg.append(el('rect',{x:x(activeRange.high),y:d.top,width:x(activeRange.low)-x(activeRange.high),height:plotH,class:'peak-region-highlight'}));IR_RANGES.forEach((r,i)=>{const y=d.top+i*lane+1,h=Math.max(7,Math.min(16,lane-3)),manual=i===irRangeIndex,belongs=i===peakRange,rect=el('rect',{x:x(r.high),y,width:Math.max(4,x(r.low)-x(r.high)),height:h,rx:h/2,fill:r.color,'fill-opacity':Math.min(.95,opacity+(belongs?.42:manual?.28:0)),stroke:belongs?'var(--deep)':manual?'var(--ink)':'none','stroke-width':belongs?3:manual?2:0,class:'ir-overlay-bar'});rect.append(el('title',{},`${irRangeLabel(r)}：${r.low}–${r.high} cm⁻¹`));rect.addEventListener('click',()=>{irRangeIndex=i;$('ir-overlay-info').innerHTML=`<strong>${irRangeLabel(r)}</strong>　${r.low}–${r.high} cm⁻¹（${r.mode}）${irRangeNote(r)}<br>${r.note}`;drawIR()});svg.append(rect);const t=r.ib===false?IR_SHORT[i]+'＊':IR_SHORT[i],tx=bandX(c,x(r.high)+3,t,fs),ty=y+h/2+fs*.36;svg.append(el('text',{x:tx.toFixed(1),y:ty.toFixed(1),class:'ir-overlay-label','font-size':fs,'data-fit':'no'},t));c.avoid(Chart2D.labelRect(tx,ty,t,'start',fs))});if(!activeRange)return '';const full=`${peak.wn} cm⁻¹ → ${irRangeLabel(activeRange)}（${activeRange.low}–${activeRange.high}）`;return Chart2D.textWidth(full,13)<c.W-c.x0-8?full:`${peak.wn} → ${activeRange.low}–${activeRange.high} cm⁻¹`}
+function renderIRSide(){const data=IR[irKey],host=$('ir-peaks');host.innerHTML='';data.peaks.forEach((p,i)=>host.append(button(`${p.wn} ${p.label}`,i===irIndex,()=>{irIndex=i;drawIR()})));const p=data.peaks[irIndex];drawIRStructure(data,p);$('vibration-kind').textContent=p.mode==='bend'?'∠ 変角振動：結合角が変化':'↔ 伸縮振動：結合距離が変化';$('vib-caption').textContent=`${p.wn} cm⁻¹　${p.label}`;$('ir-detail').innerHTML=`<strong>${data.name}</strong><br>${p.note}<br>2D構造式で青く強調された原子・結合と、下の振動モデルが対応しています。<br><small>SDBS No. ${data.sdbsNo}／IR：${data.sdbsCondition}。掲載ピーク位置を教材用の線幅で再描画。</small>`;$('ir-structure').setAttribute('aria-label',`${shownName(irKey,data.name)}の構造式。${p.wn} cm⁻¹（${p.label}）に主に関係する原子・結合を青で表示`);drawVibFrame()}
+// 結合振動のモデル。rAF のループは①が表示されていて、ページが見えていて、動きを減らす設定でないときだけ回す。
+// 動きを減らす設定では止めた図にして、「振動を1回再生」で約2.5秒だけ動かす
+const reduceMotion=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+let vibRAF=0,vibPlayUntil=0;
+function drawVibFrame(){const svg=$('vibration'),p=IR[irKey].peaks[irIndex],a=p.bond[0],b=p.bond[1],s=Math.sin(vibPhase),bend=p.mode==='bend',x1=bend?125:118-9*s,x2=bend?235:242+9*s,y1=bend?105-18*s:105,y2=bend?105+18*s:105;clear(svg);const defs=el('defs'),marker=el('marker',{id:'arrowhead',markerWidth:8,markerHeight:8,refX:6,refY:3,orient:'auto'});marker.append(el('path',{d:'M0 0 6 3 0 6Z',fill:'var(--t-orange)'}));defs.append(marker);svg.append(defs);svg.append(el('line',{x1:x1+24,y1,x2:x2-24,y2,class:'bond'}));if(p.double||p.triple)svg.append(el('line',{x1:x1+24,y1:y1-9,x2:x2-24,y2:y2-9,class:'bond','stroke-width':4}));if(p.triple)svg.append(el('line',{x1:x1+24,y1:y1+9,x2:x2-24,y2:y2+9,class:'bond','stroke-width':4}));[[x1,y1,a],[x2,y2,b]].forEach(([x,y,sym])=>{svg.append(el('circle',{cx:x,cy:y,r:sym==='H'?22:28,fill:atomColor[sym],stroke:'var(--t-ink2)','stroke-width':2}));svg.append(el('text',{x,y,class:'atom-label'},sym))});if(bend){svg.append(el('path',{d:'M92 70 Q125 50 156 72',class:'motion-arrow'}));svg.append(el('path',{d:'M268 140 Q235 160 204 138',class:'motion-arrow'}))}else{svg.append(el('line',{x1:x1-32,y1:105,x2:x1-58,y2:105,class:'motion-arrow'}));svg.append(el('line',{x1:x2+32,y1:105,x2:x2+58,y2:105,class:'motion-arrow'}))}svg.setAttribute('aria-label',`${a}–${b} 結合の${bend?'変角':'伸縮'}振動のモデル（${p.wn} cm⁻¹）`)}
+const vibActive=()=>$('panel-ir').classList.contains('active')&&!document.hidden;
+const vibShouldRun=()=>vibActive()&&(!reduceMotion.matches||performance.now()<vibPlayUntil);
+function vibTick(){vibRAF=0;if(!vibShouldRun()){syncVibration();return}vibPhase+=.08;drawVibFrame();vibRAF=requestAnimationFrame(vibTick)}
+function syncVibration(){if(vibShouldRun()){if(!vibRAF)vibRAF=requestAnimationFrame(vibTick)}else{if(vibRAF){cancelAnimationFrame(vibRAF);vibRAF=0}if(reduceMotion.matches&&vibPhase){vibPhase=0;drawVibFrame()}}$('vib-play').hidden=!reduceMotion.matches}
 $('ir-select').addEventListener('change',e=>{irKey=e.target.value;irIndex=0;drawIR()});$('ir-compare').addEventListener('change',drawIR);
 const irReferenceToggle=$('ir-reference-toggle');irReferenceToggle.addEventListener('click',()=>{irOverlayVisible=!irOverlayVisible;irReferenceToggle.setAttribute('aria-pressed',irOverlayVisible);irReferenceToggle.textContent=irOverlayVisible?'振動域を隠す':'振動域を重ねる';$('ir-overlay-info').hidden=!irOverlayVisible;if(!irOverlayVisible){irRangeIndex=-1;$('ir-overlay-info').textContent='半透明の帯を選ぶと、代表範囲と読み取りのポイントを表示します。'}drawIR()});$('ir-overlay-opacity').addEventListener('input',e=>{$('ir-opacity-out').textContent=`${Math.round(+e.target.value*100)}%`;if(irOverlayVisible)drawIR()});
 
@@ -386,7 +440,7 @@ function drawMSSource(){
     groups=Object.fromEntries(model.groups.map(([id,label,x,y,shape])=>[id,[id,label,x,y+35,shape]])),
     kept=new Set(state.kept);
   clear(svg);
-  svg.append(el('title',{},`${MS[msKey].name}のうち、${MS[msKey].peaks[msIndex].formula}に残る部分`));
+  svg.append(el('title',{},`${MS[msKey].name}のうち、${MS[msKey].peaks[msIndex].formula}に残る部分`));svg.setAttribute('aria-label',`${shownName(msKey,MS[msKey].name)}のうち、${MS[msKey].peaks[msIndex].formula}に残る部分（青）と開裂する結合（オレンジの破線）`);
   model.bonds.forEach(([a,b,order])=>{
     const ga=groups[a],gb=groups[b],both=kept.has(a)&&kept.has(b),
       boundary=kept.has(a)!==kept.has(b),
@@ -416,7 +470,21 @@ function drawMSSource(){
   $('ms-source-note').textContent=state.note;
 }
 let msKey='ethanol',msIndex=2;
-function drawMS(){const svg=$('ms-chart'),d=dims(svg);clear(svg);const data=MS[msKey],selected=data.peaks[msIndex],plot=data.sdbsPeaks||data.peaks.map(p=>[p.mz,p.int]),x=v=>d.left+v/data.max*(d.w-d.left-d.right),y=v=>d.h-d.bottom-v/110*(d.h-d.top-d.bottom),step=data.max>100?20:10;axes(svg,d,Array.from({length:Math.floor(data.max/step)+1},(_,i)=>i*step),[0,25,50,75,100],x,y,'m/z','相対強度 [%]');plot.forEach(([mz,int])=>{const active=mz===selected.mz,line=el('line',{x1:x(mz),y1:y(0),x2:x(mz),y2:y(int),stroke:active?'#ea580c':'#2563eb','stroke-width':active?5:Math.max(1.2,data.max>100?1.6:2),class:'stick'});const interpreted=data.peaks.findIndex(p=>p.mz===mz);if(interpreted>=0)line.addEventListener('click',()=>{msIndex=interpreted;drawMS()});svg.append(line);if(active||int>=35)svg.append(el('text',{x:x(mz),y:y(int)-8,'text-anchor':'middle',class:'tick-label'},mz))});renderMSSide()}
+const msPlotOf=data=>data.sdbsPeaks||data.peaks.map(p=>[p.mz,p.int]),msAt=(plot,mz)=>{const b=plot.find(([m])=>m===mz);return b?b[1]:NaN};
+function msChart(svg,data,step){return mkChart(svg,{min:0,max:data.max,label:'m/z',ticks:{step}},{min:0,max:110,label:'相対強度 [%]',ticks:[0,25,50,75,100]})}
+// 棒。数字が棒に重ならないよう、棒の範囲も重なり回避に入れる
+function msBars(c,plot,width,active){let s='';plot.forEach(([mz,int])=>{const px=c.sx(mz),top=c.sy(int),base=c.sy(0),on=mz===active,w=on?5:width;s+=`<line x1="${px.toFixed(1)}" y1="${base.toFixed(1)}" x2="${px.toFixed(1)}" y2="${top.toFixed(1)}" stroke="${on?'var(--t-orange)':'var(--blue)'}" stroke-width="${w}"/>`;c.avoid({x0:px-w/2,x1:px+w/2,y0:top,y1:base})});return s}
+// m/z の数字：選択中と高い棒から順に、棒・ほかの数字と重ならない場所へ
+function msLabels(c,plot,show,active){let s='';plot.filter(([mz,int])=>show(mz,int)).sort((a,b)=>(b[0]===active)-(a[0]===active)||b[1]-a[1]).forEach(([mz,int])=>{const px=c.sx(mz),py=c.sy(int);const t=c.put([[0,-8,'middle'],[0,-23,'middle'],[7,-8,'start'],[-7,-8,'end'],[7,-23,'start'],[-7,-23,'end'],[0,-38,'middle'],[12,-38,'start'],[-12,-38,'end'],[16,-8,'start'],[-16,-8,'end'],[7,8,'start'],[-7,8,'end'],[7,24,'start'],[-7,24,'end']].map(([dx,dy,anchor])=>({x:px+dx,y:py+dy,anchor})),String(mz),{fs:FONT.peak,weight:mz===active?900:700,fill:mz===active?'var(--t-orange)':'var(--ink2)',attrs:HALO}),p=c.last;if(Math.hypot(p.x-px,p.y-(py-8))>16){const r=p.rect;s+=`<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${Math.max(r.x0,Math.min(r.x1,px)).toFixed(1)}" y2="${(p.y<py?r.y1:r.y0).toFixed(1)}" stroke="var(--ink3)" stroke-width="1"/>`}s+=t});return s}
+function drawMS(){
+  const svg=$('ms-chart'),data=MS[msKey],selected=data.peaks[msIndex],plot=msPlotOf(data),c=msChart(svg,data,data.max>100?20:10);
+  Chart2D.append(svg,c.axes()+msBars(c,plot,Math.max(1.2,data.max>100?1.6:2),selected.mz)+msLabels(c,plot,(mz,int)=>mz===selected.mz||int>=35,selected.mz));
+  // 当たり判定：見た目の棒（約2px）より太い透明の線を、解釈のある m/z の上下いっぱいに重ねる。隣の当たり線と重ならない幅に抑える
+  const hw=Math.max(8,Math.min(18,c.pw/data.max*.9));
+  data.peaks.forEach((p,i)=>{const gap=Math.min(...data.peaks.filter(q=>q!==p).map(q=>Math.abs(c.sx(q.mz)-c.sx(p.mz))),Infinity),w=Math.max(1.5,Math.min(hw,gap-1)),px=c.sx(p.mz).toFixed(1),hit=el('line',{x1:px,y1:c.y1,x2:px,y2:c.y0,stroke:'transparent','stroke-width':w,'pointer-events':'stroke',class:'stick-hit'});hit.append(el('title',{},`m/z ${p.mz}　${p.formula}`));hit.addEventListener('click',()=>{msIndex=i;drawMS()});svg.append(hit)});
+  renderMSSide();
+  finishChart(svg,`${shownName(msKey,data.name)}の質量スペクトル（横軸 m/z、縦軸 相対強度）。選択中 m/z ${selected.mz}（${selected.formula}）。図にフォーカスして ← → で m/z を読み、Enter で選べる`);
+}
 function renderMSSide(){MS.acetone.name='プロパノン（アセトン）';const data=MS[msKey],p=data.peaks[msIndex],actual=(data.sdbsPeaks||[]).find(([mz])=>mz===p.mz)?.[1]??p.int;drawMSSource();$('ms-reaction').textContent=p.reaction;$('ms-detail').innerHTML=`<strong>${data.name}</strong><br>${p.note}<br>中性側：${p.neutral}<br><small>SDBS No. ${data.sdbsNo}／${data.sdbsCondition}。グラフはSDBS掲載ピークを表示。</small>`;const host=$('ms-peaks');host.innerHTML='';data.peaks.forEach((q,i)=>{const b=document.createElement('button'),formula=document.createElement('span'),meta=document.createElement('span'),shown=(data.sdbsPeaks||[]).find(([mz])=>mz===q.mz)?.[1]??q.int;b.type='button';b.className='fragment-option';b.setAttribute('aria-pressed',i===msIndex);b.setAttribute('aria-label',`${q.formula}、m/z ${q.mz}、相対強度 ${q.trace?'ごく弱い（ほとんど見えない）':shown+'%'}`);formula.className='fragment-option-formula';formula.innerHTML=q.formula.replace('⁺','<span class="fragment-charge">⁺</span>');meta.className='fragment-option-meta';meta.textContent=`m/z = ${q.mz}　相対強度 ${q.trace?'ごく弱い（ほとんど見えない）':shown+'%'}`;b.append(formula,meta);b.addEventListener('click',()=>{msIndex=i;drawMS()});host.append(b)})}
 $('ms-select').addEventListener('change',e=>{msKey=e.target.value;msIndex=MS[msKey].peaks.reduce((best,p,i,a)=>p.int>a[best].int?i:best,0);drawMS()});
 
@@ -455,35 +523,35 @@ NMR.toluene.c13=[
 ];
 applySdbsNMR('toluene',97,[7.38,2.34],[137.83,129.09,128.28,125.38,21.41],'89.56 MHz／CDCl₃','25.16 MHz／CDCl₃');
 const NMR_RANGES=[
-{label:'単純なアルキルH',high:1.8,low:.7,color:'#0f766e',note:'飽和炭素上のCH₃・CH₂・CH。一般に高磁場側。'},
-{label:'アリル位・ベンジル位',high:3.0,low:1.6,color:'#0891b2',note:'C=Cや芳香環に隣接する炭素上のH。'},
-{label:'カルボニルα位',high:2.7,low:2.0,color:'#ea580c',note:'C=Oに隣接する炭素上のH。電子求引効果で低磁場側へ移る。'},
-{label:'末端アルキンH',high:3.1,low:1.7,color:'#0891b2',note:'C≡C–H。異方性のためアルケンHより高磁場側。'},
-{label:'O・N・ハロゲン隣接H',high:4.5,low:3.0,color:'#2563eb',note:'電気陰性度の大きい原子に結合した炭素上のH。'},
-{label:'アルケンH',high:6.5,low:4.5,color:'#ea580c',note:'C=C上のH。置換基や共役によって移動する。'},
-{label:'芳香族H',high:8.5,low:6.5,color:'#7c3aed',note:'芳香環電流の影響で低磁場側に現れる。'},
-{label:'アルデヒドH',high:10.0,low:9.0,color:'#ea580c',note:'–CHOのH。特徴的に低磁場側。'},
-{label:'カルボン酸O–H',high:12.0,low:10.0,color:'#2563eb',note:'非常に低磁場側で幅広く現れやすい。'},
-{label:'O–H・N–H',high:5.5,low:.5,color:'#64748b',note:'溶媒・濃度・温度・交換速度により位置が大きく変化する。'}];
+{label:'単純なアルキルH',high:1.8,low:.7,color:'var(--green)',note:'飽和炭素上のCH₃・CH₂・CH。一般に高磁場側。'},
+{label:'アリル位・ベンジル位',high:3.0,low:1.6,color:'var(--t-cyan)',note:'C=Cや芳香環に隣接する炭素上のH。'},
+{label:'カルボニルα位',high:2.7,low:2.0,color:'var(--t-orange)',note:'C=Oに隣接する炭素上のH。電子求引効果で低磁場側へ移る。'},
+{label:'末端アルキンH',high:3.1,low:1.7,color:'var(--t-cyan)',note:'C≡C–H。異方性のためアルケンHより高磁場側。'},
+{label:'O・N・ハロゲン隣接H',high:4.5,low:3.0,color:'var(--t-blue)',note:'電気陰性度の大きい原子に結合した炭素上のH。'},
+{label:'アルケンH',high:6.5,low:4.5,color:'var(--t-orange)',note:'C=C上のH。置換基や共役によって移動する。'},
+{label:'芳香族H',high:8.5,low:6.5,color:'var(--t-violet)',note:'芳香環電流の影響で低磁場側に現れる。'},
+{label:'アルデヒドH',high:10.0,low:9.0,color:'var(--t-orange)',note:'–CHOのH。特徴的に低磁場側。'},
+{label:'カルボン酸O–H',high:12.0,low:10.0,color:'var(--t-blue)',note:'非常に低磁場側で幅広く現れやすい。'},
+{label:'O–H・N–H',high:5.5,low:.5,color:'var(--t-ink2)',note:'溶媒・濃度・温度・交換速度により位置が大きく変化する。'}];
 const NMR_SHORT=['アルキルH','アリル/ベンジル','C=O α位','C≡C–H','O/N/X隣接','アルケンH','芳香族H','アルデヒドH','COOH','OH/NH'];
 const C13_NMR_RANGES=[
-{label:'アルキル炭素（sp³）',high:50,low:0,color:'#0f766e',note:'単純なCH₃・CH₂・CHなど。置換基や分岐によって移動する。'},
-{label:'O・N・ハロゲン隣接炭素',high:90,low:40,color:'#2563eb',note:'電気陰性度の大きい原子に結合したsp³炭素。一般に単純なアルキル炭素より低磁場側。'},
-{label:'C≡C・C≡Nの炭素',high:125,low:65,color:'#0891b2',note:'アルキン炭素やニトリル炭素の代表範囲。他の領域と一部重なる。'},
-{label:'アルケン・芳香族炭素（sp²）',high:160,low:100,color:'#7c3aed',note:'C=Cおよび芳香環の炭素。置換基や共役によって広い範囲に現れる。'},
-{label:'カルボン酸・エステルのC=O',high:185,low:160,color:'#ea580c',note:'カルボン酸とその誘導体のカルボニル炭素。'},
-{label:'アルデヒド・ケトンのC=O',high:220,low:190,color:'#dc2626',note:'アルデヒド・ケトンのカルボニル炭素。¹³C NMRで特に低磁場側に現れる。'}
+{label:'アルキル炭素（sp³）',high:50,low:0,color:'var(--green)',note:'単純なCH₃・CH₂・CHなど。置換基や分岐によって移動する。'},
+{label:'O・N・ハロゲン隣接炭素',high:90,low:40,color:'var(--t-blue)',note:'電気陰性度の大きい原子に結合したsp³炭素。一般に単純なアルキル炭素より低磁場側。'},
+{label:'C≡C・C≡Nの炭素',high:125,low:65,color:'var(--t-cyan)',note:'アルキン炭素やニトリル炭素の代表範囲。他の領域と一部重なる。'},
+{label:'アルケン・芳香族炭素（sp²）',high:160,low:100,color:'var(--t-violet)',note:'C=Cおよび芳香環の炭素。置換基や共役によって広い範囲に現れる。'},
+{label:'カルボン酸・エステルのC=O',high:185,low:160,color:'var(--t-orange)',note:'カルボン酸とその誘導体のカルボニル炭素。'},
+{label:'アルデヒド・ケトンのC=O',high:220,low:190,color:'var(--t-red)',note:'アルデヒド・ケトンのカルボニル炭素。¹³C NMRで特に低磁場側に現れる。'}
 ];
 const C13_NMR_SHORT=['アルキルC','C–O/N/X','C≡C/C≡N','C=C・芳香環','酸・エステルC=O','CHO・ケトンC=O'];
 let nmrKey='ethanol',nmrIndex=0,splitStep=0,nmrOverlayVisible=false,nmrRangeIndex=-1;
 function getNMRRangeIndex(key,s){if(key==='ethanol'){if(s.group==='ch3')return 0;if(s.group==='ch2')return 4;if(s.group==='oh')return 9}if(key==='methanol'){if(s.group==='methyl')return 4;if(s.group==='oh')return 9}if(key==='propanol'){if(s.group==='ch2o')return 4;if(s.group==='oh')return 9;if(s.group==='middle'||s.group==='ch3')return 0}if(key==='isopropanol'){if(s.group==='methine')return 4;if(s.group==='methyl')return 0;if(s.group==='oh')return 9}if(key==='propanal'){if(s.group==='aldehyde')return 7;if(s.group==='ch2')return 2;if(s.group==='ch3')return 0}if(key==='acetic'){if(s.group==='acidOh')return 8;if(s.group==='methyl')return 2}if(key==='ethylAcetate'){if(s.group==='ethyl')return 0;if(s.group==='acyl')return 2;if(s.group==='ch2')return 4}if(key==='acetone')return 2;if(key==='toluene'){if(s.group==='ring')return 6;if(s.group==='methyl')return 1}return NMR_RANGES.findIndex(r=>s.ppm<=r.high&&s.ppm>=r.low)}
 function getC13NMRRangeIndex(signal){const p=signal.ppm;if(p>=190)return 5;if(p>=160)return 4;if(p>=100)return 3;if(p>=50)return 1;return 0}
-function renderNMRRangeOverlay(){
+function renderNMRRangeOverlay(c){
   if(!nmrOverlayVisible)return;
   const nucleus=$('nmr-nucleus').value,isH1=nucleus==='h1',maxP=isH1?12:220,
     ranges=isH1?NMR_RANGES:C13_NMR_RANGES,shortLabels=isH1?NMR_SHORT:C13_NMR_SHORT,
-    svg=$('nmr-chart'),d=dims(svg),x=v=>d.left+(maxP-v)/maxP*(d.w-d.left-d.right),
-    plotH=d.h-d.top-d.bottom,lane=plotH/ranges.length,
+    svg=$('nmr-chart'),d=c.d,x=c.sx,
+    plotH=c.ph,lane=plotH/ranges.length,fs=bandFont(lane),
     opacity=+$('nmr-overlay-opacity').value,signal=NMR[nmrKey][nucleus][nmrIndex],
     signalRange=isH1?getNMRRangeIndex(nmrKey,signal):getC13NMRRangeIndex(signal),active=ranges[signalRange];
   if(active){
@@ -491,51 +559,88 @@ function renderNMRRangeOverlay(){
     if(nmrRangeIndex<0)$('nmr-range-info').innerHTML=`<strong>選択中のシグナル：${active.label}</strong>　δ ${signal.ppm} ppm<br>目安範囲 δ ${active.low}–${active.high} ppm　${active.note}`;
   }
   ranges.forEach((r,i)=>{
-    const y=d.top+i*lane+2,h=Math.max(9,Math.min(15,lane-4)),belongs=i===signalRange,manual=i===nmrRangeIndex,
+    const y=d.top+i*lane+2,h=Math.max(9,Math.min(16,lane-4)),belongs=i===signalRange,manual=i===nmrRangeIndex,
       high=Math.min(maxP,r.high),low=Math.max(0,r.low),
-      rect=el('rect',{x:x(high),y,width:Math.max(5,x(low)-x(high)),height:h,rx:h/2,fill:r.color,'fill-opacity':Math.min(.95,opacity+(belongs?.42:manual?.28:0)),stroke:belongs?'#6d28d9':manual?'#172033':'none','stroke-width':belongs?3:manual?2:0,class:'ir-overlay-bar'});
+      rect=el('rect',{x:x(high),y,width:Math.max(5,x(low)-x(high)),height:h,rx:h/2,fill:r.color,'fill-opacity':Math.min(.95,opacity+(belongs?.42:manual?.28:0)),stroke:belongs?'var(--violet)':manual?'var(--ink)':'none','stroke-width':belongs?3:manual?2:0,class:'ir-overlay-bar'});
     rect.append(el('title',{},`${r.label}：${r.low}–${r.high} ppm`));
     rect.addEventListener('click',()=>{nmrRangeIndex=i;$('nmr-range-info').innerHTML=`<strong>${r.label}</strong>　δ ${r.low}–${r.high} ppm<br>${r.note}`;drawNMR()});
     svg.append(rect);
-    svg.append(el('text',{x:Math.max(d.left+2,x(high)+3),y:y+h-2,class:'nmr-overlay-label'},shortLabels[i]));
+    const tx=bandX(c,x(high)+3,shortLabels[i],fs),ty=y+h/2+fs*.36;
+    svg.append(el('text',{x:tx.toFixed(1),y:ty.toFixed(1),class:'nmr-overlay-label','font-size':fs,'data-fit':'no'},shortLabels[i]));
+    c.avoid(Chart2D.labelRect(tx,ty,shortLabels[i],'start',fs));
   });
 }
-function drawNMRIntegral(svg,d,x,signals,base){
-  const entries=signals.map(s=>({...s,count:parseInt(s.h)||1})).sort((a,b)=>b.ppm-a.ppm),
-    maxCount=Math.max(...entries.map(s=>s.count)),plotH=base-d.top,baseline=base-13;
+// 積分曲線。数字は H の数の比（整数）で、横書きにして曲線の上端のそばに置く（旧版は "3.00" を 90° 回転）
+function nmrIntegral(c,signals){
+  const x=c.sx,base=c.y1,plotH=base-c.y0,baseline=base-13,
+    entries=signals.map(s=>({...s,count:parseInt(s.h)||1})).sort((a,b)=>b.ppm-a.ppm),
+    maxCount=Math.max(...entries.map(s=>s.count));
+  let out='';
   entries.forEach((s,i)=>{
     const leftGap=i?entries[i-1].ppm-s.ppm:2,rightGap=i<entries.length-1?s.ppm-entries[i+1].ppm:2,
       halfWindow=Math.max(.22,Math.min(.62,Math.min(leftGap,rightGap)*.39)),
-      rise=plotH*.68*(s.count/maxCount),width=Math.max(.025,halfWindow*.09);
-    let path='';
-    for(let ppm=s.ppm+halfWindow;ppm>=s.ppm-halfWindow;ppm-=.012){
-      const y=baseline-rise/(1+Math.exp((ppm-s.ppm)/width));
-      path+=`${path?'L':'M'}${x(ppm).toFixed(1)} ${y.toFixed(1)} `;
-    }
-    svg.append(el('path',{d:path,class:'nmr-integral-curve'}));
-    const labelX=x(s.ppm-halfWindow)+10,labelY=baseline-rise+5,
-      label=el('text',{x:labelX,y:labelY,class:'nmr-integral-label',transform:`rotate(90 ${labelX} ${labelY})`},s.count.toFixed(2));
-    svg.append(label);
+      rise=plotH*.68*(s.count/maxCount),width=Math.max(.025,halfWindow*.09),pts=[];
+    for(let ppm=s.ppm+halfWindow;ppm>=s.ppm-halfWindow;ppm-=.012)pts.push([x(ppm),baseline-rise/(1+Math.exp((ppm-s.ppm)/width))]);
+    c.placer.addPath(pts);
+    out+=`<path d="${pts.map((p,k)=>(k?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ')}" class="nmr-integral-curve"/>`;
+    Object.assign(s,{halfWindow,top:baseline-rise});
   });
+  // 数字は曲線を全部描いてから置く（となりの曲線も避けるため）
+  entries.forEach(s=>{
+    const xr=x(s.ppm-s.halfWindow),xl=x(s.ppm+s.halfWindow),xm=x(s.ppm),t=s.top;
+    out+=c.put([[xr+5,t+5,'start'],[xm,t-9,'middle'],[xr,t-9,'middle'],[xl-5,t+5,'end'],[xm,t-25,'middle'],[xm,t-41,'middle'],[xr+5,t-11,'start'],[xl-5,t-11,'end'],[xr+5,t+21,'start'],[xl-5,t+21,'end']].map(([px,py,anchor])=>({x:px,y:py,anchor})),String(s.count),{fs:15,weight:900,fill:'var(--t-red)',attrs:HALO});
+  });
+  return out;
+}
+// 積分曲線の凡例は描画域の上の余白に置く（δ の数字・帯と重ならないように）
+const nmrIntegralLegend=c=>c.legend([{label:'積分曲線（数字は面積比）',color:'var(--t-red)',width:2.4}],{x:c.x0+8,y:18,fs:13});
+// NMR の軸。横軸は δ で右ほど小さい。縦軸の高さは多重線ごとに最大をそろえているので、目盛りは付けない（B9）
+function nmrChart(svg,isH1){return mkChart(svg,{min:0,max:isH1?12:220,reverse:true,label:isH1?'δ [ppm]':'δ [ppm]（¹³C）',ticks:isH1?[0,2,4,6,8,10,12]:[0,50,100,150,200]},{min:0,max:1,label:'相対強度',ticks:[],grid:false},isH1?46:26)}
+// 多重線の棒。間隔は ¹H で 0.045 ppm（幅広いシグナルは 0.12）。δ の数字は 2 段と左右から重ならない場所を選ぶ
+function nmrSticks(c,signals,isH1,sel){
+  const base=c.y1,yTop=c.y0+44;let s='';
+  signals.forEach((sg,i)=>{
+    const pattern=isH1?sg.pattern:[1],spacing=sg.broad?.12:(isH1?.045:.3),mx=Math.max(...pattern),on=i===sel;
+    pattern.forEach((int,j)=>{
+      const xx=c.sx(sg.ppm+(j-(pattern.length-1)/2)*spacing),top=base-(int/mx)*(base-yTop)*(sg.broad?.55:1),w=sg.broad?6:on?2.1:1.35;
+      s+=`<line x1="${xx.toFixed(1)}" y1="${base.toFixed(1)}" x2="${xx.toFixed(1)}" y2="${top.toFixed(1)}" stroke="${on?'var(--t-orange)':'var(--ink)'}" stroke-width="${w}" stroke-linecap="${sg.broad?'round':'butt'}"/>`;
+      c.avoid({x0:xx-w/2,x1:xx+w/2,y0:top,y1:base});
+    });
+  });
+  signals.map((sg,i)=>({sg,i})).sort((a,b)=>(b.i===sel)-(a.i===sel)).forEach(({sg,i})=>{
+    const xx=c.sx(sg.ppm),y=c.y0+18,cands=[];
+    [0,18,36,54,72].forEach(dy=>[0,-30,30,-56,56].forEach(dx=>cands.push({x:xx+dx,y:y+dy,anchor:'middle'})));
+    s+=c.put(cands,String(sg.ppm),{fs:13,weight:i===sel?900:700,fill:i===sel?'var(--t-orange)':'var(--ink2)',attrs:HALO});
+    const p=c.last;if(Math.abs(p.x-xx)>1)s+=`<line x1="${xx.toFixed(1)}" y1="${(yTop-3).toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${(p.rect.y1+1).toFixed(1)}" stroke="var(--ink3)" stroke-width="1"/>`;
+  });
+  return s;
+}
+// 選んだシグナルの多重線を拡大した小窓（間隔 0.045 ppm はスペクトル上で約 3px しかなく、1本に見えるため）
+function nmrInset(c,sg){
+  const pattern=sg.pattern,n=pattern.length,mx=Math.max(...pattern),w=Math.round(Math.min(240,Math.max(180,c.pw*.3))),h=124;
+  let best=null;
+  for(let row=0;row<3;row++)for(let k=0;k<=8;k++){const x=c.x0+8+Math.max(0,c.pw-16-w)*k/8,y=c.y0+46+row*Math.max(0,c.ph-46-h-30)/2,cost=c.placer.cost({x0:x,x1:x+w,y0:y,y1:y+h})+row*.5+k*.01;if(!best||cost<best.cost)best={x,y,cost}}
+  const {x,y}=best,base=y+h-28,top=y+34,cx=x+w/2,sp=n>1?Math.min(26,(w-40)/(n-1)):0,f=v=>v.toFixed(1);
+  c.avoid({x0:x,x1:x+w,y0:y,y1:y+h});
+  let s=`<g pointer-events="none"><rect x="${f(x)}" y="${f(y)}" width="${w}" height="${h}" rx="10" fill="var(--card)" stroke="var(--t-orange)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+  s+=`<text x="${f(x+10)}" y="${f(y+20)}" font-size="13" font-weight="800" fill="var(--ink)">δ ${sg.ppm} の拡大（${esc(sg.mult)}）</text>`;
+  s+=`<line x1="${f(x+14)}" y1="${f(base)}" x2="${f(x+w-14)}" y2="${f(base)}" stroke="var(--axis)" stroke-width="1.2"/>`;
+  if(sg.broad){const pts=[];for(let t=-1;t<=1.0001;t+=.05)pts.push(`${f(cx+t*42)} ${f(base-(base-top)*.6*Math.exp(-t*t*5))}`);s+=`<path d="M${pts.join(' L')}" fill="none" stroke="var(--t-orange)" stroke-width="2.4"/><text x="${f(cx)}" y="${f(base+17)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink2)">幅広い</text>`}
+  else pattern.forEach((int,j)=>{const xx=cx+(j-(n-1)/2)*sp;s+=`<line x1="${f(xx)}" y1="${f(base)}" x2="${f(xx)}" y2="${f(base-(int/mx)*(base-top))}" stroke="var(--t-orange)" stroke-width="2.4"/>`;if(n>1)s+=`<text x="${f(xx)}" y="${f(base+17)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink2)">${int}</text>`});
+  return s+'</g>';
 }
 function drawNMR(){
-  const svg=$('nmr-chart'),d=dims(svg);clear(svg);
-  const nucleus=$('nmr-nucleus').value,data=NMR[nmrKey],signals=data[nucleus],
-    maxP=nucleus==='h1'?12:220,x=v=>d.left+(maxP-v)/maxP*(d.w-d.left-d.right),
-    base=d.h-d.bottom,yTop=d.top+24,ticks=nucleus==='h1'?[12,10,8,6,4,2,0]:[200,150,100,50,0];
-  axes(svg,d,ticks,[0,25,50,75,100],x,v=>base-v/100*(base-d.top),nucleus==='h1'?'δ [ppm]':'δ [ppm]（¹³C）','相対強度');
-  renderNMRRangeOverlay();
-  signals.forEach((s,i)=>{
-    const pattern=nucleus==='h1'?s.pattern:[1],spacing=s.broad?.12:(nucleus==='h1'?.045:.3),mx=Math.max(...pattern);
-    pattern.forEach((int,j)=>{
-      const xx=x(s.ppm+(j-(pattern.length-1)/2)*spacing),top=base-(int/mx)*(base-yTop)*(s.broad?.55:1),
-        selected=i===nmrIndex;
-      svg.append(el('line',{x1:xx,y1:base,x2:xx,y2:top,stroke:selected?'#ea580c':'#111827','stroke-width':s.broad?6:selected?2.1:1.35,'stroke-linecap':s.broad?'round':'butt'}));
-    });
-    svg.append(el('text',{x:x(s.ppm),y:yTop-5-(i%2)*14,'text-anchor':'middle',class:'unknown-signal-label'},`${s.ppm}`));
-  });
-  if(nucleus==='h1')drawNMRIntegral(svg,d,x,signals,base);
+  const svg=$('nmr-chart'),nucleus=$('nmr-nucleus').value,isH1=nucleus==='h1',data=NMR[nmrKey],signals=data[nucleus];
+  if(!signals[nmrIndex])nmrIndex=0;
+  const c=nmrChart(svg,isH1),sg=signals[nmrIndex];
+  Chart2D.append(svg,c.axes());
+  renderNMRRangeOverlay(c);
+  let s=nmrSticks(c,signals,isH1,nmrIndex);
+  // 拡大の小窓は、化学シフト範囲の帯を重ねていないとき（帯を隠さないように）で、描画域の幅が 360 以上のときだけ
+  if(isH1){s+=nmrIntegral(c,signals)+nmrIntegralLegend(c);if(!nmrOverlayVisible&&c.pw>=360)s+=nmrInset(c,sg)}
+  Chart2D.append(svg,s);
   renderNMRSide();
+  finishChart(svg,`${shownName(nmrKey,data.name)}の${isH1?'¹H':'¹³C'} NMRスペクトル（横軸 化学シフト δ ppm）。シグナル ${signals.length} 本、選択中 δ ${sg.ppm} ppm${isH1?`（${sg.h}・${sg.mult}）`:`（${sg.h}）`}`);
 }
 const NMR_COUPLING={
   ethanol:{
@@ -645,7 +750,7 @@ function drawNMRDetailedStructure(key,signal,nucleus){
   $('nmr-coupling-note').textContent=nucleus==='h1'?coupling.note:`青色の炭素が δ ${signal.ppm} ppm（${signal.h}）に対応します。等価な炭素は同時に強調しています。`;
 }
 function renderNMRSide(){const data=NMR[nmrKey],nucleus=$('nmr-nucleus').value,signals=data[nucleus],s=signals[nmrIndex]||signals[0],condition=nucleus==='h1'?data.h1Condition:data.c13Condition;if(!signals[nmrIndex])nmrIndex=0;drawNMRDetailedStructure(nmrKey,s,nucleus);const host=$('nmr-signals');host.innerHTML='';signals.forEach((q,i)=>host.append(button(`δ ${q.ppm}　${q.h}`,i===nmrIndex,()=>{nmrIndex=i;splitStep=0;drawNMR()})));if(nucleus==='h1'){$('signal-info').innerHTML=`<div><small>化学シフト</small><strong>δ ${s.ppm} ppm</strong></div><div><small>積分比</small><strong>${s.h}</strong></div><div><small>多重度</small><strong>${s.mult}</strong></div><div><small>隣接H</small><strong>${s.neighbors}</strong></div>`;$('shielding-label').textContent=s.shield;$('split-step').hidden=false;const n=Number.isInteger(s.neighbors)?s.neighbors:0,shown=Math.min(splitStep,n);$('split-stage').textContent=n?`隣接Hを ${shown}/${n} 個まで考える → ${shown+1} 本に分裂${shown===n?`（${s.mult}）`:''}`:s.neighbors==='複雑'?'環の H どうしの複雑な分裂（n+1 則では数えにくい）':'隣接Hによる単純な分裂なし';$('nmr-detail').innerHTML=`<strong>${data.name}</strong><br>${s.note}<br>積分曲線の段差は水素数に対応。<br><small>SDBS No. ${data.sdbsNo}／¹H NMR：${condition}。化学シフトはSDBS掲載値。</small>`}else{$('signal-info').innerHTML=`<div><small>化学シフト</small><strong>δ ${s.ppm} ppm</strong></div><div><small>炭素環境</small><strong>${s.h}</strong></div>`;$('shielding-label').textContent='¹³Cの電子環境';$('split-stage').textContent=`¹³C{¹H}スペクトル：プロトンデカップリングにより基本的に一重線`;$('split-step').hidden=true;$('nmr-detail').innerHTML=`<strong>${data.name}</strong><br>${s.note}<br>シグナル数は異なる炭素環境の数に対応。<br><small>SDBS No. ${data.sdbsNo}／¹³C NMR：${condition}。化学シフトはSDBS掲載値。</small>`}}
-const renderNMRSideBase=renderNMRSide;renderNMRSide=()=>{renderNMRSideBase()};
+const renderNMRSideBase=renderNMRSide;renderNMRSide=()=>{renderNMRSideBase();const isH1=$('nmr-nucleus').value==='h1',s=NMR[nmrKey][isH1?'h1':'c13'][nmrIndex];if(s)$('nmr-structure').setAttribute('aria-label',`${shownName(nmrKey,NMR[nmrKey].name)}の構造式。δ ${s.ppm} ppm のシグナルに帰属する${isH1?'水素（青）と、分裂に影響する隣接水素（オレンジ）':'炭素（青）'}`)};
 $('nmr-select').addEventListener('change',e=>{nmrKey=e.target.value;nmrIndex=0;splitStep=0;nmrRangeIndex=-1;drawNMR()});
 const nmrNucleus=$('nmr-nucleus');
 function syncNmrNucleus(){
@@ -755,50 +860,54 @@ function unknownQuiz(q,f){return[
   {title:'STEP 1　IR SPECTRUM',step:'IR',question:'IR スペクトルから分かる主な官能基（functional group）は？',view:'ir',options:IR_CHOICES,correct:irCategory(q.irKey),explain:()=>irExplain(q),hint:IR_HINT,next:'次へ：質量分析',result:id=>IR_CHOICES.find(c=>c.id===id).label},
   {title:'STEP 2　MASS SPECTRUM',step:'MS',question:'分子イオン（molecular ion, M⁺）の m/z は？',view:'ms',options:msOptions(q,f.M).map(v=>({id:String(v),label:`m/z ${v}`})),correct:String(f.M),explain:()=>msExplain(q,f),hint:msHint(f),next:'次へ：¹H NMR',result:id=>`分子イオン m/z ${id}`},
   {title:'STEP 3　¹H NMR SPECTRUM',step:'¹H NMR',question:'シグナルの数と面積比（左から順に）は？',view:'nmr',options:nmrOptions(q).map(p=>({id:p.join(':'),label:patternLabel(p)})),correct:nmrPattern(q.nmrKey).join(':'),explain:()=>nmrExplain(q,f),hint:nmrHint(f),next:'次へ：物質を選ぶ',result:id=>patternLabel(id.split(':').map(Number))}]}
-function drawUnknownIRHint(svg,d,x){
-  const plotH=d.h-d.top-d.bottom,lane=plotH/IR_RANGES.length;
+function drawUnknownIRHint(svg,c){
+  const d=c.d,x=c.sx,lane=c.ph/IR_RANGES.length,fs=bandFont(lane);
   IR_RANGES.forEach((r,i)=>{
-    const y=d.top+i*lane+2,h=Math.max(8,Math.min(13,lane-4)),rect=el('rect',{x:x(r.high),y,width:Math.max(4,x(r.low)-x(r.high)),height:h,rx:h/2,fill:r.color,'fill-opacity':.34});
+    const y=d.top+i*lane+2,h=Math.max(8,Math.min(16,lane-4)),rect=el('rect',{x:x(r.high),y,width:Math.max(4,x(r.low)-x(r.high)),height:h,rx:h/2,fill:r.color,'fill-opacity':.34});
     rect.append(el('title',{},`${irRangeLabel(r)}：${r.low}–${r.high} cm⁻¹`));svg.append(rect);
-    svg.append(el('text',{x:Math.max(d.left+2,x(r.high)+3),y:y+h-2,class:'ir-overlay-label'},r.ib===false?IR_SHORT[i]+'＊':IR_SHORT[i]));
+    const t=r.ib===false?IR_SHORT[i]+'＊':IR_SHORT[i],tx=bandX(c,x(r.high)+3,t,fs),ty=y+h/2+fs*.36;
+    svg.append(el('text',{x:tx.toFixed(1),y:ty.toFixed(1),class:'ir-overlay-label','font-size':fs,'data-fit':'no'},t));c.avoid(Chart2D.labelRect(tx,ty,t,'start',fs));
   });
 }
-function drawUnknownNMRHint(svg,d,x){
-  const plotH=d.h-d.top-d.bottom,lane=plotH/NMR_RANGES.length;
+function drawUnknownNMRHint(svg,c){
+  const d=c.d,x=c.sx,lane=c.ph/NMR_RANGES.length,fs=bandFont(lane);
   NMR_RANGES.forEach((r,i)=>{
-    const high=Math.min(12,r.high),low=Math.max(0,r.low),y=d.top+i*lane+2,h=Math.max(9,Math.min(15,lane-4)),rect=el('rect',{x:x(high),y,width:Math.max(5,x(low)-x(high)),height:h,rx:h/2,fill:r.color,'fill-opacity':.34});
+    const high=Math.min(12,r.high),low=Math.max(0,r.low),y=d.top+i*lane+2,h=Math.max(9,Math.min(16,lane-4)),rect=el('rect',{x:x(high),y,width:Math.max(5,x(low)-x(high)),height:h,rx:h/2,fill:r.color,'fill-opacity':.34});
     rect.append(el('title',{},`${r.label}：δ ${r.low}–${r.high} ppm`));svg.append(rect);
-    svg.append(el('text',{x:Math.max(d.left+2,x(high)+3),y:y+h-2,class:'nmr-overlay-label'},NMR_SHORT[i]));
+    const tx=bandX(c,x(high)+3,NMR_SHORT[i],fs),ty=y+h/2+fs*.36;
+    svg.append(el('text',{x:tx.toFixed(1),y:ty.toFixed(1),class:'nmr-overlay-label','font-size':fs,'data-fit':'no'},NMR_SHORT[i]));c.avoid(Chart2D.labelRect(tx,ty,NMR_SHORT[i],'start',fs));
   });
 }
 function drawUnknownSpectrum(){
-  const svg=$('unknown-chart'),d=dims(svg),q=currentUnknown();
-  clear(svg);
+  const svg=$('unknown-chart'),q=currentUnknown(),opt=$('unknown-select').selectedOptions[0],uname=opt?opt.textContent:'未知試料';
+  let label;
   if(unknownSpectrum==='ir'){
-    const data=IR[q.irKey],x=v=>d.left+(4000-v)/3600*(d.w-d.left-d.right),y=v=>d.top+(100-v)/100*(d.h-d.top-d.bottom);
-    axes(svg,d,[4000,3500,3000,2500,2000,1500,1000,500],[0,25,50,75,100],x,y,'波数 [cm⁻¹]','透過率 [%]');
-    if(unknownHint)drawUnknownIRHint(svg,d,x);
-    svg.append(el('polyline',{points:irPath(data,x,y,1),fill:'none',stroke:'#0891b2','stroke-width':1.65,'stroke-linejoin':'round'}));
-    data.peaks.forEach(p=>{const px=x(p.wn),py=y(irTransmission(data,p.wn,1));svg.append(el('text',{x:px,y:Math.max(d.top+14,py-9),'text-anchor':'middle',class:'tick-label'},p.wn))});
+    const data=IR[q.irKey],c=irChart(svg);
+    Chart2D.append(svg,c.axes());
+    if(unknownHint)drawUnknownIRHint(svg,c);
+    let s=c.path(irPoints(data,1),{color:'var(--t-cyan)',width:1.9});
+    const pts=data.peaks.map(p=>({p,px:c.sx(p.wn),py:c.sy(irTransmission(data,p.wn,1))}));
+    pts.forEach(({px,py})=>c.avoid({x0:px-2,x1:px+2,y0:py-2,y1:py+2}));
+    pts.forEach(({p,px,py})=>{s+=peakLabel(c,px,py,p.wn)});
+    Chart2D.append(svg,s);
     $('unknown-spectrum-title').textContent='IR SPECTRUM';
-    svg.setAttribute('aria-label','未知試料のIRスペクトル');
+    label=`${uname}のIRスペクトル（横軸 波数 4000〜400 cm⁻¹、縦軸 透過率）`;
   }else if(unknownSpectrum==='ms'){
-    const data=q.ms,plot=data.sdbsPeaks||data.peaks.map(p=>[p.mz,p.int]),x=v=>d.left+v/data.max*(d.w-d.left-d.right),y=v=>d.h-d.bottom-v/110*(d.h-d.top-d.bottom),step=data.max>80?20:10;
-    axes(svg,d,Array.from({length:Math.floor(data.max/step)+1},(_,i)=>i*step),[0,25,50,75,100],x,y,'m/z','相対強度 [%]');
+    const data=q.ms,plot=msPlotOf(data),c=msChart(svg,data,data.max>80?20:10);
     // 分子イオンの棒（分子式から出した M）は強度が小さくても必ず m/z を書く。M の棒がないとき（2-プロパノールなど）は、3%以上のうち m/z が最大の棒に書く。ほかのラベルと重なるときは上へずらす
-    const M=formulaInfo(q).M,tall=plot.filter(([,v])=>v>=3),mTop=plot.some(([mz])=>mz===M)?M:(tall.length?tall:plot).reduce((a,b)=>b[0]>a[0]?b:a)[0],placed=[];
-    plot.forEach(([mz,int])=>{svg.append(el('line',{x1:x(mz),y1:y(0),x2:x(mz),y2:y(int),stroke:'#2563eb','stroke-width':data.max>100?1.6:2}));if(int>=35||mz===mTop){let ty=y(int)-9;placed.forEach(([px,py])=>{if(Math.abs(px-x(mz))<24&&Math.abs(py-ty)<14)ty=py-14});placed.push([x(mz),ty]);svg.append(el('text',{x:x(mz),y:ty,'text-anchor':'middle',class:'tick-label'},mz))}});
+    const M=formulaInfo(q).M,tall=plot.filter(([,v])=>v>=3),mTop=plot.some(([mz])=>mz===M)?M:(tall.length?tall:plot).reduce((a,b)=>b[0]>a[0]?b:a)[0];
+    Chart2D.append(svg,c.axes()+msBars(c,plot,data.max>100?1.6:2,null)+msLabels(c,plot,(mz,int)=>int>=35||mz===mTop,null));
     $('unknown-spectrum-title').textContent='MASS SPECTRUM';
-    svg.setAttribute('aria-label','未知試料の質量スペクトル');
+    label=`${uname}の質量スペクトル（横軸 m/z、縦軸 相対強度）`;
   }else{
-    const signals=NMR[q.nmrKey].h1,x=v=>d.left+(12-v)/12*(d.w-d.left-d.right),base=d.h-d.bottom,yTop=d.top+22;
-    axes(svg,d,[12,10,8,6,4,2,0],[0,25,50,75,100],x,v=>base-v/100*(base-d.top),'δ [ppm]','相対強度');
-    if(unknownHint)drawUnknownNMRHint(svg,d,x);
-    signals.forEach((s,si)=>{const spacing=s.broad?.12:.045,mx=Math.max(...s.pattern);s.pattern.forEach((int,j)=>{const xx=x(s.ppm+(j-(s.pattern.length-1)/2)*spacing),top=base-(int/mx)*(base-yTop)*(s.broad?.55:1);svg.append(el('line',{x1:xx,y1:base,x2:xx,y2:top,stroke:'#111827','stroke-width':s.broad?6:1.35,'stroke-linecap':s.broad?'round':'butt'}))});svg.append(el('text',{x:x(s.ppm),y:yTop-5-(si%2)*15,'text-anchor':'middle',class:'unknown-signal-label'},`${s.ppm}`))});
-    drawNMRIntegral(svg,d,x,signals,base);
+    const signals=NMR[q.nmrKey].h1,c=nmrChart(svg,true);
+    Chart2D.append(svg,c.axes());
+    if(unknownHint)drawUnknownNMRHint(svg,c);
+    Chart2D.append(svg,nmrSticks(c,signals,true,-1)+nmrIntegral(c,signals)+nmrIntegralLegend(c));
     $('unknown-spectrum-title').textContent='¹H NMR SPECTRUM';
-    svg.setAttribute('aria-label','未知試料のプロトンNMRスペクトル');
+    label=`${uname}の¹H NMRスペクトル（横軸 化学シフト δ ppm、積分曲線つき）`;
   }
+  finishChart(svg,label);
 }
 function drawAnswerStructure(svg,key){
   const bond=(x1,y1,x2,y2)=>svg.append(el('line',{x1,y1,x2,y2,class:'answer-bond'})),
@@ -860,7 +969,7 @@ function renderUnknown(){
   }
   document.querySelectorAll('[data-unknown-spectrum]').forEach(b=>{const open=STAGE_VIEWS.indexOf(b.dataset.unknownSpectrum)<=reach,on=b.dataset.unknownSpectrum===unknownSpectrum;b.disabled=!open;b.title=open?'':'前の段階に正解すると見られます';b.setAttribute('aria-pressed',on);b.classList.toggle('primary',on)});
   hint.hidden=unknownSpectrum==='ms';hint.setAttribute('aria-pressed',unknownHint);hint.textContent=unknownSpectrum==='nmr'?(unknownHint?'化学シフト領域を隠す':'化学シフト領域を重ねる'):(unknownHint?'振動域を隠す':'振動域を重ねる');
-  requestAnimationFrame(drawUnknownSpectrum);
+  drawUnknownSpectrum();
 }
 document.querySelectorAll('[data-unknown-spectrum]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;unknownSpectrum=b.dataset.unknownSpectrum;unknownHint=false;renderUnknown()}));
 $('unknown-hint-toggle').addEventListener('click',()=>{unknownHint=!unknownHint;renderUnknown()});
@@ -904,7 +1013,7 @@ function maskClassText(root){
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeType===1?(n.localName==='svg'||n.localName==='select'?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_SKIP):NodeFilter.FILTER_ACCEPT});
   let n;while((n=walker.nextNode())){const t=n.nodeValue,r=t.replace(classNameRe,m=>classNameMap.get(m));if(r!==t)n.nodeValue=r}
 }
-const classObserver=new MutationObserver(records=>{if(!classMode)return;const outsideSvg=records.some(r=>{const t=r.target.nodeType===1?r.target:r.target.parentElement;return t&&!t.closest('svg')});if(outsideSvg)maskClassAll()});
+const classObserver=new MutationObserver(records=>{if(!classMode)return;const outsideSvg=records.some(r=>{const t=r.target.nodeType===1?r.target:r.target.parentElement;return t&&!t.closest('svg')&&!t.closest('.c2d-tip')});if(outsideSvg)maskClassAll()});
 function observeClassPanels(){classPanels.forEach(p=>classObserver.observe(p,{childList:true,subtree:true,characterData:true}))}
 function maskClassAll(){classObserver.disconnect();classPanels.forEach(maskClassText);observeClassPanels()}
 function applyClassSelects(){
@@ -915,12 +1024,12 @@ function setClassMode(on,save=true){
   classMode=on;document.body.classList.toggle('class-mode',on);
   const b=$('class-mode-toggle');b.setAttribute('aria-pressed',on);b.querySelector('.class-mode-state').textContent=on?'オン':'オフ';
   applyClassSelects();
-  if(on)maskClassAll();else{classObserver.disconnect();drawIR();drawMS();drawNMR()}
+  classObserver.disconnect();drawIR();drawMS();drawNMR();if(on)maskClassAll()
   if(save){try{localStorage.setItem(CLASS_MODE_KEY,on?'1':'0')}catch(_){}}
 }
 $('class-mode-toggle').addEventListener('click',()=>{setClassMode(!classMode);$('live').textContent=classMode?'授業モードをオンにしました。①〜③の物質名を試料番号に置き換えています。':'授業モードをオフにしました。'});
 
-const tabs=[...document.querySelectorAll('[role="tab"]')];function activateTab(index){const selected=tabs[index],key=selected.dataset.tab;tabs.forEach((t,i)=>{t.setAttribute('aria-selected',i===index);t.tabIndex=i===index?0:-1});document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));$(`panel-${key}`).classList.add('active');requestAnimationFrame(()=>{if(key==='ir')drawIR();if(key==='ms')drawMS();if(key==='nmr'){nmrNucleus.value=selected.dataset.nmrNucleus||'h1';syncNmrNucleus()}if(key==='unknown')renderUnknown()})}
+const tabs=[...document.querySelectorAll('[role="tab"]')];function activateTab(index){const selected=tabs[index],key=selected.dataset.tab;tabs.forEach((t,i)=>{t.setAttribute('aria-selected',i===index);t.tabIndex=i===index?0:-1});document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));$(`panel-${key}`).classList.add('active');if(key==='ir')drawIR();if(key==='ms')drawMS();if(key==='nmr'){nmrNucleus.value=selected.dataset.nmrNucleus||'h1';syncNmrNucleus()}if(key==='unknown')renderUnknown();syncVibration()}
 tabs.forEach((tab,i)=>{tab.addEventListener('click',()=>activateTab(i));tab.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight')n=(i+1)%tabs.length;if(e.key==='ArrowLeft')n=(i-1+tabs.length)%tabs.length;if(e.key==='Home')n=0;if(e.key==='End')n=tabs.length-1;if(n!==undefined){e.preventDefault();tabs[n].focus();activateTab(n)}})});
 const fs=$('fullscreen');fs.addEventListener('click',async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(_){}});document.addEventListener('fullscreenchange',()=>{const active=!!document.fullscreenElement;document.body.classList.toggle('is-fullscreen',active);fs.querySelector('.btn-text').textContent=active?'全画面を終了':'全画面表示';requestAnimationFrame(()=>{drawIR();drawMS();drawNMR();if(document.querySelector('.panel.active')?.id==='panel-unknown')drawUnknownSpectrum()})});
 new ResizeObserver(()=>{const a=document.querySelector('.panel.active')?.id;if(a==='panel-ir')drawIR();if(a==='panel-ms')drawMS();if(a==='panel-nmr')drawNMR();if(a==='panel-unknown')drawUnknownSpectrum()}).observe(document.body);
@@ -955,7 +1064,30 @@ const requested=params.get('tab'),startIndex=tabs.findIndex(t=>t.dataset.tab===r
 if(startIndex>0)activateTab(startIndex);
 if(params.get('reference')==='1')irReferenceToggle.click();
 if(params.get('nmrReference')==='1')nmrRangeToggle.click();
-drawVibration();
+// ホバーで値を読む（chart2d.js）。図にフォーカスすれば ← → でも動かせる
+const nearSignal=(c,sigs,v)=>{let best=null;sigs.forEach(s=>{const d=Math.abs(c.sx(s.ppm)-c.sx(v));if(d<10&&(!best||d<best.d))best={s,d}});return best&&best.s};
+const msHoverLines=(mz,y,peaks)=>{const p=peaks&&peaks.find(q=>q.mz===mz);return[`m/z ${mz}`,isFinite(y)?`相対強度 ${fmt(y,y%1?1:0)} %`:'ピークなし'].concat(p?[`${p.formula}　クリック・Enter で選ぶ`]:[])};
+HOVERS['ir-chart']=Chart2D.hover('ir-chart',{chart:()=>CHARTS['ir-chart'],domain:[400,4000],step:10,snap:Math.round,
+  series:()=>{const a=[{y:wn=>irTransmission(IR[irKey],wn,irScale()),color:'var(--t-cyan)'}],cmp=$('ir-compare').value;if(cmp&&cmp!==irKey&&IR[cmp])a.push({y:wn=>irTransmission(IR[cmp],wn,1),color:'var(--violet)'});return a},
+  lines:(wn,ys)=>[`${fmt(wn,0)} cm⁻¹`,`透過率 ${fmt(ys[0],0)} %`].concat(ys.length>1?[`比較 ${fmt(ys[1],0)} %`]:[])});
+HOVERS['ms-chart']=Chart2D.hover('ms-chart',{chart:()=>CHARTS['ms-chart'],domain:()=>[0,MS[msKey].max],step:1,snap:Math.round,
+  series:()=>{const plot=msPlotOf(MS[msKey]);return[{y:mz=>msAt(plot,mz),color:'var(--t-orange)'}]},
+  lines:(mz,ys)=>msHoverLines(mz,ys[0],MS[msKey].peaks)});
+$('ms-chart').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const h=HOVERS['ms-chart'],i=h&&h.x!=null?MS[msKey].peaks.findIndex(p=>p.mz===h.x):-1;if(i<0)return;e.preventDefault();msIndex=i;drawMS()});
+HOVERS['nmr-chart']=Chart2D.hover('nmr-chart',{chart:()=>CHARTS['nmr-chart'],domain:()=>[0,$('nmr-nucleus').value==='h1'?12:220],
+  get step(){return $('nmr-nucleus').value==='h1'?.05:1},snap:v=>$('nmr-nucleus').value==='h1'?Math.round(v*100)/100:Math.round(v*10)/10,
+  lines:v=>{const isH1=$('nmr-nucleus').value==='h1',near=nearSignal(CHARTS['nmr-chart'],NMR[nmrKey][isH1?'h1':'c13'],v);return[`δ ${fmt(v,isH1?2:1)} ppm`].concat(near?[`シグナル δ ${near.ppm} ppm`,isH1?`${near.h}・${near.mult}`:near.h]:[])}});
+// ⑤は答えに触れる情報（H の数・多重度・フラグメントの式）を出さない
+HOVERS['unknown-chart']=Chart2D.hover('unknown-chart',{chart:()=>CHARTS['unknown-chart'],
+  domain:()=>unknownSpectrum==='ir'?[400,4000]:unknownSpectrum==='ms'?[0,currentUnknown().ms.max]:[0,12],
+  get step(){return unknownSpectrum==='ir'?10:unknownSpectrum==='ms'?1:.05},
+  snap:v=>unknownSpectrum==='nmr'?Math.round(v*100)/100:Math.round(v),
+  series:()=>{const q=currentUnknown();if(unknownSpectrum==='ir')return[{y:wn=>irTransmission(IR[q.irKey],wn,1),color:'var(--t-cyan)'}];if(unknownSpectrum==='ms'){const plot=msPlotOf(q.ms);return[{y:mz=>msAt(plot,mz),color:'var(--t-orange)'}]}return[]},
+  lines:(v,ys)=>unknownSpectrum==='ir'?[`${fmt(v,0)} cm⁻¹`,`透過率 ${fmt(ys[0],0)} %`]:unknownSpectrum==='ms'?msHoverLines(v,ys[0],null):[`δ ${fmt(v,2)} ppm`]});
+$('vib-play').addEventListener('click',()=>{vibPlayUntil=performance.now()+2500;syncVibration()});
+document.addEventListener('visibilitychange',syncVibration);
+if(reduceMotion.addEventListener)reduceMotion.addEventListener('change',syncVibration);else if(reduceMotion.addListener)reduceMotion.addListener(syncVibration);
+drawVibFrame();syncVibration();
 })();
 </script>
 <script src="site-shell.js"></script>

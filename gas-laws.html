@@ -569,16 +569,15 @@
   :root {
     --curve: var(--t-blue);
     --accent: var(--t-accent);
-    --extrap: var(--t-mute);
+    --extrap: var(--axis);          /* 外挿・参考の線。投影でも見えるよう濃いめ（線種でも区別する）*/
     --ink: var(--t-ink);
     --ink2: var(--t-ink2);
     --card: var(--t-card);
     --blue-soft: var(--t-blue-tint);
     --blue-deep: var(--t-blue-deep);
 
-    /* この教材固有（等温線の族分け）*/
-    --family1: #93c5fd;
-    --family2: #dbeafe;
+    /* この教材固有（参考の等温線）。色は1つで、温度は線種と直接ラベルで見分ける */
+    --family: var(--t-ink2);
 
     --grid: #e8eef7;                /* 統一候補: var(--t-grid) #e8eef6 */
     --axis: #64748b;                /* 統一候補: var(--t-axis) #9aa8bb */
@@ -1145,6 +1144,7 @@
         <div class="card">
           <h2>気体を選ぶ</h2>
           <div class="toggle-row" id="z-gasrow" role="group" aria-label="気体の種類"></div>
+          <label class="chk"><input type="checkbox" id="z-all"> 全部の気体を重ねて比べる（H₂・N₂・CH₄・CO₂）</label>
         </div>
         <div class="card">
           <h2>変数（スライダーで操作）</h2>
@@ -1161,7 +1161,7 @@
         <div class="card">
           <h2>読み取り</h2>
           <div class="readout" id="z-readout"></div>
-          <p class="note">選んだ気体だけを表示。ボイル温度 T<sub>B</sub> より高い温度だと Z は最初から 1 以上、低いと一度 1 未満に下がる。理想気体は常に Z = 1。</p>
+          <p class="note">ふだんは選んだ気体だけを表示。「全部の気体を重ねて比べる」で同じ温度の H₂・N₂・CH₄・CO₂ を重ね、選んだ気体を太線にする。ボイル温度 T<sub>B</sub> より高い温度だと Z は最初から 1 以上、低いと一度 1 未満に下がる。理想気体は常に Z = 1。</p>
         </div>
       </div>
     </div>
@@ -1232,7 +1232,7 @@
           <div class="diagram-block">
             <span class="diagram-label">PHASE MODEL</span>
             <svg id="cont-mix" class="fig-svg" viewBox="0 0 300 130" role="img" aria-label="窒素と水の混合気体の容器の模式図"></svg>
-            <p>緑の粒＝N₂、紺の粒＝水蒸気、青い部分＝<b>液体の水</b>。青の高さは液体になった割合の目安で、実体積ではない。</p>
+            <p>緑の粒＝N₂、青緑の粒＝水蒸気（グラフの線と同じ色）、青い部分＝<b>液体の水</b>。青の高さは液体になった割合の目安で、実体積ではない。</p>
           </div>
         </div>
         <div class="card">
@@ -1266,6 +1266,7 @@
 
 </main>
 
+<script src="chart2d.js"></script>
 <script>
 'use strict';
 const R = 8.31e3; // Pa·L/(K·mol)
@@ -1273,96 +1274,117 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 
 // ---------- 共通ユーティリティ ----------
 const $ = id => document.getElementById(id);
+// fmt は SVG の座標にも使うので「-」のまま。表示する数は nf（負は「−」）
 const fmt = (x, d) => x.toFixed(d);
+const nf = Chart2D.fmt;
 // 科学表記（仮数 1〜10・有効数字3桁・指数は上付き）。例: fmtSci(227000, 'Pa') → "2.27×10⁵ Pa"
-const fmtSci = (x, unit) => { if(!isFinite(x)) return '– ' + unit; if(x===0) return '0 ' + unit; const s=x<0?'-':''; x=Math.abs(x); let e=Math.floor(Math.log10(x)), ms=(x/Math.pow(10,e)).toPrecision(3); if(+ms>=10){ms=(+ms/10).toPrecision(3);e++;} const S='⁰¹²³⁴⁵⁶⁷⁸⁹', es=(''+e).split('').map(c=>c==='-'?'⁻':S[+c]).join(''); return e===0 ? `${s}${ms} ${unit}` : `${s}${ms}×10${es} ${unit}`; };
+const fmtSci = (x, unit) => Chart2D.fmtSci(x, unit);
 // 圧力を Pa で。例: 227000 → "2.27×10⁵ Pa"
 const fmtP = pa => fmtSci(pa, 'Pa');
-const kToC = k => k - 273;
+// 温度の換算は教科書（セミナー化学）と本文の「−273 ℃」にそろえて T = t + 273 とする
+const T0 = 273;
+const kToC = k => k - T0;
+const cToK = c => c + T0;
+const fmtC = k => nf(kToC(k), 0);
 
-// 軸つきチャート枠を描く。戻り値: {sx, sy, svgOpen, gridAxes, close}
-// opts: {xMax, xTicks:[{v,label}], xLabel, yMax, yTicks:[{v,label}], yLabel}
-const W = 760, H = 480, ML = 78, MR = 24, MT = 24, MB = 62;
-const PW = W - ML - MR, PH = H - MT - MB;
+// グラフの枠・目盛り・折れ線・ラベルの重なり回避・ホバーは chart2d.js
+const W = 760, H = 480;
+const FRAME = { W, H, margin: { l: 78, r: 24, t: 24, b: 62 } };
+// c.u = 文字の最小サイズで文字が何倍になったか。注記の置き場所の候補（線からのずらし）もこの倍率で広げる
+const mkChart = (id, x, y) => {
+  const c = Chart2D.chart(Object.assign({ svg: $(id) }, FRAME, { x, y }));
+  c.u = c.fs(14) / 14;
+  c.placer.pad = 2 * c.u;   // 文字が大きいときは、ラベルどうしのすき間も広げる
+  return c;
+};
+const show = (id, s, c, label) => Chart2D.render($(id), s, { chart: c, label });
+const COL = {
+  cur: 'var(--curve)', ref: 'var(--extrap)', accent: 'var(--accent)', ink: 'var(--ink)', ink2: 'var(--ink2)',
+};
 
-function scales(xMax, yMax) {
-  return {
-    sx: x => ML + (x / xMax) * PW,
-    sy: y => MT + PH - (y / yMax) * PH,
-  };
+// 圧力の目盛り（×10⁵ Pa で書く）。桁数は刻みから決める（0.05 刻みなら 2 桁。「0.1, 0.1」にならない）
+function ticksPa(max, n = 4) {
+  const t = Chart2D.niceTicks(0, max, { n });
+  const d = Chart2D.decimalsFor(t.step / 1e5);
+  return t.ticks.map(v => ({ v, label: v === 0 ? '0' : nf(v / 1e5, d) }));
 }
-
-function frame(opts) {
-  const { sx, sy } = scales(opts.xMax, opts.yMax);
-  let s = '';
-  // グリッド（控えめ）
-  for (const t of opts.xTicks) {
-    if (t.v === 0) continue;
-    s += `<line x1="${sx(t.v)}" y1="${MT}" x2="${sx(t.v)}" y2="${MT + PH}" stroke="var(--grid)" stroke-width="1"/>`;
-  }
-  for (const t of opts.yTicks) {
-    if (t.v === 0) continue;
-    s += `<line x1="${ML}" y1="${sy(t.v)}" x2="${ML + PW}" y2="${sy(t.v)}" stroke="var(--grid)" stroke-width="1"/>`;
-  }
-  // 軸
-  s += `<line x1="${ML}" y1="${MT + PH}" x2="${ML + PW}" y2="${MT + PH}" stroke="var(--axis)" stroke-width="1.5"/>`;
-  s += `<line x1="${ML}" y1="${MT}" x2="${ML}" y2="${MT + PH}" stroke="var(--axis)" stroke-width="1.5"/>`;
-  // 目盛ラベル
-  for (const t of opts.xTicks) {
-    s += `<text x="${sx(t.v)}" y="${MT + PH + 22}" text-anchor="middle" font-size="14" fill="var(--ink2)">${t.label}</text>`;
-  }
-  for (const t of opts.yTicks) {
-    s += `<text x="${ML - 10}" y="${sy(t.v) + 5}" text-anchor="end" font-size="14" fill="var(--ink2)">${t.label}</text>`;
-  }
-  // 軸タイトル
-  s += `<text x="${ML + PW / 2}" y="${H - 14}" text-anchor="middle" font-size="16" fill="var(--ink)">${opts.xLabel}</text>`;
-  s += `<text x="20" y="${MT + PH / 2}" text-anchor="middle" font-size="16" fill="var(--ink)" transform="rotate(-90 20 ${MT + PH / 2})">${opts.yLabel}</text>`;
-  return { sx, sy, axesSvg: s };
+function ticksL(max, n = 5) {
+  const t = Chart2D.niceTicks(0, max, { n });
+  const d = Chart2D.decimalsFor(t.step);
+  return t.ticks.map(v => ({ v, label: v === 0 ? '0' : nf(v, d) }));
 }
+const intTicks = (arr, scale = 1) => arr.map(v => ({ v: v * scale, label: String(v) }));
 
-function polyline(pts, sx, sy, stroke, width, dash) {
-  const d = pts.map((p, i) => (i ? 'L' : 'M') + fmt(sx(p[0]), 1) + ' ' + fmt(sy(p[1]), 1)).join(' ');
-  return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linejoin="round"/>`;
-}
-
-// 単調に上がる直線分を y≤yMax の範囲へクリップ。両端とも超えていれば null。片端だけ超えていれば境界で交点を作る
-function clipSeg(a, b, yMax) {
-  const inA = a[1] <= yMax, inB = b[1] <= yMax;
-  if (inA && inB) return [a, b];
-  if (!inA && !inB) return null;
-  const t = (yMax - a[1]) / (b[1] - a[1]);
-  const cx = a[0] + t * (b[0] - a[0]);
-  return inA ? [a, [cx, yMax]] : [[cx, yMax], b];
-}
-
-// 曲線を矩形 [0,xMax]×[0,yMax] にクリップ。枠を出た所で境界と交点を作って打ち切る（上端で水平化させない）
-function clipZcurve(pts, xMax, yMax) {
+// 曲線 f に沿って、x の候補の位置の曲線の外側にラベルの置き場所を作る（c.put に渡す）。
+// 下がる曲線なら右上（below で左下も）、上がる曲線なら左上（below で右下も）に置き、文字が曲線にかからないようにする
+function alongCurve(c, f, xs, o = {}) {
+  const up = (o.up ?? 9) * c.u, down = (o.down ?? 22) * c.u, dx = o.dx ?? 6;
   const out = [];
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i];
-    if (p[0] <= xMax && p[1] <= yMax) { out.push(p); continue; }
-    if (out.length) {
-      const q = out[out.length - 1];
-      let bx = p[0], by = p[1];
-      if (by > yMax) { const t = (yMax - q[1]) / (p[1] - q[1]); bx = q[0] + t * (p[0] - q[0]); by = yMax; }
-      if (bx > xMax) { const t = (xMax - q[0]) / (p[0] - q[0]); by = q[1] + t * (p[1] - q[1]); bx = xMax; }
-      out.push([Math.min(bx, xMax), Math.min(by, yMax)]);
+  for (const x of xs) {
+    const y = f(x);
+    if (!isFinite(y)) continue;
+    const py = c.sy(y), px = c.sx(x);
+    if (py < c.y0 + 16 * c.u || py > c.y1 - 4 || px < c.x0 || px > c.x1) continue;
+    const h = (c.x.max - c.x.min) * 1e-3, y2 = f(x + h);
+    const falling = isFinite(y2) ? c.sy(y2) >= py : true;   // 画面で右下がり
+    if (falling) {
+      out.push({ x: px + dx, y: py - up, anchor: 'start' });
+      if (o.below) out.push({ x: px - dx, y: py + down, anchor: 'end' });
+    } else {
+      out.push({ x: px - dx, y: py - up, anchor: 'end' });
+      if (o.below) out.push({ x: px + dx, y: py + down, anchor: 'start' });
     }
-    break;
   }
   return out;
 }
 
-// 現在点＋両軸への破線ガイド
-function currentPoint(x, y, sx, sy, clampedNote) {
+// 注記ラベルを候補 cands のうち空いている場所に置く（c.put の代わり）。
+//   strs に文字列の配列を渡すと、長い文から順に試し、重ならずに入る最初の文を使う
+//   （右カラムやスマホ幅で文字が大きくなったときに短い文へ切り替える）。
+//   下付き（baseline-shift="sub"）を含む文は、下付きのぶん文字の範囲を下へ広げて判定する
+const SUB_DROP = 5;
+function putL(c, cands, strs, ts) {
+  ts = ts || {};
+  if (!Array.isArray(strs)) strs = [strs];
+  const f = c.fs(ts.fs ?? 14);
+  let pick = null;
+  for (const str of strs) {
+    const drop = str.includes('baseline-shift="sub"') ? SUB_DROP * c.u : 0;
+    let best = null;
+    for (const q of cands) {
+      const anchor = q.anchor || 'start';
+      const rect = Chart2D.labelRect(q.x, q.y, str, anchor, f);
+      rect.y1 += drop;
+      const cost = c.placer.cost(rect);
+      if (!best || cost < best.cost) best = { x: q.x, y: q.y, anchor, rect, cost, str };
+      if (cost === 0) break;
+    }
+    if (best && (!pick || best.cost < pick.cost)) pick = best;
+    if (best && best.cost < 100) { pick = best; break; }   // ほかの文字と重ならず、描画域にも収まる
+  }
+  // ts.optional の注記は、どこにも重ならずに置けないとき（小さい表示）は書かない
+  if (!pick || (ts.optional && pick.cost >= 100)) return '';
+  c.avoid(pick.rect);
+  return c.text(pick.x, pick.y, pick.str, Object.assign({}, ts, { anchor: pick.anchor, avoid: false }));
+}
+
+// 現在点＋両軸への破線ガイド。範囲外の注記は空いている場所に置く。
+// 点は重なり回避に先に入れ、文字列は最後に足す（ラベルより上に描く）
+function currentPoint(c, x, y, note) {
   let s = '';
-  s += `<line x1="${sx(x)}" y1="${sy(y)}" x2="${sx(x)}" y2="${MT + PH}" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 4"/>`;
-  s += `<line x1="${ML}" y1="${sy(y)}" x2="${sx(x)}" y2="${sy(y)}" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 4"/>`;
-  s += `<circle cx="${sx(x)}" cy="${sy(y)}" r="7" fill="var(--accent)" stroke="#fff" stroke-width="2"/>`;
-  if (clampedNote) {
-    const px = sx(x);
-    const anchor = px > ML + PW * 0.78 ? 'end' : px < ML + PW * 0.22 ? 'start' : 'middle';
-    s += `<text x="${px}" y="${sy(y) - 12}" text-anchor="${anchor}" font-size="13" fill="var(--accent)">${clampedNote}</text>`;
+  s += c.line(x, y, x, c.y.min, { color: COL.accent, width: 1.2, dash: '4 4' });
+  s += c.line(c.x.min, y, x, y, { color: COL.accent, width: 1.2, dash: '4 4' });
+  s += c.dot(x, y, { r: 7, fill: COL.accent, width: 2 });
+  if (note) {
+    const px = c.sx(x), py = c.sy(y);
+    s += putL(c, [
+      { x: px, y: py - 14 * c.u, anchor: 'middle' },
+      { x: px - 12, y: py - 14 * c.u, anchor: 'end' },
+      { x: px + 12, y: py - 14 * c.u, anchor: 'start' },
+      { x: px, y: py + 28 * c.u, anchor: 'middle' },
+      { x: px - 12, y: py + 28 * c.u, anchor: 'end' },
+      { x: px + 12, y: py + 28 * c.u, anchor: 'start' },
+    ], note, { fs: 14, fill: COL.accent, weight: 700 });
   }
   return s;
 }
@@ -1370,27 +1392,6 @@ function currentPoint(x, y, sx, sy, clampedNote) {
 function setReadout(el, rows) {
   el.innerHTML = rows.map(r =>
     `<span class="k">${r[0]}</span><span class="v${r[2] ? ' dep' : ''}">${r[1]}</span>`).join('');
-}
-
-// ホバー（曲線上の値をツールチップ表示）
-function attachHover(svgId, wrapId, tipId, getState) {
-  const svg = $(svgId), tip = $(tipId);
-  svg.addEventListener('pointermove', ev => {
-    const st = getState(); // {xMax, yMax, domain:[x0,x1], f:x=>y, fmtLines:(x,y)=>[str]}
-    const rect = svg.getBoundingClientRect();
-    const px = (ev.clientX - rect.left) / rect.width * W;
-    const xData = (px - ML) / PW * st.xMax;
-    if (xData < st.domain[0] || xData > st.domain[1]) { tip.style.display = 'none'; return; }
-    const yData = st.f(xData);
-    if (yData < 0 || yData > st.yMax) { tip.style.display = 'none'; return; }
-    tip.innerHTML = st.fmtLines(xData, yData).join('<br>');
-    tip.style.display = 'block';
-    const wr = svg.parentElement.getBoundingClientRect();
-    let left = ev.clientX - wr.left + 14, top = ev.clientY - wr.top - 10;
-    if (left + tip.offsetWidth > wr.width - 8) left -= tip.offsetWidth + 28;
-    tip.style.left = left + 'px'; tip.style.top = top + 'px';
-  });
-  svg.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
 }
 
 // 温度軸の目盛（K/℃切替対応）
@@ -1402,9 +1403,13 @@ function tempTicks(unit, tMaxK) {
   }
   // ℃モード: −273℃(=0K) と、キリのいい℃を目盛に
   const ticks = [{ v: 0, label: '−273' }];
-  for (let c = -200; c + 273 <= tMaxK; c += 100) ticks.push({ v: c + 273, label: String(c) });
+  for (let c = -200; cToK(c) <= tMaxK; c += 100) ticks.push({ v: cToK(c), label: String(c) });
   return ticks;
 }
+
+// 表示の大きさが変わったら（窓の幅・全画面・入れ替え・タブの切り替え）描き直す。
+// 文字の最小サイズ（chart2d.js）で文字が大きくなるので、ラベルの置き場所も選び直す
+const REDRAW = {};
 
 // ---------- 容器＋ピストン模式図（全タブ共通） ----------
 // 温度→色（寒色→暖色）の線形補間
@@ -1433,6 +1438,9 @@ function drawContainer(svgId, o) {
   const hMin = o.hMin || 50 / Vmax;   // 最小表示の縮小率（Vmax=50 では従来どおり。o.hMin で呼び出し側から小さくできる）
   const legend = (o.legend || []).slice();
   const svg = $(svgId);
+  if (!svg.dataset.baseLabel) svg.dataset.baseLabel = svg.getAttribute('aria-label') || '容器の模式図';
+  svg.setAttribute('aria-label', `${svg.dataset.baseLabel}（V = ${fmt(o.V, 1)} L、P = ${fmtP(o.P)}、T = ${fmt(o.T, 0)} K` +
+    (o.liqFrac > 0.002 ? `、液体になった割合 ${fmt(o.liqFrac * 100, 0)} ％` : '') + '）');
   const vertical = !!svg.closest('.diagram-stage');
   const liqFrac = Math.max(0, Math.min(1, o.liqFrac || 0));
   const liqShow = liqFrac * (o.liqMax || 1);  // 描く液体の帯の高さの比
@@ -1440,7 +1448,7 @@ function drawContainer(svgId, o) {
   // 粒の色の並び（PARTS の i 番目の位置に cols[i] の色で描く）
   const cols = o.dots
     ? o.dots.flatMap(d => Array(Math.max(0, d.count)).fill(d.color))
-    : Array(liqFrac > 0.998 ? 0 : Math.max(2, Math.round(o.n * (1 - liqFrac) * 9))).fill('#1e3a8a');
+    : Array(liqFrac > 0.998 ? 0 : Math.max(2, Math.round(o.n * (1 - liqFrac) * 9))).fill('var(--t-blue-deep)');
   const tf = (o.T - Tmin) / (Tmax - Tmin);
   const gasColor = lerpColor(COOL, WARM, tf);
 
@@ -1466,17 +1474,17 @@ function drawContainer(svgId, o) {
     const liqH = liqShow * gasH, vaporH = gasH - liqH;
     let s = '';
     const pTxt = `<tspan font-weight="bold">P</tspan><tspan dx="5">= ${fmtP(o.P)}</tspan>`;
-    const tTxt = `<tspan font-weight="bold">T</tspan><tspan dx="5">= ${fmt(o.T, 0)} K（${fmt(kToC(o.T), 0)} ℃）</tspan>`;
+    const tTxt = `<tspan font-weight="bold">T</tspan><tspan dx="5">= ${fmt(o.T, 0)} K（${fmtC(o.T)} ℃）</tspan>`;
     if (fullscreen) {   // 全画面：P・T をピストン上部にまとめて大きく表示
-      s += `<text x="${centerX}" y="38" text-anchor="middle" font-size="${numFont}" fill="#172033">${pTxt}</text>`;
-      s += `<text x="${centerX}" y="72" text-anchor="middle" font-size="${numFont}" fill="#172033">${tTxt}</text>`;
+      s += `<text x="${centerX}" y="38" text-anchor="middle" font-size="${numFont}" fill="var(--t-ink)">${pTxt}</text>`;
+      s += `<text x="${centerX}" y="72" text-anchor="middle" font-size="${numFont}" fill="var(--t-ink)">${tTxt}</text>`;
     } else {
-      s += `<text x="${centerX}" y="15" text-anchor="middle" font-size="${numFont}" fill="#172033">${pTxt}</text>`;
+      s += `<text x="${centerX}" y="15" text-anchor="middle" font-size="${numFont}" fill="var(--t-ink)">${pTxt}</text>`;
     }
-    s += `<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="7" fill="#f8fafc" stroke="var(--axis)" stroke-width="2"/>`;
+    s += `<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="7" fill="var(--t-panel)" stroke="var(--axis)" stroke-width="2"/>`;
     s += `<rect x="${innerL}" y="${fmt(gasTop,1)}" width="${innerW}" height="${fmt(gasH,1)}" rx="3" fill="${gasColor}"/>`;
     if (liqFrac > 0.002) {
-      s += `<rect x="${innerL}" y="${fmt(gasTop + vaporH,1)}" width="${innerW}" height="${fmt(liqH,1)}" rx="2" fill="#1d4ed8"/>`;
+      s += `<rect x="${innerL}" y="${fmt(gasTop + vaporH,1)}" width="${innerW}" height="${fmt(liqH,1)}" rx="2" fill="var(--t-blue)"/>`;
       if (liqH > 22) s += `<text x="${innerL + innerW / 2}" y="${fmt(innerBottom - liqH / 2 + 4,1)}" text-anchor="middle" font-size="${fullscreen ? 13 : 11}" font-weight="bold" fill="#fff" stroke="none">${o.liquidLabel || '凝縮した割合'}</text>`;
     }
     for (let i = 0; i < cols.length && i < PARTS.length && vaporH > 14; i++) {
@@ -1487,13 +1495,13 @@ function drawContainer(svgId, o) {
     // 横向きのピストン板と上向きの押し棒。どちらも容器内に収める。
     const pistonY = Math.max(innerT - 3, gasTop - 4);
     const rodX = innerL + innerW / 2 - 3;
-    s += `<rect x="${fmt(rodX,1)}" y="${innerT}" width="6" height="${fmt(Math.max(0, pistonY - innerT),1)}" rx="2" fill="#94a3b8"/>`;
-    s += `<rect x="${innerL - 1}" y="${fmt(pistonY,1)}" width="${innerW + 2}" height="8" rx="2" fill="#94a3b8" stroke="var(--axis)" stroke-width="1.5"/>`;
-    if (!fullscreen) s += `<text x="${centerX}" y="${tempY}" text-anchor="middle" font-size="${numFont}" fill="#172033">${tTxt}</text>`;
+    s += `<rect x="${fmt(rodX,1)}" y="${innerT}" width="6" height="${fmt(Math.max(0, pistonY - innerT),1)}" rx="2" fill="var(--t-mute)"/>`;
+    s += `<rect x="${innerL - 1}" y="${fmt(pistonY,1)}" width="${innerW + 2}" height="8" rx="2" fill="var(--t-mute)" stroke="var(--axis)" stroke-width="1.5"/>`;
+    if (!fullscreen) s += `<text x="${centerX}" y="${tempY}" text-anchor="middle" font-size="${numFont}" fill="var(--t-ink)">${tTxt}</text>`;
     if (over) s += `<text x="${centerX}" y="${innerT + 22}" text-anchor="middle" font-size="${fullscreen ? 17 : 12}" fill="var(--accent)">▲ 範囲外</text>`;
     legend.forEach((line, i) => {
       // 粒の色の凡例の行（先頭）は文字を黒に。●の色は tspan 側で指定済み
-      const fill = o.dotLegend && i === 0 ? '#172033' : '#1d4ed8';
+      const fill = o.dotLegend && i === 0 ? 'var(--t-ink)' : 'var(--t-blue)';
       s += `<text x="${centerX}" y="${baseH + 4 + legStep * (i + 1) - 3}" text-anchor="middle" font-size="${legFont}" fill="${fill}">${line}</text>`;
     });
     svg.innerHTML = s;
@@ -1508,14 +1516,14 @@ function drawContainer(svgId, o) {
   const pistonX = innerL + gasW, rightWall = innerL + innerWmax + 12;
   let s = '';
   // 外筒
-  s += `<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="6" fill="#f8fafc" stroke="var(--axis)" stroke-width="2"/>`;
+  s += `<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="6" fill="var(--t-panel)" stroke="var(--axis)" stroke-width="2"/>`;
   // 気体領域
   s += `<rect x="${innerL}" y="${innerT}" width="${fmt(gasW,1)}" height="${innerH}" rx="3" fill="${gasColor}"/>`;
   // 液体（凝縮した分）を下部に。※高さは「凝縮した割合」を表す模式表現で、実際の液体の体積ではない
   //   （本物の液体体積は気体の千分の一ほどで、そのまま描くと見えないため割合で示す）
   const liqH = liqShow * innerH, vaporH = innerH - liqH;
   if (liqFrac > 0.002) {
-    s += `<rect x="${innerL}" y="${fmt(innerT + vaporH,1)}" width="${fmt(gasW,1)}" height="${fmt(liqH,1)}" rx="2" fill="#1d4ed8"/>`;
+    s += `<rect x="${innerL}" y="${fmt(innerT + vaporH,1)}" width="${fmt(gasW,1)}" height="${fmt(liqH,1)}" rx="2" fill="var(--t-blue)"/>`;
     if (liqH > 16) s += `<text x="${innerL + gasW / 2}" y="${fmt(innerT + innerH - liqH / 2 + 4,1)}" text-anchor="middle" font-size="11" fill="#fff">${o.liquidLabel || '凝縮した割合'}</text>`;
   }
   // 分子（気体分 n(1-liqFrac) に比例・液面より上）
@@ -1525,18 +1533,18 @@ function drawContainer(svgId, o) {
     s += `<circle cx="${fmt(px,1)}" cy="${fmt(py,1)}" r="2.6" fill="${cols[i]}"/>`;
   }
   // 圧力は矢印を使わず、具体的な計算値を黒文字で表示する
-  s += `<text x="${cx}" y="11" text-anchor="start" font-size="11.5" fill="#172033"><tspan font-weight="bold">P</tspan><tspan dx="5">= ${fmtP(o.P)}</tspan></text>`;
+  s += `<text x="${cx}" y="11" text-anchor="start" font-size="11.5" fill="var(--t-ink)"><tspan font-weight="bold">P</tspan><tspan dx="5">= ${fmtP(o.P)}</tspan></text>`;
   // 全タブ共通の注射器型ピストン。板も押し棒も容器の内側に収める。
   const pistonW = 8, pistonY = cy + 2, pistonH = ch - 4;
   const rodX = pistonX + pistonW, rodEnd = Math.min(rightWall, cx + cw - 4);
-  s += `<rect x="${fmt(pistonX,1)}" y="${pistonY}" width="${pistonW}" height="${pistonH}" rx="2" fill="#94a3b8" stroke="var(--axis)" stroke-width="1.5"/>`;
-  s += `<rect x="${fmt(rodX,1)}" y="${fmt(cy + ch/2 - 3,1)}" width="${fmt(Math.max(0, rodEnd - rodX),1)}" height="6" rx="2" fill="#94a3b8"/>`;
+  s += `<rect x="${fmt(pistonX,1)}" y="${pistonY}" width="${pistonW}" height="${pistonH}" rx="2" fill="var(--t-mute)" stroke="var(--axis)" stroke-width="1.5"/>`;
+  s += `<rect x="${fmt(rodX,1)}" y="${fmt(cy + ch/2 - 3,1)}" width="${fmt(Math.max(0, rodEnd - rodX),1)}" height="6" rx="2" fill="var(--t-mute)"/>`;
   if (over) s += `<text x="${innerL + innerWmax - 4}" y="${innerT + 16}" text-anchor="end" font-size="12" fill="var(--accent)">▲ 範囲外</text>`;
   // 温度バーの代わりに具体的な数値を表示する。
-  s += `<text x="${cx}" y="119" text-anchor="start" font-size="11.5" fill="#172033"><tspan font-weight="bold">T</tspan><tspan dx="5">= ${fmt(o.T, 0)} K（${fmt(kToC(o.T), 0)} ℃）</tspan></text>`;
+  s += `<text x="${cx}" y="119" text-anchor="start" font-size="11.5" fill="var(--t-ink)"><tspan font-weight="bold">T</tspan><tspan dx="5">= ${fmt(o.T, 0)} K（${fmtC(o.T)} ℃）</tspan></text>`;
   const legBottom = o.dotLegend ? legend.slice(1) : legend;
-  if (o.dotLegend) s += `<text x="${cx + cw}" y="11" text-anchor="end" font-size="10.5" fill="#172033">${o.dotLegend}</text>`;
-  if (legBottom.length) s += `<text x="${cx}" y="138" text-anchor="start" font-size="10" fill="#1d4ed8">${legBottom.join('')}</text>`;
+  if (o.dotLegend) s += `<text x="${cx + cw}" y="11" text-anchor="end" font-size="10.5" fill="var(--t-ink)">${o.dotLegend}</text>`;
+  if (legBottom.length) s += `<text x="${cx}" y="138" text-anchor="start" font-size="10" fill="var(--t-blue)">${legBottom.join('')}</text>`;
   svg.innerHTML = s;
 }
 
@@ -1640,6 +1648,9 @@ document.querySelectorAll('.panel').forEach(panel => {
 
 // ---------- ①ボイル ----------
 const BOYLE = { xMax: 50, yMax: 10e5 }; // V: 0–50 L, P: 0–10×10⁵ Pa
+// 参考等温線。色は濃いめの灰色で、線種と直接ラベルで温度を見分ける
+const BOYLE_FAMILY = [[200, 'dot'], [400, 'dash'], [600, 'dashdot']];
+const LABEL_VS = [44, 36, 28, 22, 17, 13, 10, 8, 6.5, 5, 4, 3.2, 2.5];
 function drawBoyle() {
   const T = +$('boyle-T').value, n = +$('boyle-n').value, V = +$('boyle-V').value;
   $('boyle-T-val').textContent = T;
@@ -1647,46 +1658,36 @@ function drawBoyle() {
   $('boyle-V-val').textContent = fmt(V, 1);
 
   const f = (temp) => (v) => n * R * temp / v; // P(V)
-  const { sx, sy, axesSvg } = frame({
-    xMax: BOYLE.xMax, yMax: BOYLE.yMax,
-    xTicks: [0, 10, 20, 30, 40, 50].map(v => ({ v, label: String(v) })),
-    yTicks: [0, 2, 4, 6, 8, 10].map(v => ({ v: v * 1e5, label: String(v) })),
-    xLabel: '体積 V [L]', yLabel: '圧力 P [×10⁵ Pa]',
-  });
-  let g = axesSvg;
+  const c = mkChart('chart-boyle',
+    { min: 0, max: BOYLE.xMax, ticks: intTicks([0, 10, 20, 30, 40, 50]), label: '体積 V [L]' },
+    { min: 0, max: BOYLE.yMax, ticks: intTicks([0, 2, 4, 6, 8, 10], 1e5), label: '圧力 P [×10⁵ Pa]' });
+  let g = c.axes();
 
-  // 曲線サンプル: P が軸上限に収まる V から右端まで
-  const sample = (temp) => {
-    const pts = [];
-    const vStart = Math.max(n * R * temp / BOYLE.yMax, 0.8);
-    for (let i = 0; i <= 120; i++) {
-      const v = vStart + (BOYLE.xMax - vStart) * i / 120;
-      pts.push([v, f(temp)(v)]);
-    }
-    return pts;
-  };
-  // 参考等温線（薄・直接ラベル）※チェックボックスで表示切替
-  if ($('boyle-showfamily').checked) {
-    for (const [temp, col] of [[200, 'var(--family2)'], [400, 'var(--family1)'], [600, 'var(--family1)']]) {
-      if (temp === T) continue;
-      const pts = sample(temp);
-      g += polyline(pts, sx, sy, col, 2);
-      const last = pts[pts.length - 1];
-      g += `<text x="${sx(last[0]) - 6}" y="${sy(last[1]) - 8}" text-anchor="end" font-size="13" fill="var(--ink3)">${temp} K</text>`;
-    }
-  }
-  // 現在の等温線（太）＋ラベル
-  const cur = sample(T);
-  g += polyline(cur, sx, sy, 'var(--curve)', 3);
-  const mid = cur[Math.floor(cur.length * 0.25)];
-  g += `<text x="${sx(mid[0]) + 10}" y="${sy(mid[1]) - 10}" font-size="15" font-weight="bold" fill="var(--ink)">T = ${T} K</text>`;
+  // 曲線サンプル: 左端から右端まで（軸の上端を出る所は chart2d が切る）
+  const sample = temp => Chart2D.sample(f(temp), Math.max(n * R * temp / BOYLE.yMax * 0.9, 0.5), BOYLE.xMax, 160);
+  // 参考等温線 ※チェックボックスで表示切替
+  const fam = $('boyle-showfamily').checked ? BOYLE_FAMILY.filter(([temp]) => temp !== T) : [];
+  for (const [temp, dash] of fam) g += c.path(sample(temp), { color: 'var(--family)', width: 2.4, dash, cap: 'round' });
+  // 現在の等温線（太）
+  g += c.path(sample(T), { color: COL.cur, width: 3.4 });
 
-  // 現在点
+  // 現在点（重なり回避に先に入れる）
   const P = f(T)(V);
   const clamped = P > BOYLE.yMax;
-  g += currentPoint(V, Math.min(P, BOYLE.yMax), sx, sy, clamped ? '▲ 軸の範囲外（P = ' + fmtP(P) + '）' : '');
+  const pt = currentPoint(c, V, Math.min(P, BOYLE.yMax), clamped ? ['▲ 軸の範囲外（P = ' + fmtP(P) + '）', '▲ 軸の範囲外'] : '');
 
-  $('chart-boyle').innerHTML = g;
+  // ラベルは線をすべて描いてから、曲線に沿って空いている場所に置く（線どうしが近い右端を避けられる）
+  g += putL(c, alongCurve(c, f(T), [12, 9, 15, 7, 18, 5.5, 22, 4.5, 26, 30].map(v => v * Math.sqrt(T / 273) * Math.sqrt(n)), { below: true }),
+    `T = ${T} K`, { fs: 15, weight: 800, fill: COL.ink });
+  for (const [temp] of fam) {
+    g += putL(c, alongCurve(c, f(temp), LABEL_VS, { below: true }), `${temp} K`, { fs: 14, weight: 700, fill: 'var(--family)' });
+  }
+  g += pt;
+
+  show('chart-boyle', g, c,
+    `ボイルの法則の P–V グラフ。n = ${fmt(n, 1)} mol、T = ${T} K の等温線` +
+    (fam.length ? `（参考に ${fam.map(([t]) => t + ' K').join('・')} の等温線）` : '') +
+    `。現在 V = ${fmt(V, 1)} L、P = ${fmtP(P)}`);
   $('boyle-const').textContent = fmtSci(P * V, 'Pa·L');
   drawContainer('cont-boyle', { V, P, T, n });
   setReadout($('boyle-readout'), [
@@ -1695,15 +1696,13 @@ function drawBoyle() {
     ['PV', fmtSci(P * V, 'Pa·L')],
   ]);
 }
+REDRAW.boyle = drawBoyle;
 ['boyle-T', 'boyle-n', 'boyle-V'].forEach(id => $(id).addEventListener('input', drawBoyle));
 $('boyle-showfamily').addEventListener('change', drawBoyle);
-attachHover('chart-boyle', 'chartwrap-boyle', 'tip-boyle', () => {
-  const T = +$('boyle-T').value, n = +$('boyle-n').value;
-  return {
-    xMax: BOYLE.xMax, yMax: BOYLE.yMax, domain: [1, 50],
-    f: v => n * R * T / v,
-    fmtLines: (v, p) => ['V = ' + fmt(v, 1) + ' L', 'P = ' + fmtP(p)],
-  };
+Chart2D.hover('chart-boyle', {
+  tip: 'tip-boyle', domain: [1, 50], step: 0.5,
+  series: () => [{ y: v => +$('boyle-n').value * R * +$('boyle-T').value / v, color: COL.cur }],
+  lines: (v, ys) => ['V = ' + fmt(v, 1) + ' L', 'P = ' + fmtP(ys[0])],
 });
 
 // ---------- ②シャルル／③ゲイリュサック（同型: T比例の直線） ----------
@@ -1716,38 +1715,46 @@ function makeLinearTempTab(cfg) {
     const vals = cfg.readInputs();
     const T = vals.T;
     const y = cfg.f(vals, T);
-    const { sx, sy, axesSvg } = frame({
-      xMax: TMAX, yMax: cfg.yMax,
-      xTicks: tempTicks(state.unit, TMAX),
-      yTicks: cfg.yTicks,
-      xLabel: state.unit === 'K' ? '絶対温度 T [K]' : '温度 t [℃]',
-      yLabel: cfg.yLabel,
-    });
-    let g = axesSvg;
+    const c = mkChart('chart-' + cfg.key,
+      { min: 0, max: TMAX, ticks: tempTicks(state.unit, TMAX), label: state.unit === 'K' ? '絶対温度 T [K]' : '温度 t [℃]' },
+      { min: 0, max: cfg.yMax, ticks: cfg.yTicks, label: cfg.yLabel });
+    // ℃表示で文字が大きくなる（右カラム・スマホ幅）と、横軸の「−273」と縦軸の「0」が角で重なる。
+    // そのときは縦軸の 0 を書かない（原点は横軸の −273 と「絶対零度」の注記で読める）
+    if (state.unit === 'C' && c.u > 1.15) {
+      const t0 = c.yTicks.find(t => t.v === 0);
+      if (t0) t0.label = '';
+    }
+    let g = c.axes();
 
     // 絶対零度マーカー（℃モードで意味が出る）
-    g += `<line x1="${sx(0)}" y1="${MT}" x2="${sx(0)}" y2="${MT + PH}" stroke="var(--extrap)" stroke-width="1" stroke-dasharray="2 4"/>`;
-    g += `<text x="${sx(0) + 6}" y="${MT + 16}" font-size="13" fill="var(--ink3)">絶対零度 ${state.unit === 'K' ? '0 K' : '−273 ℃'}</text>`;
+    g += c.vline(0, { color: COL.ref, width: 1.2, dash: '2 4' });
 
-    // 直線: 0 K→スライダー下限（100 K）は外挿（破線・グレー）、下限→600 K は実線。
+    // 直線: 0 K→スライダー下限（100 K）は外挿（破線・灰色）、下限→600 K は実線。
     // 境界をスライダー下限にそろえ、選べる温度の現在点が破線の上に乗らないようにする。
+    // 軸の上限を超える所は chart2d が軸の境界で切る（急な傾きでも線が消えない）
     const SPLIT = +$(cfg.key + '-T').min;
     const yAt = t => cfg.f(vals, t);
-    // 軸上限を超える端点は「除外」でなく「軸境界で交点クリップ」する（急勾配で線が消えるのを防ぐ）
-    const ex = clipSeg([0, 0], [SPLIT, yAt(SPLIT)], cfg.yMax);
-    if (ex) g += polyline(ex, sx, sy, 'var(--extrap)', 2, '7 6');
-    const solid = clipSeg([SPLIT, yAt(SPLIT)], [TMAX, yAt(TMAX)], cfg.yMax);
-    if (solid) g += polyline(solid, sx, sy, 'var(--curve)', 3);
+    g += c.path([[0, 0], [SPLIT, yAt(SPLIT)]], { color: COL.ref, width: 2.4, dash: 'dash' });
+    g += c.path([[SPLIT, yAt(SPLIT)], [TMAX, yAt(TMAX)]], { color: COL.cur, width: 3.4 });
 
-    // 直線の式ラベル
-    const lx = Math.min(TMAX * 0.72, cfg.yMax / yAt(1) * 0.72);
-    g += `<text x="${sx(lx) + 14}" y="${sy(Math.min(yAt(lx), cfg.yMax)) - 20}" font-size="15" font-weight="bold" fill="var(--ink)">${cfg.lineLabel(vals)}</text>`;
-
-    // 現在点
     const clamped = y > cfg.yMax;
-    g += currentPoint(T, Math.min(y, cfg.yMax), sx, sy, clamped ? '▲ 軸の範囲外' : '');
+    const pt = currentPoint(c, T, Math.min(y, cfg.yMax), clamped ? '▲ 軸の範囲外' : '');
 
-    $('chart-' + cfg.key).innerHTML = g;
+    g += putL(c, [{ x: c.sx(0) + 8, y: c.y0 + 18 * c.u, anchor: 'start' }, { x: c.sx(0) + 8, y: c.y0 + 40 * c.u, anchor: 'start' }],
+      `絶対零度 ${state.unit === 'K' ? '0 K' : '−273 ℃'}`, { fs: 14, fill: COL.ink2, optional: true });
+    // 直線の式ラベル（直線の左上側の空いている所）
+    const tEnd = Math.min(TMAX, cfg.yMax / yAt(1));
+    const ts = [0.72, 0.6, 0.82, 0.5, 0.9, 0.4, 0.3, 0.97].map(k => tEnd * k).filter(t => t >= SPLIT);
+    const cands = [];
+    for (const t of ts) {
+      const px = c.sx(t), py = c.sy(Math.min(yAt(t), cfg.yMax));
+      cands.push({ x: px - 14, y: py - 12 * c.u, anchor: 'end' }, { x: px + 14, y: py + 26 * c.u, anchor: 'start' });
+      cands.push({ x: px - 14, y: py - 34 * c.u, anchor: 'end' }, { x: px + 14, y: py + 48 * c.u, anchor: 'start' });
+    }
+    g += putL(c, cands, cfg.lineLabel(vals), { fs: 15, weight: 800, fill: COL.ink });
+    g += pt;
+
+    show('chart-' + cfg.key, g, c, cfg.aria(vals, y, state.unit));
     cfg.updateSide(vals, y);
   }
 
@@ -1758,17 +1765,12 @@ function makeLinearTempTab(cfg) {
     $(cfg.key + '-unit-K').setAttribute('aria-pressed', state.unit === 'K');
     $(cfg.key + '-unit-C').setAttribute('aria-pressed', state.unit === 'C');
   }
-  attachHover('chart-' + cfg.key, 'chartwrap-' + cfg.key, 'tip-' + cfg.key, () => {
-    const vals = cfg.readInputs();
-    return {
-      xMax: TMAX, yMax: cfg.yMax, domain: [0, TMAX],
-      f: t => cfg.f(vals, t),
-      fmtLines: (t, y) => [
-        'T = ' + fmt(t, 0) + ' K（' + fmt(kToC(t), 0) + ' ℃）',
-        cfg.hoverY(y),
-      ],
-    };
+  Chart2D.hover('chart-' + cfg.key, {
+    tip: 'tip-' + cfg.key, domain: [0, TMAX], step: 5,
+    series: () => { const vals = cfg.readInputs(); return [{ y: t => cfg.f(vals, t), color: COL.cur }]; },
+    lines: (t, ys) => ['T = ' + fmt(t, 0) + ' K（' + fmtC(t) + ' ℃）', cfg.hoverY(ys[0])],
   });
+  REDRAW[cfg.key] = draw;
   return draw;
 }
 
@@ -1779,7 +1781,7 @@ const LIQ_LEGEND = ['青：液体になった割合', '（高さは体積では�
 const drawCharles = makeLinearTempTab({
   key: 'charles',
   yMax: CHARLES_VMAX, // V: 0–60 L
-  yTicks: [0, 10, 20, 30, 40, 50, 60].map(v => ({ v, label: String(v) })),
+  yTicks: intTicks([0, 10, 20, 30, 40, 50, 60]),
   yLabel: '体積 V [L]',
   inputIds: ['charles-P', 'charles-n', 'charles-T'],
   readInputs() {
@@ -1792,11 +1794,12 @@ const drawCharles = makeLinearTempTab({
   f: (vals, T) => vals.n * R * T / vals.P,      // V(T)
   lineLabel: vals => 'P = ' + fmtP(vals.P),
   hoverY: y => 'V = ' + fmt(y, 1) + ' L',
+  aria: (vals, V, unit) => `シャルルの法則の V–T グラフ（横軸は${unit === 'K' ? '絶対温度 K' : '温度 ℃'}）。P = ${fmtP(vals.P)}、n = ${fmt(vals.n, 1)} mol の直線。現在 T = ${vals.T} K、V = ${fmt(V, 1)} L`,
   updateSide(vals, V) {
     drawContainer('cont-charles', { V: V, P: vals.P, T: vals.T, n: vals.n, Vmax: CHARLES_VMAX });
     $('charles-const').textContent = fmtSci(V / vals.T, 'L/K');
     setReadout($('charles-readout'), [
-      ['温度 T', vals.T + ' K（' + fmt(kToC(vals.T), 0) + ' ℃）'],
+      ['温度 T', vals.T + ' K（' + fmtC(vals.T) + ' ℃）'],
       ['体積 V', fmt(V, 1) + ' L', true],
       ['V / T', fmtSci(V / vals.T, 'L/K')],
     ]);
@@ -1806,7 +1809,7 @@ const drawCharles = makeLinearTempTab({
 const drawGaylussac = makeLinearTempTab({
   key: 'gaylussac',
   yMax: 10e5, // P: 0–10×10⁵ Pa
-  yTicks: [0, 2, 4, 6, 8, 10].map(v => ({ v: v * 1e5, label: String(v) })),
+  yTicks: intTicks([0, 2, 4, 6, 8, 10], 1e5),
   yLabel: '圧力 P [×10⁵ Pa]',
   inputIds: ['gaylussac-V', 'gaylussac-n', 'gaylussac-T'],
   readInputs() {
@@ -1819,11 +1822,12 @@ const drawGaylussac = makeLinearTempTab({
   f: (vals, T) => vals.n * R * T / vals.V,      // P(T)
   lineLabel: vals => 'V = ' + fmt(vals.V, 1) + ' L',
   hoverY: y => 'P = ' + fmtP(y),
+  aria: (vals, P, unit) => `ゲイリュサックの法則の P–T グラフ（横軸は${unit === 'K' ? '絶対温度 K' : '温度 ℃'}）。V = ${fmt(vals.V, 1)} L、n = ${fmt(vals.n, 1)} mol の直線。現在 T = ${vals.T} K、P = ${fmtP(P)}`,
   updateSide(vals, P) {
     drawContainer('cont-gaylussac', { V: vals.V, P: P, T: vals.T, n: vals.n, locked: true });
     $('gaylussac-const').textContent = fmt(P / vals.T, 0) + ' Pa/K';
     setReadout($('gaylussac-readout'), [
-      ['温度 T', vals.T + ' K（' + fmt(kToC(vals.T), 0) + ' ℃）'],
+      ['温度 T', vals.T + ' K（' + fmtC(vals.T) + ' ℃）'],
       ['圧力 P', fmtP(P), true],
       ['P / T', fmt(P / vals.T, 0) + ' Pa/K'],
     ]);
@@ -1838,28 +1842,21 @@ function drawIdeal() {
   $('ideal-T-val').textContent = T;
   $('ideal-V-val').textContent = fmt(V, 1);
   const P = n * R * T / V;
+  const f = v => n * R * T / v;
 
-  const { sx, sy, axesSvg } = frame({
-    xMax: IDEAL.xMax, yMax: IDEAL.yMax,
-    xTicks: [0, 10, 20, 30, 40, 50].map(v => ({ v, label: String(v) })),
-    yTicks: [0, 2, 4, 6, 8, 10].map(v => ({ v: v * 1e5, label: String(v) })),
-    xLabel: '体積 V [L]', yLabel: '圧力 P [×10⁵ Pa]',
-  });
-  let g = axesSvg;
-
-  const pts = [];
-  const vStart = Math.max(n * R * T / IDEAL.yMax, 0.6);
-  for (let i = 0; i <= 120; i++) {
-    const v = vStart + (IDEAL.xMax - vStart) * i / 120;
-    pts.push([v, n * R * T / v]);
-  }
-  g += polyline(pts, sx, sy, 'var(--curve)', 3);
-  const mid = pts[Math.floor(pts.length * 0.3)];
-  g += `<text x="${sx(mid[0]) + 10}" y="${sy(mid[1]) - 10}" font-size="15" font-weight="bold" fill="var(--ink)">n = ${fmt(n, 1)} mol, T = ${T} K の等温線</text>`;
+  const c = mkChart('chart-ideal',
+    { min: 0, max: IDEAL.xMax, ticks: intTicks([0, 10, 20, 30, 40, 50]), label: '体積 V [L]' },
+    { min: 0, max: IDEAL.yMax, ticks: intTicks([0, 2, 4, 6, 8, 10], 1e5), label: '圧力 P [×10⁵ Pa]' });
+  let g = c.axes();
+  g += c.path(Chart2D.sample(f, Math.max(n * R * T / IDEAL.yMax * 0.9, 0.5), IDEAL.xMax, 160), { color: COL.cur, width: 3.4 });
 
   const clamped = P > IDEAL.yMax;
-  g += currentPoint(V, Math.min(P, IDEAL.yMax), sx, sy, clamped ? '▲ 軸の範囲外（P = ' + fmtP(P) + '）' : '');
-  $('chart-ideal').innerHTML = g;
+  const pt = currentPoint(c, V, Math.min(P, IDEAL.yMax), clamped ? ['▲ 軸の範囲外（P = ' + fmtP(P) + '）', '▲ 軸の範囲外'] : '');
+  const k = Math.sqrt(n * T / 273);
+  g += putL(c, alongCurve(c, f, [15, 12, 18, 10, 22, 8, 26, 30, 6].map(v => v * k)),
+    [`n = ${fmt(n, 1)} mol, T = ${T} K の等温線`, `T = ${T} K の等温線`, `T = ${T} K`], { fs: 15, weight: 800, fill: COL.ink });
+  g += pt;
+  show('chart-ideal', g, c, `理想気体の状態方程式の P–V グラフ。n = ${fmt(n, 1)} mol、T = ${T} K の等温線。現在 V = ${fmt(V, 1)} L、P = ${fmtP(P)}`);
 
   $('ideal-P-big').textContent = fmtP(P);
   setReadout($('ideal-readout'), [
@@ -1871,20 +1868,19 @@ function drawIdeal() {
 
   drawContainer('cont-ideal', { V, P, T, n });
 }
+REDRAW.ideal = drawIdeal;
 ['ideal-n', 'ideal-T', 'ideal-V'].forEach(id => $(id).addEventListener('input', drawIdeal));
-attachHover('chart-ideal', 'chartwrap-ideal', 'tip-ideal', () => {
-  const n = +$('ideal-n').value, T = +$('ideal-T').value;
-  return {
-    xMax: IDEAL.xMax, yMax: IDEAL.yMax, domain: [0.6, 50],
-    f: v => n * R * T / v,
-    fmtLines: (v, p) => ['V = ' + fmt(v, 1) + ' L', 'P = ' + fmtP(p)],
-  };
+Chart2D.hover('chart-ideal', {
+  tip: 'tip-ideal', domain: [0.6, 50], step: 0.5,
+  series: () => [{ y: v => +$('ideal-n').value * R * +$('ideal-T').value / v, color: COL.cur }],
+  lines: (v, ys) => ['V = ' + fmt(v, 1) + ' L', 'P = ' + fmtP(ys[0])],
 });
 
 // ---------- 物理: 水の飽和蒸気圧（アントワネの式） ----------
 // P[mmHg] = 10^(A - B/(C+t℃))。1気圧=760mmHg=101.3kPa を再現する定数。
+// ℃への換算はページ全体と同じ t = T − 273（373 K ＝ 100 ℃ で 1.013×10⁵ Pa になる）
 function pSatWater(Tk) { // 返り値: Pa
-  const t = Tk - 273.15;
+  const t = kToC(Tk);
   const antoine = (A, B, C) => Math.pow(10, A - B / (C + t)) * 133.322;
   const pA = antoine(8.07131, 1730.63, 233.426); // 1–100℃
   const pB = antoine(8.14019, 1810.94, 244.485); // 99–374℃
@@ -1902,64 +1898,68 @@ function tBoilWater(Pa) { // P に対する沸点 [K]。pSatWater は単調増�
   return (lo + hi) / 2;
 }
 
-// 目盛りを「きれい」な間隔で作る
-function niceTicks(max, n) {
-  const raw = max / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), norm = raw / mag;
-  let step = norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10;
-  step *= mag;
-  const ticks = [];
-  for (let v = 0; v <= max * 1.0001; v += step) ticks.push(v);
-  return { step, ticks };
-}
-function ticksKPa(max) { const { ticks, step } = niceTicks(max, 4); return ticks.map(v => ({ v, label: fmt(v / 1e5, 1) })); }
-function ticksL(max) { const { ticks, step } = niceTicks(max, 5); return ticks.map(v => ({ v, label: fmt(v, step < 1 ? 1 : 0) })); }
-
 // ---------- ⑤ ボイル＋蒸気圧 ----------
 function drawBoyleVap() {
   const Tc = +$('bvap-T').value, n = +$('bvap-n').value, V = +$('bvap-V').value;
   $('bvap-T-val').textContent = Tc; $('bvap-n-val').textContent = fmt(n, 1); $('bvap-V-val').textContent = fmt(V, 1);
-  const Tk = Tc + 273.15, Psat = pSatWater(Tk), yMax = Psat / 0.72, Vsat = n * R * Tk / Psat, xMax = 50;
-  const { sx, sy, axesSvg } = frame({
-    xMax, yMax,
-    xTicks: [0, 10, 20, 30, 40, 50].map(v => ({ v, label: String(v) })),
-    yTicks: ticksKPa(yMax),
-    xLabel: '体積 V [L]', yLabel: '圧力 P [×10⁵ Pa]',
-  });
-  let g = axesSvg;
+  const Tk = cToK(Tc), Psat = pSatWater(Tk), yMax = Psat / 0.72, Vsat = n * R * Tk / Psat, xMax = 50;
+  const c = mkChart('chart-boylevap',
+    { min: 0, max: xMax, ticks: intTicks([0, 10, 20, 30, 40, 50]), label: '体積 V [L]' },
+    { min: 0, max: yMax, ticks: ticksPa(yMax), label: '圧力 P [×10⁵ Pa]' });
+  let g = c.axes();
   // 飽和蒸気圧ライン
-  g += `<line x1="${sx(0)}" y1="${sy(Psat)}" x2="${sx(xMax)}" y2="${sy(Psat)}" stroke="var(--extrap)" stroke-width="1.5" stroke-dasharray="6 5"/>`;
-  g += `<text x="${sx(xMax) - 6}" y="${sy(Psat) - 6}" text-anchor="end" font-size="13" fill="var(--ink3)">飽和蒸気圧 P<tspan baseline-shift="sub" font-size="9">sat</tspan> = ${fmtP(Psat)}</text>`;
+  g += c.hline(Psat, { color: COL.ref, width: 1.8, dash: '6 5' });
   // 凝縮開始の境界
-  if (Vsat > 0 && Vsat <= xMax) {
-    g += `<line x1="${sx(Vsat)}" y1="${MT}" x2="${sx(Vsat)}" y2="${MT + PH}" stroke="var(--extrap)" stroke-width="1" stroke-dasharray="2 4"/>`;
-    g += `<text x="${sx(Vsat) - 6}" y="${MT + PH - 8}" text-anchor="end" font-size="12" fill="var(--ink2)">← 気液共存</text>`;
-    g += `<text x="${sx(Vsat) + 6}" y="${MT + PH - 8}" font-size="12" fill="var(--ink2)">気体 →</text>`;
+  const condIn = Vsat > 0 && Vsat <= xMax;
+  if (condIn) g += c.vline(Vsat, { color: COL.ref, width: 1.2, dash: '2 4' });
+  // 理論上のボイル（凝縮しない場合）の双曲線を破線で。軸の上端は chart2d が切る（水平にしない）
+  const vHi = Math.min(Vsat, xMax);
+  let ideal = null;
+  if (vHi > 2.5) {
+    ideal = Chart2D.sample(v => n * R * Tk / v, 2, vHi, 90);
+    g += c.path(ideal, { color: COL.ref, width: 2.4, dash: 'dash' });
   }
-  // 曲線 P(V) = min(nRT/V, Psat)
+  // 実際の曲線 P(V)=min(nRT/V, Psat)。凝縮の境目の点も入れて折れ目をはっきりさせる
   const xs = [];
   for (let i = 0; i <= 140; i++) xs.push(2 + (xMax - 2) * i / 140);
   if (Vsat > 2 && Vsat < xMax) xs.push(Vsat);
   xs.sort((a, b) => a - b);
-  // 理論上のボイル（凝縮しない場合）の双曲線を破線で
-  const vHi = Math.min(Vsat, xMax);
-  if (vHi > 2.5) {
-    const ideal = [];
-    // 理論値は単調増加。軸上限を超える部分は描かず、上端を突き抜けさせる（水平にしない）
-    for (let i = 0; i <= 90; i++) { const v = 2 + (vHi - 2) * i / 90; const pi = n * R * Tk / v; if (pi <= yMax) ideal.push([v, pi]); }
-    // 低温・大 n では全点が軸上限を超えて空になる（そのときは描かない）
-    if (ideal.length >= 2) {
-      g += polyline(ideal, sx, sy, 'var(--extrap)', 2, '7 5');
-      const idealTop = ideal[0];
-      g += `<text x="${sx(idealTop[0]) + 8}" y="${MT + 14}" font-size="12" fill="var(--ink)" font-weight="bold">理想気体</text>`;
-    }
-  }
-  // 実際の曲線 P(V)=min(nRT/V, Psat)
-  g += polyline(xs.map(v => [v, Math.min(n * R * Tk / v, Psat)]), sx, sy, 'var(--curve)', 3);
+  g += c.path(xs.map(v => [v, Math.min(n * R * Tk / v, Psat)]), { color: COL.cur, width: 3.4 });
   // 現在点
   const P = Math.min(n * R * Tk / V, Psat);
   const phase = V < Vsat ? '気液共存（凝縮中）' : '気体（不飽和）';
-  g += currentPoint(V, Math.min(P, yMax), sx, sy, '');
-  $('chart-boylevap').innerHTML = g;
+  const pt = currentPoint(c, V, Math.min(P, yMax), '');
+
+  // 注記（線をすべて描いてから、空いている場所へ）
+  const yPs = c.sy(Psat);
+  g += putL(c, [
+    { x: c.x1 - 6, y: yPs - 8 * c.u, anchor: 'end' }, { x: c.x1 - 6, y: yPs + 22 * c.u, anchor: 'end' },
+    { x: (c.x0 + c.x1) / 2, y: yPs - 8 * c.u, anchor: 'middle' },
+  ], [`飽和蒸気圧 P<tspan baseline-shift="sub" font-size="10">sat</tspan> = ${fmtP(Psat)}`, `P<tspan baseline-shift="sub" font-size="10">sat</tspan> = ${fmtP(Psat)}`], { fs: 14, fill: COL.ink2 });
+  if (condIn) {
+    // 線の左に入らないとき（Vsat が小さい）は、線の右の一段上に置く（矢印は左の領域を指す）
+    const xc = c.sx(Vsat), yb = c.y1 - 9;
+    g += putL(c, [
+      { x: xc - 6, y: yb, anchor: 'end' }, { x: xc - 6, y: yb - 22 * c.u, anchor: 'end' },
+      { x: xc + 6, y: yb - 22 * c.u, anchor: 'start' }, { x: xc + 6, y: yb - 44 * c.u, anchor: 'start' },
+    ], '← 気液共存', { fs: 13, fill: COL.ink2, optional: true });
+    g += putL(c, [
+      { x: xc + 6, y: yb, anchor: 'start' }, { x: xc + 6, y: yb - 22 * c.u, anchor: 'start' },
+      { x: xc + 6, y: yb - 44 * c.u, anchor: 'start' },
+    ], '気体 →', { fs: 13, fill: COL.ink2, optional: true });
+  }
+  if (ideal) {
+    const top = ideal.find(p => p[1] <= yMax) || ideal[0];
+    g += putL(c, [
+      { x: c.sx(top[0]) + 8, y: c.y0 + 16 * c.u, anchor: 'start' }, { x: c.sx(top[0]) + 8, y: c.y0 + 38 * c.u, anchor: 'start' },
+      { x: c.sx(top[0]) - 8, y: c.y0 + 16 * c.u, anchor: 'end' }, { x: c.sx(top[0]) - 8, y: c.y0 + 38 * c.u, anchor: 'end' },
+      ...alongCurve(c, v => n * R * Tk / v, [vHi * 0.5, vHi * 0.35, vHi * 0.7], { below: true }),
+    ], ['理想気体（凝縮しないとき）', '理想気体'], { fs: 13, weight: 700, fill: COL.ink, optional: true });
+  }
+  g += pt;
+  show('chart-boylevap', g, c,
+    `水蒸気を ${Tc} ℃ で圧縮したときの P–V グラフ。飽和蒸気圧 ${fmtP(Psat)} に届くと圧力が一定になる` +
+    (condIn ? `（V = ${fmt(Vsat, 1)} L から気液共存）` : '') + `。現在 V = ${fmt(V, 1)} L、P = ${fmtP(P)}、${phase}`);
   // 模式図（凝縮した分は液体プールに）
   const nGas = Math.min(n, Psat * V / (R * Tk));
   drawContainer('cont-bvap', { V, P, T: Tk, n, liqFrac: 1 - nGas / n, pMax: yMax, liquidLabel: '液体', legend: LIQ_LEGEND });
@@ -1973,73 +1973,89 @@ function drawBoyleVap() {
     ['状態', phase],
   ]);
 }
+REDRAW.boylevap = drawBoyleVap;
 ['bvap-T', 'bvap-n', 'bvap-V'].forEach(id => $(id).addEventListener('input', drawBoyleVap));
-attachHover('chart-boylevap', 'chartwrap-boylevap', 'tip-boylevap', () => {
-  const Tk = +$('bvap-T').value + 273.15, n = +$('bvap-n').value, Psat = pSatWater(Tk);
-  return {
-    xMax: 50, yMax: Psat / 0.72, domain: [2, 50],
-    f: v => Math.min(n * R * Tk / v, Psat),
-    fmtLines: (v, p) => ['V = ' + fmt(v, 1) + ' L', 'P = ' + fmtP(p)],
-  };
+Chart2D.hover('chart-boylevap', {
+  tip: 'tip-boylevap', domain: [2, 50], step: 0.5,
+  series: () => {
+    const Tk = cToK(+$('bvap-T').value), n = +$('bvap-n').value, Psat = pSatWater(Tk);
+    return [{ y: v => Math.min(n * R * Tk / v, Psat), color: COL.cur }];
+  },
+  lines: (v, ys) => ['V = ' + fmt(v, 1) + ' L', 'P = ' + fmtP(ys[0])],
 });
 
 // ---------- ⑥ シャルル＋蒸気圧 ----------
-function drawCharlesVap() {
+const CVAP_TMAX = 520;
+function charlesVapState() {
   const P = +$('cvap-P').value * 1e5, n = +$('cvap-n').value, T = +$('cvap-T').value;
+  const Tb = tBoilWater(P), Vgas = t => n * R * t / P, yMax = Math.max(Vgas(CVAP_TMAX) * 1.08, 1), Vliq = n * 0.018;
+  return { P, n, T, Tb, Vgas, yMax, Vliq };
+}
+function drawCharlesVap() {
+  const { P, n, T, Tb, Vgas, yMax, Vliq } = charlesVapState(), Tmax = CVAP_TMAX;
   $('cvap-P-val').textContent = fmt(P / 1e5, 2); $('cvap-n-val').textContent = fmt(n, 1); $('cvap-T-val').textContent = T;
-  const Tb = tBoilWater(P), Tmax = 520, Vgas = t => n * R * t / P, yMax = Math.max(Vgas(Tmax) * 1.08, 1), Vliq = n * 0.018;
-  const { sx, sy, axesSvg } = frame({
-    xMax: Tmax, yMax,
-    xTicks: [0, 100, 200, 300, 400, 500].map(v => ({ v, label: String(v) })),
-    yTicks: ticksL(yMax),
-    xLabel: '絶対温度 T [K]', yLabel: '体積 V [L]',
-  });
-  let g = axesSvg;
-  // 外挿（気体のシャルル則を 0K へ）
-  g += polyline([[0, 0], [Tb, Vgas(Tb)]], sx, sy, 'var(--extrap)', 2, '7 6');
-  // 液体域（ほぼ 0）
-  g += polyline([[273, Vliq], [Tb, Vliq]], sx, sy, 'var(--curve)', 3);
-  g += `<text x="${sx((273 + Tb) / 2)}" y="${sy(Vliq) - 8}" text-anchor="middle" font-size="13" fill="var(--ink2)">液体（V ≈ 0）</text>`;
-  // 沸騰の縦ジャンプ
-  g += polyline([[Tb, Vliq], [Tb, Vgas(Tb)]], sx, sy, 'var(--accent)', 3);
-  g += `<text x="${sx(Tb) + 8}" y="${sy(Vgas(Tb) / 2)}" font-size="13" fill="var(--accent)">沸騰（気化）</text>`;
-  // 気体域
-  g += polyline([[Tb, Vgas(Tb)], [Tmax, Vgas(Tmax)]], sx, sy, 'var(--curve)', 3);
+  const c = mkChart('chart-charlesvap',
+    { min: 0, max: Tmax, ticks: intTicks([0, 100, 200, 300, 400, 500]), label: '絶対温度 T [K]' },
+    { min: 0, max: yMax, ticks: ticksL(yMax), label: '体積 V [L]' });
+  let g = c.axes();
   // 沸点マーカー
-  g += `<line x1="${sx(Tb)}" y1="${MT}" x2="${sx(Tb)}" y2="${MT + PH}" stroke="var(--extrap)" stroke-width="1" stroke-dasharray="2 4"/>`;
-  g += `<text x="${sx(Tb)}" y="${MT + PH + 40}" text-anchor="middle" font-size="12" fill="var(--ink2)">T<tspan baseline-shift="sub" font-size="8.5">b</tspan> = ${fmt(Tb, 0)} K</text>`;
+  g += c.vline(Tb, { color: COL.ref, width: 1.2, dash: '2 4' });
+  // 外挿（気体のシャルル則を 0K へ）
+  g += c.path([[0, 0], [Tb, Vgas(Tb)]], { color: COL.ref, width: 2.4, dash: 'dash' });
+  // 液体域（ほぼ 0）
+  g += c.path([[T0, Vliq], [Tb, Vliq]], { color: COL.cur, width: 3.4 });
+  // 沸騰の縦ジャンプ
+  g += c.path([[Tb, Vliq], [Tb, Vgas(Tb)]], { color: COL.accent, width: 3.4 });
+  // 気体域
+  g += c.path([[Tb, Vgas(Tb)], [Tmax, Vgas(Tmax)]], { color: COL.cur, width: 3.4 });
   // 現在点。沸点ちょうど（±0.6K）は定圧沸騰中＝気液共存でVが Vliq→Vgas の途中にある
   let Vcur, phase, boiling = false;
   if (Math.abs(T - Tb) <= 0.6) { boiling = true; phase = '沸騰中（気液共存）'; Vcur = (Vliq + Vgas(Tb)) / 2; }
   else if (T < Tb) { Vcur = Vliq; phase = '液体'; }
   else { Vcur = Vgas(T); phase = '気体'; }
-  g += currentPoint(boiling ? Tb : T, Math.min(Vcur, yMax), sx, sy, '');
-  $('chart-charlesvap').innerHTML = g;
-  $('cvap-tb').textContent = fmt(Tb, 0) + ' K（' + fmt(Tb - 273.15, 0) + ' ℃）';
+  const pt = currentPoint(c, boiling ? Tb : T, Math.min(Vcur, yMax), '');
+
+  const xb = c.sx(Tb), xl = c.sx((T0 + Tb) / 2), yl = c.sy(Vliq);
+  g += putL(c, [{ x: xl, y: yl - 10 * c.u, anchor: 'middle' }, { x: c.sx(T0) + 4, y: yl - 10 * c.u, anchor: 'start' }, { x: xb - 8, y: yl - 30 * c.u, anchor: 'end' }],
+    '液体（V ≈ 0）', { fs: 14, fill: COL.ink2, optional: true });
+  const ym = c.sy(Vgas(Tb) / 2);
+  g += putL(c, [{ x: xb + 8, y: ym, anchor: 'start' }, { x: xb - 8, y: ym, anchor: 'end' }, { x: xb + 8, y: ym + 24 * c.u, anchor: 'start' }],
+    '沸騰（気化）', { fs: 14, weight: 700, fill: COL.accent });
+  g += putL(c, [{ x: xb + 6, y: c.y0 + 16 * c.u, anchor: 'start' }, { x: xb - 6, y: c.y0 + 16 * c.u, anchor: 'end' }, { x: xb + 6, y: c.y0 + 38 * c.u, anchor: 'start' }],
+    `T<tspan baseline-shift="sub" font-size="10">b</tspan> = ${fmt(Tb, 0)} K`, { fs: 14, fill: COL.ink2 });
+  g += pt;
+  show('chart-charlesvap', g, c,
+    `水を ${fmtP(P)} で加熱したときの V–T グラフ。沸点 ${fmt(Tb, 0)} K で体積が一気に増える。現在 T = ${T} K、${phase}`);
+  $('cvap-tb').textContent = fmt(Tb, 0) + ' K（' + fmtC(Tb) + ' ℃）';
   const vRow = boiling ? fmt(Vliq, 1) + ' → ' + fmt(Vgas(Tb), 1) + ' L（気化中）'
     : phase === '液体' ? '≈ 0（液体）' : fmt(Vcur, 1) + ' L';
   setReadout($('cvap-readout'), [
     ['圧力 P', fmtP(P)],
-    ['温度 T', T + ' K（' + fmt(T - 273.15, 0) + ' ℃）'],
+    ['温度 T', T + ' K（' + fmtC(T) + ' ℃）'],
     ['沸点 T<sub>b</sub>', fmt(Tb, 0) + ' K'],
     ['体積 V', vRow, true],
     ['状態', phase],
   ]);
 }
+REDRAW.charlesvap = drawCharlesVap;
 ['cvap-P', 'cvap-n', 'cvap-T'].forEach(id => $(id).addEventListener('input', drawCharlesVap));
-attachHover('chart-charlesvap', 'chartwrap-charlesvap', 'tip-charlesvap', () => {
-  const P = +$('cvap-P').value * 1e5, n = +$('cvap-n').value, Tb = tBoilWater(P), Vgas = t => n * R * t / P;
-  return {
-    xMax: 520, yMax: Math.max(Vgas(520) * 1.08, 1), domain: [273, 520],
-    f: t => t < Tb ? n * 0.018 : Vgas(t),
-    fmtLines: (t, v) => ['T = ' + fmt(t, 0) + ' K', t < Tb ? '液体（V ≈ 0）' : 'V = ' + fmt(v, 1) + ' L'],
-  };
+Chart2D.hover('chart-charlesvap', {
+  tip: 'tip-charlesvap', domain: [T0, CVAP_TMAX], step: 2,
+  series: () => { const s = charlesVapState(); return [{ y: t => (t < s.Tb ? s.Vliq : s.Vgas(t)), color: COL.cur }]; },
+  lines: (t, ys) => ['T = ' + fmt(t, 0) + ' K（' + fmtC(t) + ' ℃）', t < charlesVapState().Tb ? '液体（V ≈ 0）' : 'V = ' + fmt(ys[0], 1) + ' L'],
 });
 
 // ---------- ⑦ 圧縮係数 Z–P（van der Waals） ----------
 // a[L²·bar/mol²], b[L/mol]（CRC Handbook の値）。SIへ: a×0.1 [Pa·m⁶/mol²]（1 bar·L² = 10⁵ Pa × 10⁻⁶ m⁶）, b×1e-3 [m³/mol]
 const GASES = { '理想気体': { a: 0, b: 0 }, 'H₂': { a: 0.2476, b: 0.02661 }, 'N₂': { a: 1.370, b: 0.0387 }, 'CO₂': { a: 3.640, b: 0.04267 }, 'CH₄': { a: 2.283, b: 0.04278 } };
-const RSI = 8.314, ZP_PMAX = 1.0e8;   // 圧縮係数プロットの圧力上限（Pa）
+// 重ねて描くときの線の色と線種（色だけに頼らず、線種と直接ラベルでも見分ける）
+const GAS_STYLE = {
+  'H₂': { color: 'var(--t-cyan)', dash: 'long' },
+  'N₂': { color: 'var(--curve)', dash: '' },
+  'CH₄': { color: 'var(--t-green)', dash: 'dashdot' },
+  'CO₂': { color: 'var(--t-violet)', dash: 'dot' },
+};
+const RSI = 8.314, ZP_PMAX = 1.0e8, Z_MAX = 2.0;   // 圧縮係数プロットの圧力上限（Pa）と Z の上限
 let zGas = 'N₂';
 function vdwSI(g) { return { a: g.a * 0.1, b: g.b * 1e-3 }; }
 // Vm を大→小に振り、気体枝（P 単調増加）だけを返す。[Patm, Z] の配列
@@ -2057,6 +2073,13 @@ function zCurve(name, Tk) {
   }
   return { pts, spinodal };
 }
+// 同じ (気体, 温度) の曲線はホバーでも使うので覚えておく
+const zCache = new Map();
+function zCurveCached(name, Tk) {
+  const key = name + '|' + Tk;
+  if (!zCache.has(key)) { if (zCache.size > 60) zCache.clear(); zCache.set(key, zCurve(name, Tk)); }
+  return zCache.get(key);
+}
 function zAt(pts, Patm) {
   if (!pts.length) return null;
   if (Patm <= pts[0][0]) return pts[0][1];
@@ -2065,6 +2088,8 @@ function zAt(pts, Patm) {
   }
   return pts[pts.length - 1][1];
 }
+// 曲線の範囲の中だけ値を返す（範囲の外は NaN。ホバーで点を出さない）
+function zOn(pts, P) { return pts.length && P <= pts[pts.length - 1][0] ? zAt(pts, P) : NaN; }
 function buildGasRow() {
   const row = $('z-gasrow'); row.innerHTML = '';
   Object.keys(GASES).forEach(name => {
@@ -2074,112 +2099,178 @@ function buildGasRow() {
     row.appendChild(b);
   });
 }
+// 描く気体の一覧（重ねるときは実在気体を全部、選んだ気体を最後＝最前面に）
+function zShownGases() {
+  if (!$('z-all').checked) return [zGas];
+  const others = Object.keys(GAS_STYLE).filter(g => g !== zGas);
+  return zGas === '理想気体' ? others : [...others, zGas];
+}
 function drawZ() {
-  const T = +$('z-T').value, Pmark = +$('z-P').value, zMax = 2.0;
+  const T = +$('z-T').value, Pmark = +$('z-P').value, zMax = Z_MAX, all = $('z-all').checked;
   $('z-T-val').textContent = T; $('z-P-val').textContent = fmtP(Pmark);
-  const { sx, sy, axesSvg } = frame({
-    xMax: ZP_PMAX, yMax: zMax,
-    xTicks: [0, 2e7, 4e7, 6e7, 8e7, 1e8].map(v => ({ v, label: fmt(v / 1e7, 0) })),
-    yTicks: [0, 0.5, 1, 1.5, 2].map(v => ({ v, label: fmt(v, 1) })),
-    xLabel: '圧力 P [×10⁷ Pa]', yLabel: '圧縮係数 Z',
-  });
-  let g = axesSvg;
+  const c = mkChart('chart-z',
+    { min: 0, max: ZP_PMAX, ticks: [0, 2e7, 4e7, 6e7, 8e7, 1e8].map(v => ({ v, label: fmt(v / 1e7, 0) })), label: '圧力 P [×10⁷ Pa]' },
+    { min: 0, max: zMax, ticks: [0, 0.5, 1, 1.5, 2].map(v => ({ v, label: fmt(v, 1) })), label: '圧縮係数 Z' });
+  let g = c.axes();
   // 理想気体 Z=1
-  g += `<line x1="${sx(0)}" y1="${sy(1)}" x2="${sx(ZP_PMAX)}" y2="${sy(1)}" stroke="var(--extrap)" stroke-width="2" stroke-dasharray="7 6"/>`;
-  g += `<text x="${sx(ZP_PMAX) - 6}" y="${sy(1) - 8}" text-anchor="end" font-size="13" fill="var(--ink3)">理想気体 Z = 1</text>`;
-  // 選択気体（太）※選んだ気体だけ。Z>zMax は水平化せず軸境界で切り、上端を突き抜けさせる
-  const { pts, spinodal } = zCurve(zGas, T);
-  const drawn = clipZcurve(pts, ZP_PMAX, zMax);
-  if (drawn.length >= 2) {
-    g += polyline(drawn, sx, sy, 'var(--curve)', 3);
-    const l = drawn[drawn.length - 1];
-    g += `<text x="${sx(l[0]) - 12}" y="${sy(l[1]) + 28}" text-anchor="end" font-size="14" font-weight="bold" fill="var(--ink)">${zGas}</text>`;
+  g += c.hline(1, { color: COL.ref, width: 2.4, dash: 'dash' });
+  // 気体の曲線。Z>zMax は水平化せず軸境界で切り、上端を突き抜けさせる（chart2d が切る）
+  const shown = zShownGases().map(name => ({ name, ...zCurveCached(name, T), st: GAS_STYLE[name], sel: name === zGas }));
+  for (const s of shown) {
+    if (s.pts.length < 2) continue;
+    const color = all ? s.st.color : COL.cur;
+    const dash = all ? s.st.dash : '';
+    g += c.path(s.pts, { color, dash, width: s.sel ? 3.6 : 2.4, cap: dash === 'dot' ? 'round' : undefined, opacity: all && !s.sel ? 0.9 : undefined });
   }
   // 測定点マーカー。打ち切り理由で文言を分ける（液化域 vs 軸上限）
+  const { pts, spinodal } = zCurveCached(zGas, T);
   const Zc = zAt(pts, Pmark), curveMaxP = pts.length ? pts[pts.length - 1][0] : 0, beyond = Pmark > curveMaxP;
-  const beyondMsg = spinodal ? '▲ 高圧側は液化域（vdW近似の気体解の限界）' : '▲ 軸範囲外（1.0×10⁸ Pa 超）';
+  const beyondMsg = spinodal ? ['▲ 高圧側は液化域（vdW近似の気体解の限界）', '▲ 液化域（vdW近似の限界）', '▲ 液化域'] : ['▲ 軸範囲外（1.0×10⁸ Pa 超）', '▲ 軸範囲外'];
+  let pt = '';
   if (Zc != null) {
     const px = Math.min(Pmark, curveMaxP), py = Math.min(Zc, zMax), zOver = Zc > zMax;
-    g += currentPoint(px, py, sx, sy, beyond ? beyondMsg : zOver ? '▲ 軸範囲外（Z > ' + fmt(zMax, 1) + '）' : '');
-    // 現在の Z の値を点の近くに出す。範囲外メッセージがあるときと「理想気体 Z = 1」と重なるときは点の下へ
-    const X = sx(px), anchor = X > ML + PW * 0.78 ? 'end' : X < ML + PW * 0.22 ? 'start' : 'middle';
-    const nearIdealLabel = X > sx(ZP_PMAX) - 150 && Math.abs((sy(py) - 14) - (sy(1) - 8)) < 18;
-    const Y = Math.min(MT + PH - 6, Math.max(MT + 14, (beyond || zOver || nearIdealLabel) ? sy(py) + 26 : sy(py) - 14));
-    g += `<text x="${X}" y="${Y}" text-anchor="${anchor}" font-size="15" font-weight="bold" fill="var(--accent)">Z = ${fmt(Zc, 3)}</text>`;
+    pt = currentPoint(c, px, py, beyond ? beyondMsg : zOver ? '▲ 軸範囲外（Z > ' + fmt(zMax, 1) + '）' : '');
+    // 現在の Z の値を点の近くに出す
+    const X = c.sx(px), Y = c.sy(py);
+    pt += putL(c, [
+      { x: X, y: Y - 14 * c.u, anchor: 'middle' }, { x: X + 12, y: Y - 12 * c.u, anchor: 'start' }, { x: X - 12, y: Y - 12 * c.u, anchor: 'end' },
+      { x: X, y: Y + 28 * c.u, anchor: 'middle' }, { x: X + 12, y: Y + 26 * c.u, anchor: 'start' }, { x: X - 12, y: Y + 26 * c.u, anchor: 'end' },
+      { x: X, y: Y - 36 * c.u, anchor: 'middle' }, { x: X, y: Y + 50 * c.u, anchor: 'middle' },
+      { x: X - 12, y: Y + 50 * c.u, anchor: 'end' }, { x: X - 12, y: Y + 72 * c.u, anchor: 'end' }, { x: X + 12, y: Y + 50 * c.u, anchor: 'start' },
+    ], `Z = ${fmt(Zc, 3)}`, { fs: 15, weight: 800, fill: COL.accent });
   }
-  $('chart-z').innerHTML = g;
+  g += putL(c, [
+    { x: c.x1 - 6, y: c.sy(1) - 8 * c.u, anchor: 'end' }, { x: c.x1 - 6, y: c.sy(1) + 22 * c.u, anchor: 'end' },
+    { x: c.x0 + 8, y: c.sy(1) - 8 * c.u, anchor: 'start' }, { x: c.x0 + 8, y: c.sy(1) + 22 * c.u, anchor: 'start' },
+    { x: (c.x0 + c.x1) / 2, y: c.sy(1) - 8 * c.u, anchor: 'middle' },
+  ], ['理想気体 Z = 1', 'Z = 1'], { fs: 14, fill: COL.ink2, optional: true });
+  // 気体名の直接ラベル（選んだ気体から。曲線の端の近く→途中の順に試す）
+  const order = [...shown].sort((p, q) => (q.sel ? 1 : 0) - (p.sel ? 1 : 0));
+  for (const s of order) {
+    if (s.pts.length < 2) continue;
+    const inBox = s.pts.filter(p => p[1] <= zMax);
+    if (!inBox.length) continue;
+    const pmax = inBox[inBox.length - 1][0];
+    const f = P => zAt(s.pts, P);
+    const xs = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.12].map(k => pmax * k);
+    const l = inBox[inBox.length - 1];
+    const cands = [
+      { x: c.sx(l[0]) - 10, y: c.sy(l[1]) + 24 * c.u, anchor: 'end' },
+      { x: c.sx(l[0]) - 10, y: c.sy(l[1]) - 10 * c.u, anchor: 'end' },
+      ...alongCurve(c, f, xs, { below: true }),
+      // 短い曲線（臨界温度より低い CO₂ など）は端のまわりも試す
+      { x: c.sx(l[0]) + 10, y: c.sy(l[1]) + 6 * c.u, anchor: 'start' },
+      { x: c.sx(l[0]) + 10, y: c.sy(l[1]) + 28 * c.u, anchor: 'start' },
+      { x: c.sx(l[0]) + 10, y: c.sy(l[1]) - 16 * c.u, anchor: 'start' },
+      { x: c.sx(l[0]) - 10, y: c.sy(l[1]) + 46 * c.u, anchor: 'end' },
+    ];
+    g += putL(c, cands, s.name, { fs: s.sel ? 16 : 14, weight: 800, fill: all ? s.st.color : COL.ink });
+  }
+  g += pt;
+  const zStr = Zc != null ? fmt(Zc, 3) : '—';
+  show('chart-z', g, c,
+    `圧縮係数 Z と圧力 P の関係（${T} K、van der Waals 式）。` +
+    (all ? `${shown.map(s => s.name).join('・')} を重ねて表示。` : '') +
+    `${zGas} の P = ${fmtP(Math.min(Pmark, curveMaxP || Pmark))} での Z = ${zStr}`);
   const { a, b } = vdwSI(GASES[zGas]), TB = a / (RSI * b);
   const tbStr = (isFinite(TB) && TB > 0) ? fmt(TB, 0) + ' K（vdW推定）' : '—（引力・体積なし）';
-  $('z-zval').textContent = Zc != null ? fmt(Zc, 3) : '—';
+  $('z-zval').textContent = zStr;
   const interp = Zc == null ? '—' : Zc > 1.02 ? 'Z>1：分子自身の体積が優勢' : Zc < 0.98 ? 'Z<1：分子間引力が優勢' : 'Z≈1：ほぼ理想的';
   setReadout($('z-readout'), [
     ['気体', zGas],
     ['温度 T', T + ' K'],
     ['ボイル温度 T<sub>B</sub>', tbStr],
     ['測定圧 P', beyond ? fmtP(curveMaxP) + '（上限）' : fmtP(Pmark)],
-    ['圧縮係数 Z', Zc != null ? fmt(Zc, 3) : '—', true],
+    ['圧縮係数 Z', zStr, true],
     ['解釈', interp],
   ]);
 }
+REDRAW.z = drawZ;
 ['z-T', 'z-P'].forEach(id => $(id).addEventListener('input', drawZ));
+$('z-all').addEventListener('change', drawZ);
+Chart2D.hover('chart-z', {
+  tip: 'tip-z', domain: [0, ZP_PMAX], step: 1e6,
+  series: () => {
+    const T = +$('z-T').value, all = $('z-all').checked;
+    const names = zShownGases();
+    return names.map(name => {
+      const { pts } = zCurveCached(name, T);
+      return { name, y: P => zOn(pts, P), color: all ? GAS_STYLE[name].color : COL.cur };
+    });
+  },
+  lines: (P, ys, pts) => {
+    const rows = ['P = ' + fmtP(P)];
+    pts.forEach(p => rows.push(`${p.s.name}　Z = ${isFinite(p.y) ? fmt(p.y, 3) : '—'}`));
+    return rows;
+  },
+});
 
 // ---------- ⑧ ゲイリュサック＋蒸気圧 ----------
 // 定積で加熱。液体があるうちは P=Psat(T)、尽きると P=nRT/V。実際の圧力 = min(Psat, nRT/V)。
+const GVAP_TMAX = 500;
 function drawGaylussacVap() {
   const V = +$('gvap-V').value, n = +$('gvap-n').value, T = +$('gvap-T').value;
   $('gvap-V-val').textContent = fmt(V, 1); $('gvap-n-val').textContent = fmt(n, 1); $('gvap-T-val').textContent = T;
-  const Tmax = 500, Pideal = t => n * R * t / V, Pact = t => Math.min(pSatWater(t), Pideal(t)), yMax = Pideal(Tmax) * 1.1;
-  const { sx, sy, axesSvg } = frame({
-    xMax: Tmax, yMax,
-    xTicks: [0, 100, 200, 300, 400, 500].map(v => ({ v, label: String(v) })),
-    yTicks: ticksKPa(yMax),
-    xLabel: '絶対温度 T [K]', yLabel: '圧力 P [×10⁵ Pa]',
-  });
-  let g = axesSvg;
-  // 凝縮しない場合の理論ゲイリュサック（原点を通る直線）破線
-  g += polyline([[0, 0], [Tmax, Pideal(Tmax)]], sx, sy, 'var(--extrap)', 2, '7 5');
-  const idealLabelT = 55;
-  g += `<text x="${sx(idealLabelT) + 6}" y="${sy(Pideal(idealLabelT)) + 20}" text-anchor="start" font-size="12" font-weight="bold" fill="var(--ink)">理想気体</text>`;
+  const Tmax = GVAP_TMAX, Pideal = t => n * R * t / V, Pact = t => Math.min(pSatWater(t), Pideal(t)), yMax = Pideal(Tmax) * 1.1;
+  const c = mkChart('chart-gvap',
+    { min: 0, max: Tmax, ticks: intTicks([0, 100, 200, 300, 400, 500]), label: '絶対温度 T [K]' },
+    { min: 0, max: yMax, ticks: ticksPa(yMax), label: '圧力 P [×10⁵ Pa]' });
+  let g = c.axes();
   // 全て気体になる温度 T*（Psat と直線の交点）
   let Tstar = null;
   const xs = [];
-  for (let i = 0; i <= 160; i++) xs.push(273 + (Tmax - 273) * i / 160);
+  for (let i = 0; i <= 160; i++) xs.push(T0 + (Tmax - T0) * i / 160);
   for (let i = 1; i < xs.length; i++) {
     const d0 = pSatWater(xs[i - 1]) - Pideal(xs[i - 1]), d1 = pSatWater(xs[i]) - Pideal(xs[i]);
     if (d0 < 0 && d1 >= 0) { Tstar = xs[i]; break; }
   }
   if (Tstar) xs.push(Tstar);
   xs.sort((a, b) => a - b);
+  if (Tstar) g += c.vline(Tstar, { color: COL.ref, width: 1.2, dash: '2 4' });
+  // 凝縮しない場合の理論ゲイリュサック（原点を通る直線）破線
+  g += c.path([[0, 0], [Tmax, Pideal(Tmax)]], { color: COL.ref, width: 2.4, dash: 'dash' });
   // 実際の曲線
-  g += polyline(xs.map(t => [t, Pact(t)]), sx, sy, 'var(--curve)', 3);
-  if (Tstar) {
-    g += `<line x1="${sx(Tstar)}" y1="${MT}" x2="${sx(Tstar)}" y2="${MT + PH}" stroke="var(--extrap)" stroke-width="1" stroke-dasharray="2 4"/>`;
-    g += `<text x="${sx(Tstar)}" y="${MT + PH + 40}" text-anchor="middle" font-size="12" fill="var(--ink2)">全て気体 ${fmt(Tstar, 0)}K</text>`;
-  }
+  g += c.path(xs.map(t => [t, Pact(t)]), { color: COL.cur, width: 3.4 });
   // 現在点
   const P = Pact(T), nGas = Math.min(n, pSatWater(T) * V / (R * T)), liqFrac = 1 - nGas / n;
   const phase = liqFrac > 0.002 ? '気液共存' : '気体（不飽和）';
-  g += currentPoint(T, Math.min(P, yMax), sx, sy, '');
-  $('chart-gvap').innerHTML = g;
+  const pt = currentPoint(c, T, Math.min(P, yMax), '');
+
+  const il = [55, 90, 130, 170].map(t => ({ x: c.sx(t) + 6, y: c.sy(Pideal(t)) + 22 * c.u, anchor: 'start' }));
+  g += putL(c, [...il, ...[60, 100, 140].map(t => ({ x: c.sx(t) - 6, y: c.sy(Pideal(t)) - 10 * c.u, anchor: 'end' }))],
+    ['理想気体（凝縮しないとき）', '理想気体'], { fs: 13, weight: 700, fill: COL.ink, optional: true });
+  if (Tstar) {
+    const xt = c.sx(Tstar);
+    g += putL(c, [
+      { x: xt - 6, y: c.y0 + 16 * c.u, anchor: 'end' }, { x: xt + 6, y: c.y0 + 16 * c.u, anchor: 'start' },
+      { x: xt - 6, y: c.y0 + 38 * c.u, anchor: 'end' }, { x: xt + 6, y: c.y0 + 38 * c.u, anchor: 'start' },
+      { x: xt - 6, y: c.y1 - 9 * c.u, anchor: 'end' }, { x: xt + 6, y: c.y1 - 9 * c.u, anchor: 'start' },
+    ], `全て気体 ${fmt(Tstar, 0)} K`, { fs: 14, fill: COL.ink2 });
+  }
+  g += pt;
+  show('chart-gvap', g, c,
+    `水を ${fmt(V, 1)} L の密閉容器で加熱したときの P–T グラフ。液体があるうちは飽和蒸気圧にそって上がる` +
+    (Tstar ? `（${fmt(Tstar, 0)} K で全て気体）` : '') + `。現在 T = ${T} K、P = ${fmtP(P)}、${phase}`);
   drawContainer('cont-gvap', { V, P, T, n, locked: true, liqFrac, pMax: yMax, liquidLabel: '液体', legend: LIQ_LEGEND });
   $('gvap-psat').textContent = fmtP(pSatWater(T));
   setReadout($('gvap-readout'), [
     ['体積 V', fmt(V, 1) + ' L'],
-    ['温度 T', T + ' K（' + fmt(T - 273.15, 0) + ' ℃）'],
+    ['温度 T', T + ' K（' + fmtC(T) + ' ℃）'],
     ['圧力 P', fmtP(P), true],
     ['飽和蒸気圧', fmtP(pSatWater(T))],
     ['全て気体になる T', Tstar ? fmt(Tstar, 0) + ' K' : '—'],
     ['状態', phase],
   ]);
 }
+REDRAW.gvap = drawGaylussacVap;
 ['gvap-V', 'gvap-n', 'gvap-T'].forEach(id => $(id).addEventListener('input', drawGaylussacVap));
-attachHover('chart-gvap', 'chartwrap-gvap', 'tip-gvap', () => {
-  const V = +$('gvap-V').value, n = +$('gvap-n').value, Tmax = 500;
-  return {
-    xMax: Tmax, yMax: (n * R * Tmax / V) * 1.1, domain: [273, Tmax],
-    f: t => Math.min(pSatWater(t), n * R * t / V),
-    fmtLines: (t, p) => ['T = ' + fmt(t, 0) + ' K', 'P = ' + fmtP(p)],
-  };
+Chart2D.hover('chart-gvap', {
+  tip: 'tip-gvap', domain: [T0, GVAP_TMAX], step: 2,
+  series: () => {
+    const V = +$('gvap-V').value, n = +$('gvap-n').value;
+    return [{ y: t => Math.min(pSatWater(t), n * R * t / V), color: COL.cur }];
+  },
+  lines: (t, ys) => ['T = ' + fmt(t, 0) + ' K（' + fmtC(t) + ' ℃）', 'P = ' + fmtP(ys[0])],
 });
 
 // ---------- ⑨ 混合気体と蒸気圧 ----------
@@ -2188,101 +2279,89 @@ attachHover('chart-gvap', 'chartwrap-gvap', 'tip-gvap', () => {
 //   水がすべて気体なら P_H₂O = n_w·R·T / V。これが飽和蒸気圧を超える体積では P_H₂O = 飽和蒸気圧（残りは液体）。
 //   全圧 P = P_N₂ + P_H₂O
 const MIX = { xMax: 30, vMin: 5 };
-const MIX_COL = { N2: '#16a34a', W: '#1e3a8a' };  // 模式図の粒の色（N₂＝緑、水蒸気＝紺）
+// 模式図の粒の色はグラフの線の色にそろえる（N₂＝P_N₂ の緑、水蒸気＝P_H₂O の青緑）
+const MIX_COL = { N2: 'var(--t-green)', W: 'var(--t-cyan)' };
 function mixState() {
   const tc = +$('mix-T').value, nN = +$('mix-nN').value, nW = +$('mix-nW').value, V = +$('mix-V').value;
-  const Tk = tc + 273.15, Psat = pSatWater(Tk);
+  const Tk = cToK(tc), Psat = pSatWater(Tk);
   const pN = v => nN * R * Tk / v;
   const pW = v => Math.min(nW * R * Tk / v, Psat);
   const Vcond = nW * R * Tk / Psat;                 // 水の分圧が飽和蒸気圧に届く体積
   const yMax = (pN(MIX.vMin) + pW(MIX.vMin)) * 1.1; // V の最小値での全圧が収まる高さ
   return { tc, nN, nW, V, Tk, Psat, pN, pW, Vcond, yMax };
 }
-// 小さい値でも目盛りの文字が重ならないよう、刻みに合わせて小数の桁を決める（ticksKPa の桁数可変版）
-function ticksP(max) {
-  const { ticks, step } = niceTicks(max, 4);
-  const d = Math.max(1, -Math.floor(Math.log10(step / 1e5) + 1e-9));
-  return ticks.map(v => ({ v, label: fmt(v / 1e5, d) }));
-}
-// 注記の文字幅の概算 [viewBox 単位]。全角＝font-size、半角＝0.55×font-size
-function mixTextW(str, f) { return [...str].reduce((w, c) => w + (c.charCodeAt(0) > 0xff ? f : 0.55 * f), 0); }
+const SUB = s => `<tspan baseline-shift="sub" font-size="10">${s}</tspan>`;
 function drawMixVap() {
   const { tc, nN, nW, V, Tk, Psat, pN, pW, Vcond, yMax } = mixState(), xMax = MIX.xMax;
   $('mix-T-val').textContent = tc; $('mix-nN-val').textContent = fmt(nN, 3);
   $('mix-nW-val').textContent = fmt(nW, 3); $('mix-V-val').textContent = fmt(V, 1);
-  const { sx, sy, axesSvg } = frame({
-    xMax, yMax,
-    xTicks: [0, 5, 10, 15, 20, 25, 30].map(v => ({ v, label: String(v) })),
-    yTicks: ticksP(yMax),
-    xLabel: '体積 V [L]', yLabel: '圧力 [×10⁵ Pa]',
-  });
-  let g = axesSvg, notes = '';  // notes = 注記の文字（曲線の上に重ねるため最後に足す）
+  const c = mkChart('chart-mixvap',
+    { min: 0, max: xMax, ticks: intTicks([0, 5, 10, 15, 20, 25, 30]), label: '体積 V [L]' },
+    { min: 0, max: yMax, ticks: ticksPa(yMax), label: '圧力 [×10⁵ Pa]' });
+  let g = c.axes();
   const condIn = Vcond > MIX.vMin && Vcond < xMax;
-  // 注記の重なり回避。文字幅は概算（全角＝font-size、半角＝0.55×font-size）、
-  // 縦は文字の基線 y から上へ font-size、下へ 0.25×font-size を文字の範囲とみなす。
-  // 注記を収める左右の端と、底辺の注記の基線（この関数では PW が水の分圧の名前なので、右端は sx(xMax) で取る）
-  const PL = ML + 2, PR = sx(xMax) - 2, yB = MT + PH - 8;
-  const placed = [];
-  const tBox = (x, y, txt, f, anchor, down = 0.25 * f) => {
-    const w = mixTextW(txt, f), x1 = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
-    return { x1, x2: x1 + w, y1: y - f, y2: y + down };
-  };
-  const hits = b => placed.some(a => a.x1 < b.x2 + 2 && b.x1 < a.x2 + 2 && a.y1 < b.y2 + 2 && b.y1 < a.y2 + 2);
-  const put = (x, y, txt, f, anchor, attrs = '') => {
-    placed.push(tBox(x, y, txt, f, anchor));
-    return `<text x="${fmt(x, 1)}" y="${fmt(y, 1)}" text-anchor="${anchor}" font-size="${f}"${attrs} fill="var(--ink2)">${txt}</text>`;
-  };
-  // 凝縮しはじめる体積
-  if (condIn) {
-    const xc = sx(Vcond);
-    g += `<line x1="${xc}" y1="${MT}" x2="${xc}" y2="${MT + PH}" stroke="var(--extrap)" stroke-width="1.5" stroke-dasharray="2 4"/>`;
-    const right = Vcond > xMax * 0.55;
-    notes += put(xc + (right ? -6 : 6), MT + 16, `ここから水が凝縮（V = ${fmt(Vcond, 1)} L）`, 13, right ? 'end' : 'start', ' font-weight="bold"');
-    // 底辺の注記。線のそばに収まらなければ短い文にし、それでも入らなければ1段上げて枠の端にそろえる
-    const fitL = t => xc - 6 - mixTextW(t, 12) >= PL, fitR = t => xc + 6 + mixTextW(t, 12) <= PR;
-    const tL = fitL('← 水は気液共存') ? '← 水は気液共存' : '← 気液共存';
-    notes += fitL(tL) ? put(xc - 6, yB, tL, 12, 'end') : put(PL, yB - 18, '← 水は気液共存', 12, 'start');
-    const tR = fitR('水はすべて気体 →') ? '水はすべて気体 →' : 'すべて気体 →';
-    notes += fitR(tR) ? put(xc + 6, yB, tR, 12, 'start') : put(PR, yB - 18, '水はすべて気体 →', 12, 'end');
-  }
-  // 水の分圧が一定の区間に注記。ふだんは線の下側、底辺の注記や軸にかかるときは線の上側へ
-  const flatR = Math.min(Vcond, xMax);
-  if (flatR - MIX.vMin > 7) {
-    const t = '水の分圧 ＝ 飽和蒸気圧', x = sx((MIX.vMin + flatR) / 2), ys = sy(Psat);
-    const ok = y => y + 3 <= MT + PH - 2 && y - 12 >= MT + 2 && !hits(tBox(x, y, t, 12, 'middle'));
-    let y = ys + 18;
-    if (!ok(y)) { y = ys - 8; while (!ok(y) && y > MT + 14) y -= 2; }
-    notes += put(x, y, t, 12, 'middle');
-  }
+  if (condIn) g += c.vline(Vcond, { color: COL.ref, width: 1.5, dash: '2 4' });
   // 曲線（凝縮の境目の点も入れて、水の分圧の折れ目をはっきりさせる）
   const xs = [];
   for (let i = 0; i <= 150; i++) xs.push(MIX.vMin + (xMax - MIX.vMin) * i / 150);
   if (condIn) xs.push(Vcond);
   xs.sort((a, b) => a - b);
   const lines = [
-    { f: pN, col: 'var(--t-green)', w: 2.5, dash: '8 5', plain: 'PN₂', sub: true, lab: 'P<tspan baseline-shift="sub" font-size="10">N₂</tspan>' },
-    { f: pW, col: 'var(--t-cyan)', w: 2.5, dash: '', plain: 'PH₂O', sub: true, lab: 'P<tspan baseline-shift="sub" font-size="10">H₂O</tspan>' },
-    { f: v => pN(v) + pW(v), col: 'var(--curve)', w: 3, dash: '', plain: '全圧 P', sub: false, lab: '全圧 P' },
+    { f: v => pN(v) + pW(v), col: 'var(--curve)', w: 3.4, dash: '', lab: '全圧 P' },
+    { f: pW, col: 'var(--t-cyan)', w: 2.8, dash: 'dashdot', lab: 'P' + SUB('H₂O') },
+    { f: pN, col: 'var(--t-green)', w: 2.8, dash: 'dash', lab: 'P' + SUB('N₂') },
   ];
-  for (const L of lines) g += polyline(xs.map(v => [v, L.f(v)]), sx, sy, L.col, L.w, L.dash);
-  g += notes;
-  // 線のラベル（右端の少し上）。文字の範囲は基線から上へ14、下へ4（下付きがあれば10）とみなし、
-  // 上下に2以上あける。下は底辺の注記と軸、上は枠の上端の内側に収める。
-  const lx = sx(xMax) - 4;
-  const labs = lines.map(L => ({ ...L, dn: L.sub ? 10 : 4, y: sy(L.f(xMax)) - 8 })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < labs.length; i++) labs[i].y = Math.max(labs[i].y, labs[i - 1].y + labs[i - 1].dn + 16);
-  const labW = Math.max(...labs.map(l => mixTextW(l.plain, 14)));
-  let floor = MT + PH - 2;
-  for (const b of placed) if (b.y1 > MT + PH / 2 && b.x2 > lx - labW - 2 && b.x1 < lx + 2) floor = Math.min(floor, b.y1 - 2);
-  const last = labs[labs.length - 1], over = last.y + last.dn - floor;
-  if (over > 0) labs.forEach(l => { l.y -= over; });
-  const under = (MT + 2) - (labs[0].y - 14);
-  if (under > 0) labs.forEach(l => { l.y += under; });
-  for (const l of labs) g += `<text x="${lx}" y="${fmt(l.y, 1)}" text-anchor="end" font-size="14" font-weight="bold" fill="${l.col}">${l.lab}</text>`;
+  for (const L of lines) g += c.path(xs.map(v => [v, L.f(v)]), { color: L.col, width: L.w, dash: L.dash });
   // 現在点
   const PN = pN(V), PW = pW(V), P = PN + PW, sat = V <= Vcond;
-  g += currentPoint(V, P, sx, sy, '');
-  $('chart-mixvap').innerHTML = g;
+  const pt = currentPoint(c, V, P, '');
+
+  // 注記（曲線をすべて描いてから、曲線と重ならない場所へ）
+  if (condIn) {
+    const xc = c.sx(Vcond), right = Vcond > xMax * 0.55;
+    g += putL(c, [
+      { x: xc + (right ? -6 : 6), y: c.y0 + 16 * c.u, anchor: right ? 'end' : 'start' },
+      { x: xc + (right ? 6 : -6), y: c.y0 + 16 * c.u, anchor: right ? 'start' : 'end' },
+      { x: xc + (right ? -6 : 6), y: c.y0 + 38 * c.u, anchor: right ? 'end' : 'start' },
+    ], [`ここから水が凝縮（V = ${fmt(Vcond, 1)} L）`, `凝縮 V = ${fmt(Vcond, 1)} L`], { fs: 14, weight: 700, fill: COL.ink2 });
+  }
+  // 線のラベル（右端の近く→少し左の順に、線の上か下の空いている所）
+  for (const L of lines) {
+    const cands = [];
+    // 2本の線が重なっているとき（N₂ が多く水が少ないなど）は、線から少し離した段も試す
+    for (const dy of [[-9, 24], [-30, 45]]) for (const v of [29.5, 28, 26, 24, 22, 20, 17, 14, 11]) {
+      const px = c.sx(v), py = c.sy(L.f(v));
+      cands.push({ x: px, y: py + dy[0] * c.u, anchor: 'end' }, { x: px, y: py + dy[1] * c.u, anchor: 'end' });
+    }
+    g += putL(c, cands, L.lab, { fs: 15, weight: 800, fill: L.col });
+  }
+  // 省いてもよい注記は、線のラベルの後に置く（小さい表示で場所が足りないときは省く）
+  if (condIn) {
+    const xc = c.sx(Vcond), yb = c.y1 - 9;
+    // 底辺の注記。線のそばに収まらなければ短い文にし、それでも入らなければ1段上げて枠の端にそろえる
+    g += putL(c, [
+      { x: xc - 6, y: yb, anchor: 'end' }, { x: xc - 6, y: yb - 22 * c.u, anchor: 'end' },
+      { x: c.x0 + 6, y: yb - 22 * c.u, anchor: 'start' }, { x: c.x0 + 6, y: yb - 44 * c.u, anchor: 'start' },
+    ], ['← 水は気液共存', '← 気液共存'], { fs: 13, fill: COL.ink2, optional: true });
+    g += putL(c, [
+      { x: xc + 6, y: yb, anchor: 'start' }, { x: xc + 6, y: yb - 22 * c.u, anchor: 'start' },
+      { x: c.x1 - 6, y: yb - 22 * c.u, anchor: 'end' }, { x: c.x1 - 6, y: yb - 44 * c.u, anchor: 'end' },
+    ], ['水はすべて気体 →', 'すべて気体 →'], { fs: 13, fill: COL.ink2, optional: true });
+  }
+  // 水の分圧が一定の区間に注記。ふだんは線の下側、底辺の注記や軸にかかるときは線の上側へ
+  const flatR = Math.min(Vcond, xMax);
+  if (flatR - MIX.vMin > 7) {
+    const ys = c.sy(Psat), cands = [];
+    for (const dy of [20, -9, 40, -30, -50, 60]) for (const k of [0.5, 0.35, 0.65]) {
+      cands.push({ x: c.sx(MIX.vMin + (flatR - MIX.vMin) * k), y: ys + dy * c.u, anchor: 'middle' });
+    }
+    g += putL(c, cands, ['水の分圧 ＝ 飽和蒸気圧', '飽和蒸気圧'], { fs: 13, fill: COL.ink2, optional: true });
+  }
+  g += pt;
+  show('chart-mixvap', g, c,
+    `窒素と水の混合気体を ${tc} ℃ で圧縮したときの分圧と全圧の P–V グラフ。` +
+    (condIn ? `V = ${fmt(Vcond, 1)} L から水が凝縮し、水の分圧は飽和蒸気圧 ${fmtP(Psat)} で一定。` : '') +
+    `現在 V = ${fmt(V, 1)} L、全圧 ${fmtP(P)}`);
   // 模式図
   const nWgas = Math.min(nW, Psat * V / (R * Tk)), liqFrac = 1 - nWgas / nW;
   const dotN = x => x > 1e-6 ? Math.max(1, Math.round(x * 60)) : 0;  // 0.25 mol で15粒（2種あわせて最大30粒）
@@ -2305,15 +2384,23 @@ function drawMixVap() {
     ['状態', sat ? '水は気液共存（一部が液体）' : '水はすべて気体'],
   ]);
 }
+REDRAW.mixvap = drawMixVap;
 ['mix-T', 'mix-nN', 'mix-nW', 'mix-V'].forEach(id => $(id).addEventListener('input', drawMixVap));
-attachHover('chart-mixvap', 'chartwrap-mixvap', 'tip-mixvap', () => {
-  const st = mixState();
-  return {
-    xMax: MIX.xMax, yMax: st.yMax, domain: [MIX.vMin, MIX.xMax],
-    f: v => st.pN(v) + st.pW(v),
-    fmtLines: (v, p) => ['V = ' + fmt(v, 1) + ' L', '全圧 P = ' + fmtP(p),
-      'P(N₂) = ' + fmtP(st.pN(v)), 'P(H₂O) = ' + fmtP(st.pW(v)) + (v <= st.Vcond ? '（飽和）' : '（不飽和）')],
-  };
+Chart2D.hover('chart-mixvap', {
+  tip: 'tip-mixvap', domain: [MIX.vMin, MIX.xMax], step: 0.5,
+  series: () => {
+    const st = mixState();
+    return [
+      { y: v => st.pN(v) + st.pW(v), color: 'var(--curve)' },
+      { y: v => st.pW(v), color: 'var(--t-cyan)' },
+      { y: v => st.pN(v), color: 'var(--t-green)' },
+    ];
+  },
+  lines: (v, ys) => {
+    const st = mixState();
+    return ['V = ' + fmt(v, 1) + ' L', '全圧 P = ' + fmtP(ys[0]),
+      'P(N₂) = ' + fmtP(ys[2]), 'P(H₂O) = ' + fmtP(ys[1]) + (v <= st.Vcond ? '（飽和）' : '（不飽和）')];
+  },
 });
 
 // ---------- リセット（初期値＝273 K・1.01×10⁵ Pa・1.0 mol・10 L） ----------
@@ -2337,7 +2424,7 @@ document.querySelectorAll('.reset-btn').forEach(btn => {
     }
     if ($(tab + '-unit-K')) $(tab + '-unit-K').click(); // 温度軸は K に戻す
     if (tab === 'boyle') { $('boyle-showfamily').checked = true; drawBoyle(); } // 参考等温線の表示も既定に
-    if (tab === 'z') { zGas = 'N₂'; buildGasRow(); drawZ(); } // 気体も既定に
+    if (tab === 'z') { zGas = 'N₂'; $('z-all').checked = false; buildGasRow(); drawZ(); } // 気体と重ね表示も既定に
   });
 });
 
@@ -2352,6 +2439,12 @@ buildGasRow();
 drawZ();
 drawGaylussacVap();
 drawMixVap();
+
+// 表示の大きさが変わったら（窓の幅・全画面・左右の入れ替え・タブの切り替え）グラフを描き直す
+document.querySelectorAll('svg[id^="chart-"]').forEach(svg => {
+  const key = svg.id.replace('chart-', '');
+  if (REDRAW[key]) Chart2D.watch(svg, () => REDRAW[key]());
+});
 </script>
 <script src="site-shell.js"></script>
 </body>
