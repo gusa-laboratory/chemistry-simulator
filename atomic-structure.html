@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>原子の構造と周期表｜Interactive Lab</title>
-<meta name="description" content="陽子・中性子・電子の数から、同位体とイオン、電子配置、周期表のしくみ、イオン化エネルギー、水素の線スペクトルまでを、原子番号1〜20の原子を動かして確かめる授業用教材。">
+<meta name="description" content="陽子・中性子・電子の数から、同位体とイオン、電子配置、周期表のしくみ、イオン化エネルギー、水素の線スペクトル、遷移元素を含むs・p・d軌道の電子配置（Krまで）を、原子を動かして確かめる授業用教材。">
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="tokens.css">
@@ -25,14 +25,15 @@
   .flames{display:grid;grid-template-columns:repeat(4,auto);gap:5px 10px;font-size:14px;font-weight:700}
   .flames i{display:inline-block;width:13px;height:13px;margin-right:5px;border-radius:50%;vertical-align:-2px}
   .ib{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:6px;background:var(--t-blue-soft);color:var(--t-blue);font-size:12px;font-weight:800}
-  [data-z]{cursor:pointer}
-  [data-z]:focus-visible{outline:3px solid var(--t-focus);outline-offset:1px}
+  #orb-full{margin:4px 0 0;color:var(--t-ink2);font-size:15px;font-weight:700;line-height:1.5}
+  [data-z],[data-o]{cursor:pointer}
+  [data-z]:focus-visible,[data-o]:focus-visible{outline:3px solid var(--t-focus);outline-offset:1px}
   #fig-ie{cursor:pointer}
   body.lab #nuc-build{flex:0 1 auto}
   @media print{ body.lab .side #fig-ie-atom{height:42mm} }
 </style>
 </head>
-<body class="lab">
+<body class="lab tabs-below">
 <header>
   <div class="header-row">
     <div class="title-block">
@@ -46,7 +47,8 @@
     <button type="button" role="tab" aria-selected="false" data-tab="cfg">② 電子配置</button>
     <button type="button" role="tab" aria-selected="false" data-tab="pt">③ 周期表</button>
     <button type="button" role="tab" aria-selected="false" data-tab="ie">④ イオン化エネルギー</button>
-    <button type="button" role="tab" aria-selected="false" data-tab="lt">⑤ 電子と光（IB）</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="lt">⑤ 電子と光</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="orb">⑥ 軌道と遷移元素</button>
   </nav>
 </header>
 
@@ -86,7 +88,7 @@
       <div class="chart-card"><svg id="fig-cfg" viewBox="0 0 760 430" role="img"></svg></div>
       <div class="side">
         <div class="card"><h2 id="cfg-z"></h2><span class="kind" id="cfg-name"></span><p class="verdict" id="cfg-verdict" aria-live="polite"></p></div>
-        <div class="card"><h2>電子殻に入っている数／入れる最大数</h2><div class="shells" id="cfg-shells"></div></div>
+        <div class="card"><h2>電子殻に入っている数／入れる最大数</h2><div class="shells" id="cfg-shells"></div><p class="note">この図はモデル。電子が円の上を回っているわけではない。</p></div>
       </div>
     </div>
     <div class="controls">
@@ -125,7 +127,7 @@
       <div class="seg" id="ie-mode" role="group" aria-label="グラフ"></div>
       <button class="btn" id="ie-prev" type="button">前の元素</button>
       <button class="btn" id="ie-next" type="button">次の元素</button>
-      <button class="btn" id="ie-ib" type="button" aria-pressed="false">小さなへこみ（IB）</button>
+      <button class="btn" id="ie-ib" type="button" aria-pressed="false">小さなへこみ</button>
     </div>
   </section>
 
@@ -145,6 +147,23 @@
       <button class="btn" id="lt-clear" type="button">光の記録を消す</button>
     </div>
   </section>
+
+  <!-- ⑥ 軌道と遷移元素 -->
+  <section class="panel" id="panel-orb">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-orb" viewBox="0 0 760 500" role="group" aria-label="クリプトンまでの周期表と、s・p・d軌道に電子が入っていく図"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="orb-h"></h2><span class="kind" id="orb-name"></span><p id="orb-full"></p><p class="verdict" id="orb-verdict" aria-live="polite"></p><div class="readout" id="orb-out" style="margin-top:8px"></div></div>
+        <div class="card"><h2>電子殻でまとめると</h2><div class="shells" id="orb-shells"></div><p class="note" id="orb-note"></p></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="orb-prev" type="button">前の元素</button>
+      <button class="btn primary" id="orb-next" type="button">電子を1個入れる</button>
+      <button class="btn" id="orb-reset" type="button">水素から</button>
+      <button class="btn" id="orb-d" type="button">遷移元素から（Sc）</button>
+    </div>
+  </section>
 </main>
 
 <script src="ui.js"></script>
@@ -162,7 +181,7 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
    EA_KJ：電子親和力（kJ/mol。放出を正）。安定な陰イオンにならないものは null
    ISO  ：天然の同位体の存在比（％）。NIST Atomic Weights and Isotopic Compositions */
 const SYM = 'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr'.split(' ');
-const NAME = '水素 ヘリウム リチウム ベリリウム ホウ素 炭素 窒素 酸素 フッ素 ネオン ナトリウム マグネシウム アルミニウム ケイ素 リン 硫黄 塩素 アルゴン カリウム カルシウム'.split(' ');
+const NAME = '水素 ヘリウム リチウム ベリリウム ホウ素 炭素 窒素 酸素 フッ素 ネオン ナトリウム マグネシウム アルミニウム ケイ素 リン 硫黄 塩素 アルゴン カリウム カルシウム スカンジウム チタン バナジウム クロム マンガン 鉄 コバルト ニッケル 銅 亜鉛 ガリウム ゲルマニウム ヒ素 セレン 臭素 クリプトン'.split(' ');
 const IE_EV = [13.5984, 24.5874, 5.3917, 9.3227, 8.2980, 11.2603, 14.5341, 13.6181, 17.4228, 21.5645, 5.1391, 7.6462, 5.9858, 8.1517, 10.4867, 10.3600, 12.9676, 15.7596, 4.3407, 6.1132];
 const EA_KJ = [72.8, null, 59.6, null, 27.0, 121.8, null, 141.0, 328.2, null, 52.9, null, 41.8, 134.1, 72.0, 200.4, 348.6, null, 48.4, 2.4];
 const ISO = [{ 1: 99.9885, 2: 0.0115 }, { 3: 0.000134, 4: 99.9999 }, { 6: 7.59, 7: 92.41 }, { 9: 100 }, { 10: 19.9, 11: 80.1 }, { 12: 98.93, 13: 1.07 }, { 14: 99.636, 15: 0.364 }, { 16: 99.757, 17: 0.038, 18: 0.205 }, { 19: 100 }, { 20: 90.48, 21: 0.27, 22: 9.25 }, { 23: 100 }, { 24: 78.99, 25: 10, 26: 11.01 }, { 27: 100 }, { 28: 92.223, 29: 4.685, 30: 3.092 }, { 31: 100 }, { 32: 94.99, 33: 0.75, 34: 4.25, 36: 0.01 }, { 35: 75.76, 37: 24.24 }, { 36: 0.3336, 38: 0.0629, 40: 99.6035 }, { 39: 93.2581, 40: 0.0117, 41: 6.7302 }, { 40: 96.941, 42: 0.647, 43: 0.135, 44: 2.086, 46: 0.004, 48: 0.187 }];
@@ -178,7 +197,7 @@ const sup = s => String(s).replace(/[0-9+−]/g, c => '⁰¹²³⁴⁵⁶⁷⁸�
 const chg = q => (q ? sup((Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '−')) : '');
 
 /* ---- SVG の部品 ---- */
-$('defs').innerHTML = [['p', '#fecaca', PRO, '#b91c1c'], ['n', '#f1f5f9', NEU, '#64748b'], ['nu', '#fecaca', '#ef4444', '#b91c1c']].map(([k, a, b, c]) => `<radialGradient id="g-${k}" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`).join('')
+$('defs').innerHTML = [['p', '#fecaca', PRO, '#b91c1c'], ['n', '#f1f5f9', NEU, '#64748b'], ['nu', '#fecaca', '#ef4444', '#b91c1c'], ['o1', '#ede9fe', '#a78bfa', '#6d28d9'], ['o2', '#ccfbf1', '#2dd4bf', '#0f766e']].map(([k, a, b, c]) => `<radialGradient id="g-${k}" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`).join('')
   + '<linearGradient id="g-spec">' + Array.from({ length: 31 }, (_, i) => `<stop offset="${(i / 30).toFixed(3)}" stop-color="${rgb(400 + i * 10)}"/>`).join('') + '</linearGradient>';
 let FK = 1;                                   // 小さい画面で文字だけ大きくする倍率
 const fitFont = svg => { const k = svg.clientWidth / svg.viewBox.baseVal.width; FK = k > 0 ? clamp(.72 / k, 1, 1.45) : 1; };
@@ -353,7 +372,7 @@ function textIe() {
   else t = z === 1 ? '電子は1個だけ。原子核のすぐ近くにあるので、アルカリ金属よりずっと取れにくい。' : z === 2 ? '20元素の中で最大。電子が原子核に最も近いK殻にあり、陽子2個に引かれている。' : G === 18 ? '山の頂上。同じ周期で陽子が最も多く、最外殻の電子を強く引きつける。' : G === 1 ? `谷の底。電子が1つ外側の${SH[P - 1]}殻に入る。原子核から遠く、内側の電子にもさえぎられるので、取れやすい。` : `第${P}周期の途中。右へ行くほど陽子が増えて電子を強く引くので、おおむね大きくなる。`;
   $('ie-verdict').textContent = t;
   $('ie-note').innerHTML = iMode ? '電子を1個受け取るときに<b>放出する</b>エネルギー。大きいほど陰イオンになりやすい。×は安定な陰イオンにならない元素。<br><span class="ib">IB</span>放出を負の値で表す（Cl は −349）。'
-    : iIB ? '<span class="ib">IB</span>赤い線は、右へ進んだのに下がる所。電子殻（K・L・M）だけでは説明できず、殻の中がs軌道とp軌道に分かれている証拠になる。' : '電子を1個取り去って、1価の陽イオンにするのに<b>必要な</b>エネルギー。小さいほど陽イオンになりやすい。';
+    : iIB ? '赤い線は、右へ進んだのに下がる所。電子殻（K・L・M）だけでは説明できず、殻の中がs軌道とp軌道に分かれている証拠になる。' : '電子を1個取り去って、1価の陽イオンにするのに<b>必要な</b>エネルギー。小さいほど陽イオンになりやすい。';
   $('ie-ib').hidden = !!iMode; $('ie-ib').setAttribute('aria-pressed', String(iIB)); $('ie-prev').disabled = z === 1; $('ie-next').disabled = z === 20;
 }
 const setIe = z => { iZ = clamp(z, 1, 20); textIe(); drawIe(); };
@@ -401,6 +420,91 @@ function textLt() {
 const setLt = () => { if (lUp <= lLo) { lUp = lLo + 1; press('lt-up', lUp - 2); } lRun = false; lK = 0; textLt(); drawLt(); };
 $('lt-flames').innerHTML = [['Li', '赤', '#dc2626'], ['Na', '黄', '#facc15'], ['K', '赤紫', '#c026d3'], ['Cu', '青緑', '#14b8a6'], ['Ca', '橙赤', '#f4511e'], ['Sr', '紅', '#be123c'], ['Ba', '黄緑', '#a3e635']].map(([a, b, c]) => `<span><i style="background:${c}"></i>${a} ${b}</span>`).join('');
 
+/* ===== ⑥ 軌道と遷移元素（H〜Kr）。電子配置は NIST Atomic Spectra Database の基底状態と照合済み ===== */
+const SUB = [['1s', 1], ['2s', 1], ['2p', 3], ['3s', 1], ['3p', 3], ['4s', 1], ['3d', 5], ['4p', 3]];      // [名前, 軌道の数]。電子が入る順
+const AXN = { s: [''], p: ['x', 'y', 'z'], d: ['xy', 'yz', 'xz', 'x²−y²', 'z²'] };
+const BLK = { s: ['#dbeafe', '#1d4ed8'], p: ['#ffedd5', '#c2410c'], d: ['#dcfce7', '#15803d'] };
+/* 下から順に入れる。Cr と Cu だけは 4s の1個が 3d へ移る */
+const orbs = z => { const c = {}; let e = z; for (const [s, n] of SUB) { c[s] = Math.min(e, n * 2); e -= c[s]; } if (z === 24 || z === 29) { c['4s']--; c['3d']++; } return c; };
+const block = z => (z === 2 ? 's' : z <= 20 ? (GROUP[z - 1] > 12 ? 'p' : 's') : z <= 30 ? 'd' : 'p');
+const spins = (n, k) => Array.from({ length: k }, (_, i) => (n > i ? 1 : 0) + (n > k + i ? 1 : 0));    // 1個ずつ入れてから対にする
+const ORDER = ['1s', '2s', '2p', '3s', '3p', '3d', '4s', '4p'];                                       // 書く順（内側の殻から）
+const orbStr = (c, skip = 0) => ORDER.slice(skip).filter(s => c[s]).map(s => s + sup(c[s])).join(' ');
+const orbShort = z => { const [core, skip] = z <= 2 ? ['', 0] : z <= 10 ? ['[He] ', 1] : z <= 18 ? ['[Ne] ', 3] : ['[Ar] ', 5]; return core + orbStr(orbs(z), skip); };
+let oZ = 1, oK = 1, oSel = ['1s', 0];
+/* 軌道の形：軸の向きを3次元で決め、斜め上から見た図に直す */
+const VA = 28 * Math.PI / 180, VE = 28 * Math.PI / 180;
+const view = ([x, y, z]) => [-x * Math.sin(VA) + y * Math.cos(VA), x * Math.cos(VA) * Math.sin(VE) + y * Math.sin(VA) * Math.sin(VE) - z * Math.cos(VE), (x * Math.cos(VA) + y * Math.sin(VA)) * Math.cos(VE) + z * Math.sin(VE)];
+const Q = Math.SQRT1_2;
+const LOBES = { x: [[1, 0, 0, 1], [-1, 0, 0, -1]], y: [[0, 1, 0, 1], [0, -1, 0, -1]], z: [[0, 0, 1, 1], [0, 0, -1, -1]],
+  xy: [[Q, Q, 0, 1], [-Q, -Q, 0, 1], [Q, -Q, 0, -1], [-Q, Q, 0, -1]], yz: [[0, Q, Q, 1], [0, -Q, -Q, 1], [0, Q, -Q, -1], [0, -Q, Q, -1]], xz: [[Q, 0, Q, 1], [-Q, 0, -Q, 1], [Q, 0, -Q, -1], [-Q, 0, Q, -1]],
+  'x²−y²': [[1, 0, 0, 1], [-1, 0, 0, 1], [0, 1, 0, -1], [0, -1, 0, -1]], 'z²': [[0, 0, 1, 1], [0, 0, -1, 1]] };
+function shape(cx, cy, L, ax) {
+  let g = '';
+  [['x', [1, 0, 0]], ['y', [0, 1, 0]], ['z', [0, 0, 1]]].forEach(([n, v]) => { const [a, b] = view(v), R = L * 1.2; g += `<path d="M${n1(cx - a * R)} ${n1(cy - b * R)}L${n1(cx + a * R)} ${n1(cy + b * R)}" stroke="#94a3b8" stroke-width="1.5"/>` + txt(n, cx + a * (R + 13), cy + b * (R + 13) + 5, { size: 15, fill: INK2 }); });
+  if (!ax) return g + `<circle cx="${cx}" cy="${cy}" r="${L * .72}" fill="url(#g-o1)" stroke="#5b21b6" stroke-width="1.2" opacity=".93"/>`;
+  const ring = up => { const R = L * .4, r = R * Math.sin(VE), d = `M${n1(cx - R)} ${cy}A${n1(R)} ${n1(r)} 0 0 ${up ? 1 : 0} ${n1(cx + R)} ${cy}`; return `<path d="${d}" fill="none" stroke="#0f766e" stroke-width="${n1(L * .22)}"/><path d="${d}" fill="none" stroke="#2dd4bf" stroke-width="${n1(L * .22 - 2.4)}"/>`; };
+  const b = L * (ax.length > 1 ? .21 : .27);
+  if (ax === 'z²') g += ring(true);
+  LOBES[ax].map(([x, y, z, s]) => ({ v: view([x, y, z]), s })).sort((p, q) => p.v[2] - q.v[2]).forEach(({ v, s }) => {
+    const p = Math.hypot(v[0], v[1]), len = Math.hypot(L / 2 * p, b * v[2]), t = Math.atan2(v[1], v[0]) * 180 / Math.PI;
+    g += `<ellipse cx="${n1(cx + v[0] * L / 2)}" cy="${n1(cy + v[1] * L / 2)}" rx="${n1(len)}" ry="${n1(b)}" transform="rotate(${n1(t)} ${n1(cx + v[0] * L / 2)} ${n1(cy + v[1] * L / 2)})" fill="url(#g-o${s > 0 ? 1 : 2})" stroke="${s > 0 ? '#5b21b6' : '#0f766e'}" stroke-width="1.2" opacity=".93"/>`;
+  });
+  return ax === 'z²' ? g + ring(false) : g;
+}
+const spinArrow = (x, y, up, c, o = 1) => { const d = up ? -1 : 1; return `<path d="M${n1(x)} ${n1(y - 10 * d)}V${n1(y + 8 * d)}M${n1(x - 4.5)} ${n1(y + 4 * d)}L${n1(x)} ${n1(y + 10 * d)}L${n1(x + 4.5)} ${n1(y + 4 * d)}" fill="none" stroke="${c}" stroke-width="${c === MARK ? 3 : 2.3}" stroke-linecap="round" stroke-linejoin="round" opacity="${n1(o)}"/>`; };
+const obox = (s, i) => { const r = SUB.findIndex(x => x[0] === s); return [{ s: 95, p: 178, d: 325 }[s[1]] + i * 34, 459 - r * 43]; };
+function drawOrb() {
+  const svg = $('fig-orb'); fitFont(svg); const z = oZ, c = orbs(z), was = z > 1 ? orbs(z - 1) : {}, w = 40, h = 27, x0 = 20, y0 = 6; let g = '';
+  SYM.forEach((s, i) => { const q = i + 1, col = q <= 20 ? GROUP[i] : q - 18, x = x0 + (col - 1) * w, y = y0 + (PERIOD(q) - 1) * h, on = q === z;
+    g += `<g data-z="${q}" role="button" tabindex="0" aria-label="${NAME[i]}" aria-pressed="${on}"><rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" rx="5" fill="${BLK[block(q)][0]}" stroke="${on ? MARK : '#cbd5e1'}" stroke-width="${on ? 3 : 1}"/>` + txt(s, x + w / 2, y + 19, { size: 15, sw: 0, fix: 1 }) + '</g>'; });
+  g += txt(orbShort(z), 300, 34, { size: 23, fill: DEEP, fix: 1 }) + txt('最後に入る軌道', 252, 71, { size: 13, a: 'end', fill: INK2 });
+  ['s', 'p', 'd'].forEach((b, i) => { const x = 266 + i * 44; g += `<rect x="${x}" y="54" width="36" height="24" rx="6" fill="${BLK[b][0]}" stroke="#cbd5e1"/>` + txt(b, x + 18, 71, { size: 15, fill: BLK[b][1], sw: 0, fix: 1 }); });
+  // 軌道の箱
+  g += `<path d="M34 484V176M28 186L34 174L40 186" fill="none" stroke="#94a3b8" stroke-width="2"/>` + txt('下から順に入る', 14, 150, { size: 13, a: 'start', fill: INK2 });
+  let mv = '';
+  SUB.forEach(([s, n]) => {
+    const [bg, fg] = BLK[s[1]], sp = spins(c[s], n), old = spins(was[s] || 0, n), [lx, ly] = obox(s, 0);
+    g += txt(s, lx - 8, ly + 21, { size: 16, a: 'end', fill: c[s] ? fg : '#7c8aa0' });
+    for (let i = 0; i < n; i++) {
+      const [x, y] = obox(s, i), sel = oSel[0] === s && oSel[1] === i;
+      g += `<g data-o="${s}-${i}" role="button" tabindex="0" aria-pressed="${sel}" aria-label="${s}${AXN[s[1]][i]}軌道、電子${sp[i]}個"><rect x="${x}" y="${y}" width="32" height="30" rx="4" fill="${c[s] ? bg : '#fff'}" stroke="${sel ? '#6d28d9' : c[s] ? '#64748b' : '#b6c6da'}" stroke-width="${sel ? 3 : 1.4}"/>`;
+      for (let k = 0; k < sp[i]; k++) {
+        const tx = x + (k ? 22 : 10), ty = y + 15;
+        if (k < old[i]) { g += spinArrow(tx, ty, !k, INK); continue; }
+        const t = smooth(oK), jump = (z === 24 || z === 29) && i === (z === 24 ? 4 : 3), [fx, fy] = jump ? [obox('4s', 0)[0] + 22, obox('4s', 0)[1] + 15] : [tx, ty - 46];
+        mv += spinArrow(lerp(fx, tx, t), lerp(fy, ty, t), !k, MARK, jump ? 1 : t);
+      }
+      g += '</g>';
+    }
+  });
+  g += `<g pointer-events="none">${mv}</g>`;
+  // 選んだ軌道の形
+  const [s, i] = oSel, ax = AXN[s[1]][i], ne = spins(c[s], SUB.find(x => x[0] === s)[1])[i];
+  g += `<path d="M525 140V490" stroke="#d8e1ed"/>` + txt(s + (ax ? `<tspan dy="5" font-size="70%">${ax}</tspan>` : '') + `<tspan${ax ? ' dy="-5"' : ''}> 軌道</tspan>`, 640, 160, { size: 20, fill: '#5b21b6' });
+  g += shape(638, 312, 86, ax) + txt(ne ? `電子 ${ne}個` : '空いている', 640, 466, { size: 15, fill: ne ? INK : INK2 }) + txt('箱を押すと形が変わる', 640, 489, { size: 12, fill: INK2, w: 700 });
+  svg.innerHTML = g;
+}
+function textOrb() {
+  const z = oZ, c = orbs(z), b = block(z), un = SUB.reduce((a, [s, n]) => a + spins(c[s], n).filter(v => v === 1).length, 0), sh = [1, 2, 3, 4].map(n => SUB.reduce((a, [s]) => a + (+s[0] === n ? c[s] : 0), 0));
+  $('orb-h').textContent = `原子番号 ${z}・${b}ブロック`; $('orb-name').textContent = `${SYM[z - 1]}　${NAME[z - 1]}`;
+  $('orb-out').innerHTML = rows([['対になっていない電子', `${un}個`]]); $('orb-full').textContent = orbStr(c);
+  $('orb-verdict').textContent = { 1: '1個目は、いちばん下の1s軌道に入る。', 2: '1つの軌道に入れるのは2個まで。2個のスピンの向き（↑と↓）は逆になる。', 3: '1sは満員なので、次の2sに入る。', 4: '2sも2個で満員になる。', 5: '2sの次は2p。p軌道は、向きの違う3つで1組。',
+    6: '同じ高さの箱が空いていれば、別々の箱に同じ向きで入る（フントの規則）。', 7: '3つの2p軌道に1個ずつ入った。', 8: '空いた2p軌道がもうないので、ここから対になる。', 10: '2pも満員。L殻の8個は、2sの2個と2pの6個。', 11: '2pの次は3s。', 13: '3sの次は3p。',
+    18: '3pまで満員。M殻にはまだ3dが残っているが、ここでいったん区切りになる。', 19: '3pの次は、3dではなく4s。Kでは4sのほうがエネルギーが低い。', 20: '4sが満員。次から、残っていた3dに入る。', 21: 'ここから遷移元素。外側の4sに2個入ったまま、内側の3dに入っていく。',
+    24: '例外。4sの1個も3dへ移り、3dの5つの軌道に1個ずつ入る。3d⁴4s² にはならない。', 25: '4sが2個に戻る。3dは5つとも1個ずつ。', 26: '3dの空いた軌道がもうないので、ここから対になる。', 29: '例外。4sの1個も3dへ移り、3dが10個で満員になる。3d⁹4s² にはならない。', 30: '3dも4sも満員。12族は遷移元素に含めることも、含めないこともある。IBでは含めない。',
+    31: '3dの次は4p。ここから、また最外殻の電子が増えていく。', 36: '4pまで満員。最外殻が8個の貴ガスになる。' }[z]
+    || (b === 'd' ? `増えたのは内側の3d。最外殻の4sは2個のまま変わらないので、隣の元素と性質が似る。` : `${SUB.filter(([s]) => c[s]).at(-1)[0]}軌道に入っていく。`);
+  $('orb-shells').innerHTML = SH.map((k, i) => `<span>${k}殻</span><span class="bar"><i style="width:${sh[i] / CAP[i] * 100}%"></i></span><span class="n">${sh[i]}／${CAP[i]}</span>`).join('');
+  $('orb-note').textContent = b === 'd' ? '電子が入るのは4sが先。でも陽イオンになるときは、4sの電子から先に失う。' : '形は、電子が見つかりやすい範囲を表す。色の違いは波の符号の違いで、電荷ではない。';
+  $('orb-prev').disabled = z === 1; $('orb-next').disabled = z === 36;
+}
+const setOrb = (z, go) => {
+  oZ = clamp(z, 1, 36); oK = go && !still() ? 0 : 1; const c = orbs(oZ), was = oZ > 1 ? orbs(oZ - 1) : {};
+  const s = SUB.map(x => x[0]).filter(k => c[k] > (was[k] || 0)).at(-1); oSel = [s, (c[s] - 1) % SUB.find(x => x[0] === s)[1]];   // いま入った軌道の形を出す
+  textOrb(); drawOrb();
+};
+
 /* ---- 配線 ---- */
 seg('nuc-mode', ['粒子を数える', '塩素の原子量'], 0, i => { nMode = i; textNuc(); drawNuc(); });
 $('nuc-ex').innerHTML = '<option value="-1">自由</option>' + EX.map((x, i) => `<option value="${i}">${x[0]}</option>`).join('');
@@ -423,8 +527,16 @@ const ltDone = () => { lRun = false; lK = 1; lSeen.add(`${lUp}-${lLo}`); textLt(
 $('lt-play').addEventListener('click', () => { if (still()) return ltDone(); lK = .001; lRun = true; textLt(); });
 $('lt-clear').addEventListener('click', () => { lSeen.clear(); setLt(); });
 
+$('orb-next').addEventListener('click', () => setOrb(oZ + 1, true)); $('orb-prev').addEventListener('click', () => setOrb(oZ - 1)); $('orb-reset').addEventListener('click', () => setOrb(1, true)); $('orb-d').addEventListener('click', () => setOrb(21, true));
+const pickOrb = e => {
+  const t = e.target.closest('[data-z],[data-o]'); if (!t) return false; const { z, o } = t.dataset;
+  if (z) setOrb(+z); else { const [s, i] = o.split('-'); oSel = [s, +i]; oK = 1; drawOrb(); }
+  $('fig-orb').querySelector(z ? `[data-z="${z}"]` : `[data-o="${o}"]`).focus({ preventScroll: true }); return true;
+};
+$('fig-orb').addEventListener('click', pickOrb); $('fig-orb').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && pickOrb(e)) e.preventDefault(); });
+
 let tab = 'nuc';
-const DRAW = { nuc: drawNuc, cfg: drawCfg, pt: drawPt, ie: drawIe, lt: drawLt };
+const DRAW = { nuc: drawNuc, cfg: drawCfg, pt: drawPt, ie: drawIe, lt: drawLt, orb: drawOrb };
 const redrawAll = () => Object.values(DRAW).forEach(f => f());
 ChemUI.tabs({ onChange: k => { tab = k; DRAW[k](); } });
 ChemUI.fullscreen({ onChange: () => DRAW[tab]() });
@@ -433,9 +545,10 @@ let last = performance.now();
 setInterval(() => {                           // 動いている図だけを進める
   const now = performance.now(), dt = Math.min(.08, (now - last) / 1000); last = now;
   if (tab === 'cfg' && cK < 1) { cK = Math.min(1, cK + dt / .6); drawCfg(); }
+  if (tab === 'orb' && oK < 1) { oK = Math.min(1, oK + dt / .6); drawOrb(); }
   if (tab === 'lt' && lRun) { lK = Math.min(1, lK + dt / 2.8); if (lK >= 1) ltDone(); else drawLt(); }
 }, 33);
-textNuc(); textCfg(); textPt(); textIe(); textLt(); redrawAll();
+textNuc(); textCfg(); textPt(); textIe(); textLt(); textOrb(); redrawAll();
 </script>
 <script src="site-shell.js"></script>
 </body>
