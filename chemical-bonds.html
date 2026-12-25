@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>化学結合｜Interactive Lab</title>
+<meta name="description" content="共有結合を出発点に、電気陰性度の差と平均でイオン結合・金属結合へ移り変わるようすを電子の動きで確かめ、ケテラーの三角形にまとめる授業用教材。">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="print.css" media="print">
+<style>
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
+  :root{
+    /* 3つの結合の色（文字・三角形・周期表で共通）*/
+    --cov:#15803d; --ion:#6d28d9; --met:#b45309;
+  }
+  .kind{display:block;font-size:24px;font-weight:800;line-height:1.35}
+  .kind.cov{color:var(--cov)} .kind.ion{color:var(--ion)} .kind.met{color:var(--met)} .kind.mid{color:var(--t-blue-deep)}
+  .tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:6px;background:var(--t-blue-soft);color:var(--t-blue);font-size:11px;font-weight:800}
+  #panel-tri .layout{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+  .pt{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+  body.lab .pt button{min-width:0;height:36px;padding:0;border:1px solid transparent;border-radius:7px;color:var(--t-ink);font:800 14px/1.05 var(--t-font);cursor:pointer}
+  body.lab .pt button small{display:block;color:var(--t-ink2);font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums}
+  body.lab .pt button:hover{border-color:var(--t-blue-hover)}
+  body.lab .pt button.on{border:2px solid var(--t-blue-deep);background:#fff !important}
+  body.lab .pt button:focus-visible{outline:3px solid var(--t-focus);outline-offset:1px}
+  .result{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:start}
+  .result .readout{min-width:150px}
+  body.lab .side #fig-mini{max-height:20vh;margin:4px 0}
+  .pt-point{cursor:pointer}
+  .pt-point:focus{outline:none}
+  .pt-point:focus-visible circle.hit{stroke:var(--t-blue);stroke-width:3}
+  @media(max-width:760px){
+    #panel-tri .layout{grid-template-columns:minmax(0,1fr)}
+    .result{grid-template-columns:minmax(0,1fr)}
+  }
+</style>
+</head>
+<body class="lab">
+<header>
+  <div class="header-row">
+    <div class="title-block">
+      <a class="back-link" href="index.html">← 一覧に戻る</a>
+      <h1>化学結合</h1>
+    </div>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="学習テーマ">
+    <button type="button" role="tab" aria-selected="true"  data-tab="cov">① 共有結合</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="ion">② イオン結合</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="met">③ 金属結合</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="tri">④ ケテラーの三角形</button>
+  </nav>
+</header>
+
+<!-- 図で使うグラデーション。隠れたタブの中に置くと効かなくなるので、ここにまとめる -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="g-cloud"><stop offset="0" stop-color="#facc15" stop-opacity=".62"/><stop offset=".6" stop-color="#fde047" stop-opacity=".36"/><stop offset="1" stop-color="#fef08a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="g-n" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c3cfde"/></radialGradient>
+  <radialGradient id="g-p" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fca5a5"/></radialGradient>
+  <radialGradient id="g-m" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#93b8f5"/></radialGradient></defs></svg>
+<main>
+  <!-- ① 共有結合 -->
+  <section class="panel active" id="panel-cov">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-cov" viewBox="0 0 760 430" role="img" aria-label="2つの原子が近づき、不対電子を出し合って共有電子対をつくる模式図"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2>電子を共有する</h2>
+          <span class="kind cov">共有結合</span>
+          <p class="verdict" id="cov-verdict" aria-live="polite"></p>
+        </div>
+        <div class="card">
+          <h2 id="cov-name"></h2>
+          <div class="readout">
+            <span class="k">電気陰性度</span><span class="v" id="cov-en"></span>
+            <span class="k">差</span><span class="v" id="cov-dx"></span>
+            <span class="k">平均</span><span class="v" id="cov-av"></span>
+            <span class="k">共有電子対</span><span class="v" id="cov-pairs"></span>
+            <span class="k">最外殻の電子</span><span class="v" id="cov-shell"></span>
+          </div>
+          <div class="legend"><span><i style="background:#fde047;border:1px solid #a16207"></i>共有する電子</span><span><i style="background:#cbd5e1;border:1px solid #64748b"></i>ほかの価電子</span></div>
+        </div>
+        <div class="card">
+          <h2>電気陰性度</h2>
+          <p class="note" style="margin-top:0">共有電子対を引きつける強さを表す値。大きいほど強く引く。</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="cov-pick" role="group" aria-label="分子"></div>
+      <button class="btn primary" id="cov-play" type="button">▶ 近づける</button>
+      <div class="ctrl"><label for="cov-d">原子の近さ <span class="val" data-for="cov-d"></span></label><input type="range" id="cov-d" min="0" max="100" step="1" value="0"></div>
+      <button class="btn" type="button" data-motion>一時停止</button>
+    </div>
+  </section>
+
+  <!-- ② イオン結合 -->
+  <section class="panel" id="panel-ion">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-ion" viewBox="0 0 760 430" role="img" aria-label="電気陰性度の差が大きくなるほど、共有電子対が塩素の側へかたより、最後は移ってイオンになる模式図"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2 id="ion-name"></h2>
+          <span class="kind" id="ion-kind"></span>
+          <p class="verdict" id="ion-verdict" aria-live="polite"></p>
+        </div>
+        <div class="card">
+          <h2>数値</h2>
+          <div class="readout">
+            <span class="k">電気陰性度</span><span class="v" id="ion-en"></span>
+            <span class="k">差</span><span class="v dep" id="ion-dx"></span>
+            <span class="k">平均</span><span class="v" id="ion-av"></span>
+            <span class="k">できるもの</span><span class="v" id="ion-form"></span>
+          </div>
+          <p class="note">共有結合とイオン結合は、はっきり分かれず連続している。差 1.7 前後を境の目安にすることが多い。</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <span class="stepper-label">差　小</span>
+      <div class="seg" id="ion-pick" role="group" aria-label="物質（電気陰性度の差が小さい順）"></div>
+      <span class="stepper-label">大</span>
+      <button class="btn primary" id="ion-play" type="button">▶ 電子を移す</button>
+      <button class="btn" id="ion-crystal" type="button" aria-pressed="false">NaCl の結晶</button>
+      <button class="btn" type="button" data-motion>一時停止</button>
+    </div>
+  </section>
+
+  <!-- ③ 金属結合 -->
+  <section class="panel" id="panel-met">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-met" viewBox="0 0 760 430" role="img" aria-label="電気陰性度が小さい原子どうしでは、価電子が原子の間にとどまらず全体を動き回る模式図"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2 id="met-name"></h2>
+          <span class="kind" id="met-kind"></span>
+          <p class="verdict" id="met-verdict" aria-live="polite"></p>
+        </div>
+        <div class="card">
+          <h2>数値</h2>
+          <div class="readout">
+            <span class="k">電気陰性度</span><span class="v" id="met-en"></span>
+            <span class="k">差</span><span class="v" id="met-dx"></span>
+            <span class="k">平均</span><span class="v dep" id="met-av"></span>
+            <span class="k">電気伝導性</span><span class="v" id="met-cond"></span>
+          </div>
+          <p class="note">4つとも差は 0。結合の種類を分けているのは、差ではなく<b>平均</b>の大きさ。</p>
+          <p class="note" id="met-draw"></p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <span class="stepper-label">平均　大</span>
+      <div class="seg" id="met-pick" role="group" aria-label="単体（電気陰性度が大きい順）"></div>
+      <span class="stepper-label">小</span>
+      <button class="btn" type="button" data-motion>一時停止</button>
+    </div>
+  </section>
+
+  <!-- ④ ケテラーの三角形 -->
+  <section class="panel" id="panel-tri">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-tri" viewBox="0 0 640 560" role="group" aria-label="ケテラーの三角形。横軸は電気陰性度の平均、縦軸は差。左下が金属結合、右下が共有結合、上がイオン結合"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2>元素を2つ選ぶ（同じ元素でもよい）<span class="tag">発展・IB</span></h2>
+          <div class="pt" id="pt"></div>
+        </div>
+        <div class="card">
+          <div class="result">
+            <div><h2 id="tri-name"></h2><span class="kind" id="tri-kind" aria-live="polite"></span></div>
+            <div class="readout">
+              <span class="k">差</span><span class="v" id="tri-dx"></span>
+              <span class="k">平均</span><span class="v" id="tri-av"></span>
+            </div>
+          </div>
+          <svg id="fig-mini" viewBox="0 0 760 230" role="img" aria-label="選んだ2元素の間の電子のようす"></svg>
+          <p class="verdict" id="tri-verdict"></p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="tri-slot" role="group" aria-label="次に選ぶ元素">
+        <button type="button" data-slot="0" aria-pressed="true"></button>
+        <button type="button" data-slot="1" aria-pressed="false"></button>
+      </div>
+      <button class="btn" id="tri-ex" type="button" aria-pressed="true">代表的な物質</button>
+      <button class="btn" type="button" data-motion>一時停止</button>
+      <span class="stepper-label" style="font-size:13px;font-weight:600">色の境目は目安。図の点を押しても選べる</span>
+    </div>
+  </section>
+</main>
+
+<script src="ui.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const lerp = (a, b, k) => a + (b - a) * k;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+const f2 = v => (Math.round(v * 100 + 1e-6) / 100).toFixed(2);
+const INK = '#172033', INK2 = '#526078', DEEP = '#173b75', POS = '#dc2626', NEG = '#1d4ed8', DIF = '#c2410c';
+const COV = [21, 128, 61], ION = [109, 40, 217], MET = [217, 119, 6];
+
+/* ---- 元素：電気陰性度（ポーリング）／周期／周期表の列／金属か ----
+   貴ガスは結合をつくりにくいので載せない。金や鉛は、値の取り方や三角形での位置に例外が多いので除いた */
+const EL = {};
+[['H',2.20,1,1,0],
+ ['Li',.98,2,1,1],['Be',1.57,2,2,1],['B',2.04,2,6,0],['C',2.55,2,7,0],['N',3.04,2,8,0],['O',3.44,2,9,0],['F',3.98,2,10,0],
+ ['Na',.93,3,1,1],['Mg',1.31,3,2,1],['Al',1.61,3,6,1],['Si',1.90,3,7,0],['P',2.19,3,8,0],['S',2.58,3,9,0],['Cl',3.16,3,10,0],
+ ['K',.82,4,1,1],['Ca',1.00,4,2,1],['Fe',1.83,4,3,1],['Cu',1.90,4,4,1],['Zn',1.65,4,5,1],['Ga',1.81,4,6,1],['Ge',2.01,4,7,0],['As',2.18,4,8,0],['Se',2.55,4,9,0],['Br',2.96,4,10,0],
+ ['Rb',.82,5,1,1],['Sr',.95,5,2,1],['Ag',1.93,5,4,1],['In',1.78,5,6,1],['Sn',1.96,5,7,1],['Sb',2.05,5,8,0],['Te',2.10,5,9,0],['I',2.66,5,10,0],
+ ['Cs',.79,6,1,1],['Ba',.89,6,2,1]].forEach(([s, x, row, col, metal]) => { EL[s] = { s, x, row, col, metal: !!metal }; });
+const LO = EL.Cs.x, HI = EL.F.x;
+const IONS = { Ag:'Ag⁺', Ga:'Ga³⁺', In:'In³⁺', Li:'Li⁺', Na:'Na⁺', K:'K⁺', Rb:'Rb⁺', Cs:'Cs⁺', Be:'Be²⁺', Mg:'Mg²⁺', Ca:'Ca²⁺', Sr:'Sr²⁺', Ba:'Ba²⁺', Al:'Al³⁺', Zn:'Zn²⁺',
+  F:'F⁻', Cl:'Cl⁻', Br:'Br⁻', I:'I⁻', O:'O²⁻', S:'S²⁻', Se:'Se²⁻', N:'N³⁻' };
+
+/* ---- 描画の部品 ---- */
+let FK = 1;                                   // 小さい画面で文字だけ大きくする倍率
+const fitFont = svg => { const k = svg.clientWidth / svg.viewBox.baseVal.width; FK = k > 0 ? clamp(.72 / k, 1, 1.55) : 1; };
+const txt = (s, x, y, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${o.a || 'middle'}" font-size="${((o.size || 15) * (o.fix ? 1 : FK)).toFixed(1)}" font-weight="${o.w || 800}" fill="${o.fill || INK}" stroke="#fff" stroke-width="${o.sw ?? 4}" stroke-linejoin="round" paint-order="stroke" pointer-events="none">${s}</text>`;
+const ball = (x, y, r, g = 'n') => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="url(#g-${g})" stroke="${{ n: '#7b8ba1', p: '#dc2626', m: '#1d4ed8' }[g]}" stroke-width="1.6"/>`;
+const elec = (x, y, r = 8, gray) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${gray ? '#cbd5e1' : '#fde047'}" stroke="${gray ? '#64748b' : '#a16207'}" stroke-width="1.5"/>`;
+const cloud = (x, y, rx, ry, op = 1) => `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="url(#g-cloud)" opacity="${op.toFixed(2)}"/>`;
+function arrow(x1, x2, y, w, col) {
+  const s = Math.sign(x2 - x1) || 1, h = 7 + w;
+  return `<path d="M${x1.toFixed(1)} ${y}H${(x2 - s * h).toFixed(1)}" stroke="${col}" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/><path d="M${x2.toFixed(1)} ${y}l${-s * h * 1.3} ${-h * .8}v${h * 1.6}z" fill="${col}"/>`;
+}
+/* 電子対の綱引き。矢印の長さと太さが電気陰性度に比例する */
+function tug(x, y, a, b, op = 1) {
+  const L = 34;
+  return `<g opacity="${op.toFixed(2)}"><circle cx="${x}" cy="${y}" r="5" fill="#a16207"/>${arrow(x - 9, x - 9 - a.x * L, y, a.x * 2, INK2)}${arrow(x + 9, x + 9 + b.x * L, y, b.x * 2, INK2)}
+    ${txt(`${a.s} が引く`, x - 18 - a.x * L, y + 5, { a: 'end', size: 14, fill: INK2 })}${txt(`${b.s} が引く`, x + 18 + b.x * L, y + 5, { a: 'start', size: 14, fill: INK2 })}</g>`;
+}
+/* 電気陰性度のものさし。2つの印の間隔が「差」、まん中が「平均」 */
+function ruler(a, b, y = 366) {
+  const X = v => 70 + (v - .6) / 3.6 * 620, xa = X(a.x), xb = X(b.x), m = (xa + xb) / 2, same = a.s === b.s;
+  let g = `<path d="M${X(.6)} ${y}H${X(4.2)}" stroke="#9aa8bb" stroke-width="3" stroke-linecap="round"/>`;
+  for (let v = 1; v <= 4; v++) g += `<path d="M${X(v)} ${y - 6}v12" stroke="#9aa8bb" stroke-width="2"/>${txt(v, X(v), y + 22, { size: 13, fill: INK2 })}`;
+  g += txt('電気陰性度', 752, y + 46, { a: 'end', size: 13, fill: INK2 });
+  if (!same) g += `<path d="M${xa} ${y}H${xb}" stroke="${DIF}" stroke-width="7"/>${txt(`差 ${f2(b.x - a.x)}`, m, y - 30, { size: 17, fill: DIF })}`;
+  g += `<circle cx="${xa}" cy="${y}" r="9" fill="#fff" stroke="${DEEP}" stroke-width="4"/>`;
+  if (same) g += txt(`${a.s} と ${b.s}　${f2(a.x)}（差 0）`, clamp(xa, 130, 630), y - 20, { size: 16, fill: DEEP });
+  else g += `<circle cx="${xb}" cy="${y}" r="9" fill="#fff" stroke="${DEEP}" stroke-width="4"/>${txt(`${a.s} ${f2(a.x)}`, xa - 14, y - 14, { a: 'end', fill: DEEP })}${txt(`${b.s} ${f2(b.x)}`, xb + 14, y - 14, { a: 'start', fill: DEEP })}`;
+  return g + `<path d="M${m} ${y + 27}l7 12h-14z" fill="${DEEP}"/>${txt(`平均 ${f2((a.x + b.x) / 2)}`, m, y + 55, { size: 15, fill: DEEP })}`;
+}
+
+/* ---- 結合の判定。差に加えて、金属・非金属の組み合わせも見る ---- */
+function judge(a, b) {
+  const d = Math.round(Math.abs(a.x - b.x) * 100) / 100, m = (a.x + b.x) / 2;
+  if (a.metal && b.metal) return { k: 'met', name: '金属結合', d, m, v: 'どちらも電子を引く力が弱く、価電子は自由電子になって全体を動き回る。' };
+  if (!a.metal && !b.metal) return { k: 'cov', name: '共有結合', d, m, v: d >= 1.7
+    ? '差は大きいが、非金属どうしなので電子対は共有したまま。差 1.7 は目安で、例外もある。'
+    : d >= .4 ? `電子対を共有したまま、${(a.x > b.x ? a : b).s} の側へかたよる（極性がある）。`
+    : d > 0 ? '引く力がほぼ等しく、電子対のかたよりは小さい。' : m <= 2.1
+    ? '電子対は原子の間にあるが、平均が大きくないので金属結合との境に近い。' : 'どちらも同じ強さで引くので、電子対はまん中にとどまる。' };
+  if (d >= 1.7) return { k: 'ion', name: 'イオン結合', d, m, v: `電子が ${(a.x > b.x ? a : b).s} へ移り、陽イオンと陰イオンが静電気力で引き合う。` };
+  return { k: 'mid', name: '中間的な結合', d, m, v: d >= 1.2
+    ? 'イオン結合と共有結合の両方の性質をもつ。金属と非金属なので、化学基礎ではふつうイオン結合に分類する。'
+    : '差も平均も中くらいで、1つの結合に決めにくい。' };
+}
+const order = (p, q) => (EL[p].x <= EL[q].x ? [EL[p], EL[q]] : [EL[q], EL[p]]);   // 電気陰性度の小さい方を左に
+
+/* ---- 2原子の図（②④） p: 電子対のかたより 0〜1 ---- */
+const baseR = e => (e.s === 'H' ? 31 : 33 + e.row * 4 + (e.metal ? 6 : 0));
+function pairTarget(a, b) {
+  const j = judge(a, b), cap = { cov: .72, mid: .78, ion: 1, met: 0 }[j.k];
+  const p = j.k === 'ion' ? clamp(j.d / 2, .92, 1) : Math.min(cap, j.d / 2);
+  return { p, rA: baseR(a) * (j.k === 'ion' ? .72 : 1), rB: baseR(b) * (j.k === 'ion' ? 1.28 : 1) };
+}
+function pairScene(a, b, s, cy, t) {
+  const j = judge(a, b), ion = j.k === 'ion', { p, rA, rB } = s, gap = 56, W = 2 * rA + gap + 2 * rB;
+  const xA = 380 - W / 2 + rA, xB = 380 + W / 2 - rB, q = smooth(.8, .92, p);
+  const g0 = xA + rA, g1 = xB - rB, mid = lerp((g0 + g1) / 2, g1 - 6, clamp(p / .8));
+  let g = cloud(lerp(mid, xB, q), cy, lerp(W * .43, rB + 34, smooth(0, .92, p)), lerp(rB + 22, rB + 34, q));
+  g += ball(xA, cy, rA, ion ? 'p' : 'n') + ball(xB, cy, rB, ion ? 'm' : 'n');
+  [0, 1].forEach(i => {
+    const wx = mid + 7 * Math.sin(t * 1.9 + i * 2.4), wy = cy + (i ? 15 : -15) + 6 * Math.sin(t * 2.6 + i);
+    const an = t * .8 + i * .55 + 2.7;
+    g += elec(lerp(wx, xB + Math.cos(an) * (rB + 9), q), lerp(wy, cy + Math.sin(an) * (rB + 9), q), 9);
+  });
+  g += txt(ion ? IONS[a.s] || a.s + 'ⁿ⁺' : a.s, xA, cy + 8, { size: ion ? 21 : 24, fill: ion ? '#b91c1c' : INK, sw: 0, fix: 1 });
+  g += txt(ion ? IONS[b.s] || b.s + 'ⁿ⁻' : b.s, xB, cy + 8, { size: 24, fill: ion ? '#1e3a8a' : INK, sw: 0, fix: 1 });
+  if (!ion && j.d >= .4) g += txt('δ＋', xA, cy - rA - 12, { size: 20, fill: POS }) + txt('δ−', xB, cy - rB - 12, { size: 20, fill: NEG });
+  return g;
+}
+
+/* ---- 金属の図（③④） ---- */
+const tri = (v, len) => { const m = ((v % (2 * len)) + 2 * len) % (2 * len); return m < len ? m : 2 * len - m; };
+const hash = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+function freeElectrons(n, x, y, w, h, t) {     // 壁ではね返る直線運動を時刻 t の式で表す（再描画しても飛ばない）
+  let g = '';
+  for (let i = 0; i < n; i++) {
+    const an = hash(i + 50) * 6.283, v = 45 + 35 * hash(i + 90);
+    g += elec(x + tri(hash(i) * w + Math.cos(an) * v * t, w), y + tri(((i + .5) / n) * h * 7 + Math.sin(an) * v * t, h), 7);
+  }
+  return g;
+}
+function metalScene(names, nE, r, box, cols, rows, t) {
+  const [x, y, w, h] = box, px = w / cols, py = h / rows;
+  let g = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="#fde047" opacity=".3"/>`, lab = '';
+  for (let i = 0; i < rows; i++) for (let c = 0; c < cols; c++) {
+    const cx = x + px * (c + .5), cy = y + py * (i + .5), nm = names[(i + c) % names.length];
+    g += ball(cx, cy, r, 'p');
+    lab += txt(nm, cx, cy + 6, { size: 17, fill: '#b91c1c', sw: 3, fix: 1 });
+  }
+  return g + freeElectrons(nE, x + 10, y + 10, w - 20, h - 20, t) + lab;
+}
+
+/* ===== ① 共有結合 ===== */
+const MOL = [
+  { f: 'H₂', n: '水素', e: 'H', pairs: 1, val: 1, full: 2, lone: [] },
+  { f: 'Cl₂', n: '塩素', e: 'Cl', pairs: 1, val: 7, full: 8, lone: [90, -90, 180] },
+  { f: 'O₂', n: '酸素', e: 'O', pairs: 2, val: 6, full: 8, lone: [118, -118] },
+  { f: 'N₂', n: '窒素', e: 'N', pairs: 3, val: 5, full: 8, lone: [180] }];
+let covSel = 1, covD = 0, covPlay = false;
+function drawCov(t) {
+  const m = MOL[covSel], e = EL[m.e], d = smooth(0, 1, covD), R = m.e === 'H' ? 62 : 84, cy = 128;
+  const sep = lerp(R * 2 + 170, R * 1.42, d), xs = [380 - sep / 2, 380 + sep / 2], on = smooth(.8, 1, covD);
+  let g = cloud(380, cy, sep / 2 + 26, 40 + m.pairs * 12, on);
+  xs.forEach((x, k) => {
+    const s = k ? 1 : -1;
+    g += `<circle cx="${x}" cy="${cy}" r="${R}" fill="#eef4ff" fill-opacity=".35" stroke="#8da3bd" stroke-width="1.8"/>` + ball(x, cy, m.e === 'H' ? 20 : 27);
+    m.lone.forEach(deg => {
+      const an = deg * Math.PI / 180, ox = -s * Math.cos(an) * R, oy = Math.sin(an) * R, nx = -oy / R, ny = ox / R;
+      g += elec(x + ox + nx * 11, cy + oy + ny * 11, 7.5, 1) + elec(x + ox - nx * 11, cy + oy - ny * 11, 7.5, 1);
+    });
+  });
+  xs.forEach((x, k) => {                       // 不対電子：離れているときは殻の上、結合すると2つの原子のまん中で対になる
+    for (let i = 0; i < m.pairs; i++) {
+      const o = i - (m.pairs - 1) / 2, an = o * .62, s = k ? -1 : 1;
+      const hx = x + s * Math.cos(an) * R, hy = cy + Math.sin(an) * R;
+      const bx = 380 + (k ? 10 : -10) + 3 * Math.sin(t * 2 + i * 2 + k), by = cy + o * 27 + 3 * Math.sin(t * 2.7 + i + k * 2);
+      g += elec(lerp(hx, bx, on), lerp(hy, by, on), 8.5);
+    }
+    g += txt(m.e, x, cy + 8, { size: 23, sw: 0, fix: 1 });
+  });
+  g += tug(380, 250, e, e, on);
+  if (on > .5) g += txt('同じ強さで引き合う', 380, 286, { size: 15, fill: INK2 });
+  $('fig-cov').innerHTML = g + ruler(e, e);
+}
+function textCov() {
+  const m = MOL[covSel], e = EL[m.e], on = covD > .92;
+  $('cov-name').textContent = `${m.n} ${m.f}`;
+  $('cov-en').textContent = `${f2(e.x)} と ${f2(e.x)}`; $('cov-dx').textContent = '0'; $('cov-av').textContent = f2(e.x);
+  $('cov-pairs').textContent = `${on ? m.pairs : 0} 組`;
+  $('cov-shell').textContent = on ? `${m.val} → ${m.full} 個` : `${m.val} 個`;
+  const v = on ? '両方の原子が電子を強く引くので、どちらも手放さない。電子対は2つの原子の間にとどまり、原子を結びつける。' : '離れた2つの原子が、対になっていない電子（不対電子）をもっている。近づけると、どうなる？';
+  if ($('cov-verdict').textContent !== v) $('cov-verdict').textContent = v;
+  $('cov-play').textContent = covPlay ? '近づけています' : covD >= 1 ? '↺ 離す' : '▶ 近づける';
+}
+
+/* ===== ② イオン結合 ===== */
+const SER = [
+  { f: 'Cl₂', n: '塩素', a: 'Cl', form: '分子', v: '引く力が等しく、電子対はまん中にある。' },
+  { f: 'HCl', n: '塩化水素', a: 'H', form: '分子', v: 'Cl の方が強く引くので、電子対は Cl 側へかたよる。共有したままなので共有結合。' },
+  { f: 'AlCl₃', n: '塩化アルミニウム', a: 'Al', form: '固体は層状、気体は分子', v: '電子対は大きくかたよるが、完全には移らない。共有結合とイオン結合の中間。' },
+  { f: 'MgCl₂', n: '塩化マグネシウム', a: 'Mg', form: 'イオン結晶', v: 'Mg は電子を引く力が弱く、電子は Cl へ移る。Mg 1個が Cl 2個に電子を1個ずつわたす。' },
+  { f: 'NaCl', n: '塩化ナトリウム', a: 'Na', form: 'イオン結晶', v: '差がとても大きく、電子は Cl へ移る。できた Na⁺ と Cl⁻ が静電気力で引き合う。' }];
+let ionSel = 0, ionCrystal = false, ionCur = null, ionFrom = null, ionK = 1, ionPlay = false;
+const isIon = () => SER[ionSel].form === 'イオン結晶';
+/* イオンができる過程。k: 0 原子 → 電子が飛ぶ → イオンになる → 1 引き合って近づく */
+function transferScene(metal, k, t) {
+  const mg = metal === 'Mg', cy = 120, RC = 72, RM = mg ? 70 : 80, D = 114;
+  const fly = clamp((k - .2) / .36), f = fly * fly * (3 - 2 * fly), ion = smooth(.56, .66, k), near = smooth(.7, 1, k), done = k > .6;
+  const xm = mg ? 380 : lerp(225, 303, near), cls = mg ? [[lerp(120, 380 - D, near), -1], [lerp(640, 380 + D, near), 1]] : [[lerp(535, 303 + D, near), 1]];
+  let g = '', top = '';
+  g += `<circle cx="${xm.toFixed(1)}" cy="${cy}" r="${RM}" fill="#eef4ff" fill-opacity=".35" stroke="#8da3bd" stroke-width="1.8" ${fly > 0 ? 'stroke-dasharray="5 6"' : ''} opacity="${(1 - ion).toFixed(2)}"/>`;
+  g += ball(xm, cy, lerp(27, 31, ion), done ? 'p' : 'n') + txt(done ? IONS[metal] : metal, xm, cy + 8, { size: 20, sw: 0, fix: 1, fill: done ? '#b91c1c' : INK });
+  cls.forEach(([x, s]) => {                     // s: 金属から見て塩素のある向き
+    const R = RC + 5 * ion;
+    g += cloud(x, cy, R + 34, R + 34, ion) + `<circle cx="${x.toFixed(1)}" cy="${cy}" r="${R.toFixed(1)}" fill="${done ? '#dbeafe' : '#eef4ff'}" fill-opacity=".55" stroke="${done ? '#1d4ed8' : '#8da3bd'}" stroke-width="1.8"/>`;
+    g += ball(x, cy, 27, done ? 'm' : 'n') + txt(done ? 'Cl⁻' : 'Cl', x, cy + 8, { size: 20, sw: 0, fix: 1, fill: done ? '#1e3a8a' : INK });
+    g += [[0, -1], [0, 1], [s, 0]].map(([ox, oy]) => [-11, 11].map(o => elec(x + ox * R + oy * o, cy + oy * R + ox * o, 7.5, 1)).join('')).join('');
+    const sx = x - s * (R - 1), sy = cy - 11, px = xm + s * RM, py = cy;
+    g += elec(sx, cy + 11, 7.5, 1);
+    if (fly < 1) g += `<circle cx="${sx.toFixed(1)}" cy="${sy}" r="8" fill="#fff" stroke="#a16207" stroke-width="1.5" stroke-dasharray="3 3"/>`;   // 電子が入る空き
+    const at = u => [lerp(px, sx, u), lerp(py, sy, u) - Math.sin(Math.PI * u) * 46];
+    if (fly > 0 && fly < 1) for (let i = 6; i > 0; i--) { const [x1, y1] = at(Math.max(0, f - i * .045)); top += `<circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="${(8 - i * .8).toFixed(1)}" fill="#facc15" opacity="${(.5 - i * .065).toFixed(2)}"/>`; }
+    const [ex, ey] = at(f), w = fly > 0 && fly < 1 ? 0 : 1.5;
+    top += elec(ex + w * Math.sin(t * 2), ey + w * Math.cos(t * 2.6), 9);
+    if (ion > 0) top += `<g opacity="${ion.toFixed(2)}">${arrow(x + s * 55, x - s * 12, 238, 6, '#1d4ed8')}</g>`;
+  });
+  if (!mg && ion > 0) top += `<g opacity="${ion.toFixed(2)}">${arrow(xm - 55, xm + 12, 238, 6, '#dc2626')}</g>`;
+  const step = k < .2 ? `${metal} は価電子を引く力が弱く、Cl は強い` : k < .6 ? `価電子が Cl へ飛び移る` : `${IONS[metal]} と Cl⁻ が静電気力で引き合う`;
+  return g + top + (ion < 1 ? tug(380, 238, EL[metal], EL.Cl, 1 - ion) : '') + txt(step, 380, 280, { size: 17, fill: DEEP });
+}
+function drawIon(t) {
+  const s = SER[ionSel], [a, b] = order(s.a, 'Cl'), to = pairTarget(a, b), k = smooth(0, 1, ionK);
+  ionCur = ionFrom ? { p: lerp(ionFrom.p, to.p, k), rA: lerp(ionFrom.rA, to.rA, k), rB: lerp(ionFrom.rB, to.rB, k) } : to;
+  let g = '';
+  if (ionCrystal) {
+    const S = 65, x0 = 380 - S * 4, y0 = 44;
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) {
+      const cat = (r + c) % 2 === 1, x = x0 + c * S, y = y0 + r * S;
+      g += ball(x, y, cat ? 26 : 37.5, cat ? 'p' : 'm') + txt(cat ? 'Na⁺' : 'Cl⁻', x, y + 6, { size: 17, fill: cat ? '#b91c1c' : '#1e3a8a', sw: 0, fix: 1 });
+    }
+    g += txt('Na⁺ と Cl⁻ が交互に並び、となりどうしが引き合う（結晶の断面）', 380, 299, { size: 15, fill: INK2 });
+  } else if (isIon()) {
+    g = transferScene(s.a, ionK, t);
+  } else {
+    g = pairScene(a, b, ionCur, 122, t) + tug(380, 250, a, b);
+    g += txt('結合1本分の電子対をえがいた模式図', 380, 286, { size: 14, fill: INK2 });
+  }
+  $('fig-ion').innerHTML = g + ruler(a, b);
+}
+function textIon() {
+  const s = SER[ionSel], [a, b] = order(s.a, 'Cl'), j = judge(a, b);
+  $('ion-name').textContent = `${s.n} ${s.f}`;
+  $('ion-kind').className = 'kind ' + j.k; $('ion-kind').textContent = j.k === 'cov' && j.d >= .4 ? '共有結合（極性あり）' : j.name;
+  $('ion-verdict').textContent = s.v;
+  $('ion-en').textContent = `${a.s} ${f2(a.x)} ／ ${b.s} ${f2(b.x)}`; $('ion-dx').textContent = j.d ? f2(j.d) : '0'; $('ion-av').textContent = f2(j.m);
+  $('ion-form').textContent = s.form;
+  $('ion-play').disabled = !isIon(); $('ion-play').textContent = ionPlay ? '電子が移っています' : isIon() ? '↺ もう一度見る' : '▶ 電子を移す';
+  $('ion-crystal').disabled = s.f !== 'NaCl'; $('ion-crystal').setAttribute('aria-pressed', ionCrystal);
+}
+
+/* ===== ③ 金属結合 ===== */
+const SIM = [
+  { f: 'Cl₂', n: '塩素', e: 'Cl', k: 'cov', name: '共有結合', cond: '通さない', v: '強く引き合うので、電子対は2原子の間にとどまる。結びつくのは2個ずつで、分子になる。', d: '図には、結合に使う電子だけをえがいている。' },
+  { f: 'Si', n: 'ケイ素', e: 'Si', k: 'cov', name: '共有結合', cond: '半導体', v: '引く力が少し弱い。電子対はまだ原子の間にあるが、熱や光で一部が動けるようになる。', d: '図は立体的な構造を平面に直したもの。' },
+  { f: 'Al', n: 'アルミニウム', e: 'Al', k: 'met', name: '金属結合', cond: 'よく通す', v: '引く力が弱く、電子を原子の間にとどめておけない。価電子は自由電子になり、全体を動き回る。', d: '自由電子は原子1個につき3個。' },
+  { f: 'Na', n: 'ナトリウム', e: 'Na', k: 'met', name: '金属結合', cond: 'よく通す', v: '引く力がとても弱い。価電子は自由電子になり、すべての原子に共有されて Na⁺ を結びつける。', d: '自由電子は原子1個につき1個。' }];
+let metSel = 0;
+function drawMet(t) {
+  const s = SIM[metSel], jit = (i, k) => 4 * Math.sin(t * (2 + k * .6) + i * 1.7 + k);
+  let g = '', lab = '', n = 0;
+  if (s.f === 'Cl₂') {
+    [66, 158, 250].forEach((y, r) => [140, 380, 620].forEach(cx0 => {
+      const cx = cx0 + (r % 2 ? 24 : -24);
+      g += cloud(cx, y, 84, 44) + ball(cx - 45, y, 29) + ball(cx + 45, y, 29) + elec(cx + jit(n, 0), y - 10 + jit(n, 1)) + elec(cx + jit(n, 2), y + 10 + jit(n, 3));
+      lab += txt('Cl', cx - 45, y + 7, { size: 20, sw: 0, fix: 1 }) + txt('Cl', cx + 45, y + 7, { size: 20, sw: 0, fix: 1 }); n++;
+    }));
+  } else if (s.f === 'Si') {
+    const X = c => 380 + (c - 2) * 132, Y = r => 158 + (r - 1) * 94, balls = [];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) {
+      balls.push(ball(X(c), Y(r), 24)); lab += txt('Si', X(c), Y(r) + 7, { size: 19, sw: 0, fix: 1 });
+    }
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const x = X(c) + 66, y = Y(r); g += cloud(x, y, 62, 26) + elec(x + jit(n, 0), y - 9 + jit(n, 1), 7) + elec(x + jit(n, 2), y + 9 + jit(n, 3), 7); n++; }
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) { const x = X(c), y = Y(r) + 47; g += cloud(x, y, 26, 40) + elec(x - 9 + jit(n, 0), y + jit(n, 1) * .7, 7) + elec(x + 9 + jit(n, 2), y + jit(n, 3) * .7, 7); n++; }
+    g = balls.join('') + g;
+  } else {
+    const al = s.f === 'Al';
+    g = metalScene([al ? 'Al³⁺' : 'Na⁺'], al ? 45 : 15, al ? 24 : 31, [40, 18, 680, 280], 5, 3, t);
+  }
+  $('fig-met').innerHTML = g + lab + ruler(EL[s.e], EL[s.e]);
+}
+function textMet() {
+  const s = SIM[metSel], x = f2(EL[s.e].x);
+  $('met-name').textContent = `${s.n} ${s.f}`; $('met-kind').textContent = s.name; $('met-kind').className = 'kind ' + s.k;
+  $('met-verdict').textContent = s.v; $('met-en').textContent = `${x} と ${x}`; $('met-dx').textContent = '0'; $('met-av').textContent = x; $('met-cond').textContent = s.cond;
+  $('met-draw').textContent = s.d;
+}
+
+/* ===== ④ ケテラーの三角形 ===== */
+const EX = [   // [元素, 元素, 表示名, 名前, ラベルのずらし方]
+  ['Cs','Cs','Cs','セシウム',0,24], ['Na','Na','Na','ナトリウム',16,-12], ['Al','Al','Al','アルミニウム',0,24], ['Si','Si','Si','ケイ素',0,24],
+  ['C','C','C','ダイヤモンド・黒鉛',0,24], ['Cl','Cl','Cl₂','塩素',0,24], ['F','F','F₂','フッ素',0,24],
+  ['Cu','Zn','Cu–Zn','黄銅（合金）',36,5], ['Zn','S','ZnS','硫化亜鉛',0,-13], ['H','Cl','HCl','塩化水素',0,-13], ['H','O','H₂O','水',22,-11],
+  ['Si','O','SiO₂','二酸化ケイ素',30,4], ['Al','Cl','AlCl₃','塩化アルミニウム',-34,4], ['H','F','HF','フッ化水素',24,-8], ['Mg','O','MgO','酸化マグネシウム',30,4],
+  ['Na','Cl','NaCl','塩化ナトリウム',-32,4], ['Cs','F','CsF','フッ化セシウム',34,0]];
+let pick = ['Na', 'Cl'], slot = 0, showEx = true;
+const TX = m => 60 + (m - .6) / 3.6 * 560, TY = d => 482 - d / 3.4 * 450;
+const mix = (d, m) => {                       // 三角形の3つの頂点までの近さで色をなだらかに混ぜる
+  const wi = d / (HI - LO), wc = (m - d / 2 - LO) / (HI - LO), wm = (HI - m - d / 2) / (HI - LO), p = [wi, wc, wm].map(v => Math.pow(Math.max(v, 0), 1.7)), s = p[0] + p[1] + p[2];
+  return [0, 1, 2].map(i => Math.round(lerp(255, (ION[i] * p[0] + COV[i] * p[1] + MET[i] * p[2]) / s, .42)));
+};
+const FIELD = (() => {
+  const N = 30, P = (i, j) => { const d = (HI - LO) * i / N; return [LO + d / 2 + (HI - LO) * j / N, d]; };   // i: 高さ, j: 横
+  let g = '';
+  const cell = pts => { const m = pts.reduce((s, p) => s + p[0], 0) / 3, d = pts.reduce((s, p) => s + p[1], 0) / 3, c = `rgb(${mix(d, m)})`; g += `<path d="M${pts.map(p => `${TX(p[0]).toFixed(1)} ${TY(p[1]).toFixed(1)}`).join('L')}z" fill="${c}" stroke="${c}" stroke-width=".8"/>`; };
+  for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) { cell([P(i, j), P(i, j + 1), P(i + 1, j)]); if (j < N - i - 1) cell([P(i, j + 1), P(i + 1, j + 1), P(i + 1, j)]); }
+  return g;
+})();
+const formula = (p, q) => EX.find(e => (e[0] === p && e[1] === q) || (e[0] === q && e[1] === p));
+function drawTri() {
+  fitFont($('fig-tri'));
+  const [a, b] = order(...pick), j = judge(a, b), sx = TX(j.m), sy = TY(j.d);
+  let g = FIELD + `<path d="M${TX(LO)} ${TY(0)}L${TX((LO + HI) / 2)} ${TY(HI - LO)}L${TX(HI)} ${TY(0)}z" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round"/>`;
+  g += `<path d="M60 26V482H626" fill="none" stroke="#9aa8bb" stroke-width="1.6"/>`;
+  for (let v = 1; v <= 4; v++) g += `<path d="M${TX(v)} 482v6" stroke="#9aa8bb" stroke-width="1.6"/>` + txt(v, TX(v), 524, { size: 14, fill: INK2 });
+  for (let v = 0; v <= 3; v++) g += `<path d="M60 ${TY(v)}h-6" stroke="#9aa8bb" stroke-width="1.6"/>` + txt(v, 48, TY(v) + 5, { size: 14, fill: INK2, a: 'end' });
+  g += txt('電気陰性度の平均　→ 大', 343, 550, { size: 15, fill: DEEP }) + txt('電気陰性度の差　↑ 大', 72, 28, { size: 15, fill: DEEP, a: 'start' });
+  g += txt('イオン結合', TX(1.98), TY(2.8), { a: 'end', size: 21, fill: '#6d28d9' }) + txt('金属結合', TX(1.36), TY(.32), { size: 21, fill: '#b45309' }) + txt('共有結合', TX(3.3), TY(.42), { size: 21, fill: '#15803d' });
+  g += `<path d="M${sx} 482V${sy}M60 ${sy}H${sx}" stroke="${DIF}" stroke-width="2" stroke-dasharray="6 5"/>`;
+  const cur = formula(...pick);
+  if (showEx) EX.forEach((e, i) => {
+    if (e === cur) return;
+    const [p, q] = order(e[0], e[1]), x = TX((p.x + q.x) / 2), y = TY(q.x - p.x);
+    g += `<g class="pt-point" data-i="${i}" role="button" tabindex="0" aria-label="${e[3]} ${e[2]}"><circle class="hit" cx="${x}" cy="${y}" r="15" fill="transparent"/><circle cx="${x}" cy="${y}" r="6" fill="#fff" stroke="${INK}" stroke-width="2.2"/>${txt(e[2], x + e[4], y + e[5], { size: 14 })}</g>`;
+  });
+  g += `<circle cx="${sx}" cy="${sy}" r="11" fill="${DIF}" stroke="#fff" stroke-width="3"/>` + txt(cur ? cur[2] : `${a.s} と ${b.s}`, sx, sy - 19, { size: 19, fill: DIF, sw: 5 });
+  $('fig-tri').innerHTML = g;
+  $('tri-name').textContent = cur ? `${cur[3]} ${cur[2]}` : `${a.s} と ${b.s}`;
+  $('tri-kind').textContent = j.name; $('tri-kind').className = 'kind ' + j.k;
+  $('tri-dx').textContent = j.d ? f2(j.d) : '0'; $('tri-av').textContent = f2(j.m); $('tri-verdict').textContent = j.v;
+  document.querySelectorAll('#pt button').forEach(el => { const on = pick.includes(el.dataset.e); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); });
+  document.querySelectorAll('#tri-slot button').forEach((el, i) => { el.textContent = `${i + 1}つ目：${pick[i]}`; el.setAttribute('aria-pressed', i === slot); });
+  drawMini(T);
+}
+function drawMini(t) {
+  const [a, b] = order(...pick), j = judge(a, b);
+  $('fig-mini').innerHTML = (j.k === 'met' ? metalScene(a === b ? [a.s] : [a.s, b.s], 24, 27, [60, 8, 640, 214], 6, 3, t) : pairScene(a, b, pairTarget(a, b), 118, t));
+}
+
+/* ---- 組み立て ---- */
+let tab = 'cov', T = 0, run = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = performance.now();
+const DRAW = { cov: drawCov, ion: drawIon, met: drawMet, tri: drawMini }, FIG = { cov: 'fig-cov', ion: 'fig-ion', met: 'fig-met', tri: 'fig-mini' };
+const paint = () => { fitFont($(FIG[tab])); DRAW[tab](T); };
+const seg = (id, list, sel, set) => {
+  $(id).innerHTML = list.map((s, i) => `<button type="button" aria-pressed="${i === sel}">${s.f}</button>`).join('');
+  [...$(id).children].forEach((el, i) => el.addEventListener('click', () => { [...$(id).children].forEach((o, k) => o.setAttribute('aria-pressed', k === i)); set(i); paint(); }));
+};
+seg('cov-pick', MOL, covSel, i => { covSel = i; textCov(); });
+seg('ion-pick', SER, ionSel, i => { if (i === ionSel) return; ionFrom = ionCur; ionK = run && !document.hidden ? 0 : 1; ionSel = i; ionCrystal = false; ionPlay = isIon() && ionK < 1; textIon(); });
+seg('met-pick', SIM, metSel, i => { metSel = i; textMet(); });
+$('ion-play').addEventListener('click', () => { ionCrystal = false; ionK = 0; ionPlay = true; textIon(); paint(); });
+$('ion-crystal').addEventListener('click', () => { ionCrystal = !ionCrystal; ionK = 1; ionPlay = false; textIon(); paint(); });
+ChemUI.bindRange('cov-d', { format: v => (v >= 93 ? '結合' : v < 10 ? '離れている' : '近づく'), onInput: v => { covPlay = false; covD = v / 100; textCov(); if (tab === 'cov') paint(); } });
+$('cov-play').addEventListener('click', () => {
+  if (covD >= 1) return ChemUI.setRange('cov-d', 0);
+  if (!run || document.hidden) return ChemUI.setRange('cov-d', 100);   // 動きを止めているときは、すぐ結果を見せる
+  covPlay = true; textCov();
+});
+for (const e of Object.values(EL)) {
+  const el = document.createElement('button'), k = (e.x - LO) / (HI - LO);
+  el.type = 'button'; el.dataset.e = e.s; el.style.gridArea = `${e.row}/${e.col}`; el.setAttribute('aria-label', `${e.s} 電気陰性度 ${f2(e.x)}`);
+  el.style.background = `rgb(${[0, 1, 2].map(i => Math.round(lerp(255, lerp(MET[i], COV[i], k), .1 + .36 * Math.abs(k - .4))))})`;
+  el.innerHTML = `${e.s}<small>${f2(e.x)}</small>`;
+  el.addEventListener('click', () => { pick[slot] = e.s; slot = 1 - slot; drawTri(); });
+  $('pt').append(el);
+}
+document.querySelectorAll('#tri-slot button').forEach((el, i) => el.addEventListener('click', () => { slot = i; drawTri(); }));
+$('tri-ex').addEventListener('click', () => { showEx = !showEx; $('tri-ex').setAttribute('aria-pressed', showEx); drawTri(); });
+const choose = ev => { const p = ev.target.closest('.pt-point'); if (!p) return false; pick = EX[+p.dataset.i].slice(0, 2); slot = 0; drawTri(); return true; };
+$('fig-tri').addEventListener('click', choose);
+$('fig-tri').addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && choose(ev)) ev.preventDefault(); });
+const motionLabel = () => document.querySelectorAll('[data-motion]').forEach(el => { el.textContent = run ? '一時停止' : '動かす'; });
+document.querySelectorAll('[data-motion]').forEach(el => el.addEventListener('click', () => {
+  run = !run; if (!run) { ionK = 1; ionPlay = covPlay = false; textCov(); textIon(); } motionLabel(); paint();
+}));
+const redraw = () => { if (tab === 'tri') drawTri(); paint(); };
+ChemUI.tabs({ onChange: k => { tab = k; redraw(); } });
+ChemUI.fullscreen({ onChange: redraw });
+addEventListener('resize', redraw);
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (document.hidden || !(run || (ionPlay && tab === 'ion'))) return;   // 「もう一度見る」は、停止中でもその1回だけ動かす
+  if (run) T += dt;
+  if (tab === 'ion' && ionK < 1) { ionK = Math.min(1, ionK + dt / (isIon() ? 4.2 : .7)); if (ionK >= 1 && ionPlay) { ionPlay = false; textIon(); } }
+  if (covPlay && tab === 'cov') {
+    covD = Math.min(1, covD + dt / 2.2); const v = covD; ChemUI.setRange('cov-d', Math.round(v * 100)); covD = v; covPlay = v < 1; textCov();
+  }
+  paint();
+}, 40);
+motionLabel(); textCov(); textIon(); textMet(); paint();
+</script>
+<script src="site-shell.js"></script>
+</body>
+</html>
