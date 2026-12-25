@@ -207,7 +207,9 @@
   <div class="sr-only" id="live" aria-live="polite"></div>
 </main>
 <footer>大阪女学院中学校・高等学校　Yuto Yamaguchi</footer>
+<script src="three-r128.min.js"></script>
 <script src="chem3d.js"></script>
+<script src="chem3d-gl.js"></script>
 <script>
 const A=(e,x,y,z)=>({e,x,y,z});
 const B=(a,b,o=1)=>({a,b,o});
@@ -309,7 +311,7 @@ class VSEPRView{
    elements:ELEM,bondColor:'#64748b',bondWidth:9,bondGap:8,
    radiusPx:(a,q)=>this.radiusModel(a)*q.s,
    labelSize:(a,r,label)=>Math.max(10,Math.min(r*(label.length>1?.66:.76),28*(this.view?this.view.zoom:1))),
-   prims:(v,P)=>this.prims(v,P),
+   prims:(v,P)=>this.prims(v,P),shapes:(v,P)=>this.shapes(v,P),
    overlay:ctx=>this.drawOverlay(ctx),
    onChange:()=>this.syncAxesButton(),
    onAxes:()=>this.syncAxesButton()
@@ -335,13 +337,43 @@ class VSEPRView{
  prims(v,P){
   const items=[],over=[];this._over=over;
   if(v.model.mol!==this.model||P.length!==this.model.atoms.length)return items;
-  const fill=state.model==='fill',out=fill?over:items;
-  if(state.guides)this.guideItems(v,P,out,!fill);
-  if(state.electrons)this.cloudItems(v,P,out);
+  const fill=state.model==='fill',out=fill?over:items,solid=v.gl&&!fill;   // solid：補助図形・雲・弧は shapes が立体で描く
+  if(state.guides&&!solid)this.guideItems(v,P,out,!fill);
+  if(state.electrons&&!solid)this.cloudItems(v,P,out);
   if(state.repulsion)this.repulsionItems(v,out);
   if(state.angles)this.angleItems(v,out,over);
-  if(state.electrons)this.sharedDotItems(v,P,out);
+  if(state.electrons&&!solid)this.sharedDotItems(v,P,out);
   return items}
+ // WebGL のときの立体の図形（球棒だけ）。px で決めた長さは u で割ってモデル単位にする
+ shapes(v,P){
+  const out=[],m=this.model,u=v.unit;
+  if(state.model==='fill'||v.model.mol!==m||P.length!==m.atoms.length)return out;
+  const eye=Chem3D.math.unrotate(v,[0,0,1]),pt=a=>[a.x,a.y,a.z],mv=(p,d,k)=>p.map((x,i)=>x+d[i]*k);
+  const sideOf=d=>{const c=[d[1]*eye[2]-d[2]*eye[1],d[2]*eye[0]-d[0]*eye[2],d[0]*eye[1]-d[1]*eye[0]],n=Math.hypot(...c);return n<1e-6?[1,0,0]:c.map(x=>x/n)};
+  if(state.electrons){
+   m.bonds.forEach(b=>{const p=pt(m.atoms[b.a]),q=pt(m.atoms[b.b]),d=q.map((x,i)=>x-p[i]),L=Math.hypot(...d),w=d.map(x=>x/L),ra=v.R[b.a]/P[b.a].s,rb=v.R[b.b]/P[b.b].s,side=sideOf(w);
+    out.push({kind:'cloud',a:mv(p,w,ra*.7),b:mv(q,w,-rb*.7),r:(13+b.o*4)/u,color:'#0891b2',opacity:.24});
+    const mid=mv(p,w,(ra+L-rb)/2);
+    for(let k=0;k<b.o;k++)[-1,1].forEach(s=>out.push({kind:'ball',at:mv(mv(mv(mid,w,(k-(b.o-1)/2)*18/u),side,s*8/u),eye,11/u),r:5/u,color:'#0891b2'}))});
+   m.lonePairs.forEach(lp=>{const n=Math.hypot(...lp.dir)||1,d=lp.dir.map(x=>x/n),p=pt(m.atoms[lp.atom]),side=sideOf(d);
+    out.push({kind:'lobe',at:mv(p,d,.1),dir:d,len:1.3,r:.44,color:'#7c3aed',opacity:.36});
+    [-1,1].forEach(s=>out.push({kind:'ball',at:mv(mv(p,d,.94),side,s*.15),r:5.5/u,color:'#7c3aed'}))})}
+  if(state.angles)(m.angleGuides||[]).forEach(g=>{const pts=this.angleGeometry(g).points.map(pt);out.push({kind:'tube',pts,r:2.4/u,color:'#db2777'});[pts[0],pts[pts.length-1]].forEach(at=>out.push({kind:'ball',at,r:4.5/u,color:'#db2777'}))});
+  if(state.guides)(GUIDE_GROUPS[m.key]||[]).forEach(gi=>{const group=m.vsepr[gi];if(!group)return;const verts=this.guideVertices(group);if(verts.length<2)return;
+   if(verts.length===2){out.push({kind:'stick',a:pt(verts[0]),b:pt(verts[1]),r:8/u,color:'#dc2626',opacity:.34});return}
+   const g=this.guideShape(group,verts);
+   g.shapeFaces.forEach(f=>out.push({kind:'face',pts:f.map(i=>pt(g.shapeV[i])),color:'#ef4444',opacity:.12}));
+   g.outer.forEach(([a,b])=>out.push({kind:'stick',a:pt(verts[a]),b:pt(verts[b]),r:1.2/u,color:'#dc2626',opacity:.6,dash:[7/u,5/u]}));
+   g.inner.forEach(([a,b])=>out.push({kind:'stick',a:pt(g.shapeV[a]),b:pt(g.shapeV[b]),r:1.7/u,color:'#dc2626'}))});
+  return out}
+ // 補助図形の形：電子対の組の立体の辺（outer・破線）と、分子の形の面と辺（inner・実線）
+ // 濃い側＝実際の分子の形。非共有電子対があるときは中心原子も頂点に加えた立体
+ // （NH₃なら N＋3H の三角錐、H₂Oなら O＋2H の折れ線の面）にする
+ guideShape(group,verts){const nb=group.bonds.length,center=this.model.atoms[group.center],isAtom=i=>i<nb,faces=this.guideFaces(verts,center);let shapeV,shapeFaces;
+  if(verts.length>nb&&nb>=2){shapeV=verts.slice(0,nb).concat([{...center,ai:group.center}]);shapeFaces=this.guideFaces(shapeV,center)}
+  else{shapeV=verts;shapeFaces=faces.filter(f=>f.every(isAtom))}
+  const edgeSet=fs=>{const m=new Set();fs.forEach(f=>[[f[0],f[1]],[f[1],f[2]],[f[2],f[0]]].forEach(([a,b])=>m.add(a<b?a+'-'+b:b+'-'+a)));return[...m].map(k=>k.split('-').map(Number))};
+  return{shapeV,shapeFaces,outer:edgeSet(faces).filter(([a,b])=>!(isAtom(a)&&isAtom(b))),inner:edgeSet(shapeFaces)}}
  drawOverlay(ctx){this._over.forEach((it,n)=>{it._n=n});this._over.sort(byDepth).forEach(it=>{ctx.save();it.draw(ctx,NOFOG,this.view);ctx.restore()})}
  ellipseBetween(ctx,fx,a,b,width,fill,stroke){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),s=this.view.zoom;ctx.globalAlpha=fx.alpha;ctx.translate((a.x+b.x)/2,(a.y+b.y)/2);ctx.rotate(Math.atan2(dy,dx));ctx.beginPath();ctx.ellipse(0,0,Math.max(12*s,len/2),width,0,0,Math.PI*2);ctx.fillStyle=fx.tint(fill);ctx.fill();ctx.strokeStyle=fx.tint(stroke);ctx.lineWidth=1.8*s;ctx.stroke()}
  // 電子雲：共有電子対は結合に沿った淡い水色、非共有電子対は紫の雲と2つの点
@@ -362,7 +394,7 @@ class VSEPRView{
  angleGeometry(guide){const center=this.model.atoms[guide.center],a=this.model.atoms[guide.a],b=this.model.atoms[guide.b],va=[a.x-center.x,a.y-center.y,a.z-center.z],vb=[b.x-center.x,b.y-center.y,b.z-center.z],na=Math.hypot(...va)||1,nb=Math.hypot(...vb)||1,u=va.map(x=>x/na),q=vb.map(x=>x/nb),dot=Math.max(-1,Math.min(1,u[0]*q[0]+u[1]*q[1]+u[2]*q[2])),angle=Math.acos(dot);let v;if(Math.PI-angle<.002){const ref=guide.arcDir||[0,1,0],d=ref[0]*u[0]+ref[1]*u[1]+ref[2]*u[2];v=[ref[0]-u[0]*d,ref[1]-u[1]*d,ref[2]-u[2]*d];let n=Math.hypot(...v);if(n<.001){const fallback=Math.abs(u[0])<.8?[1,0,0]:[0,0,1],fd=fallback[0]*u[0]+fallback[1]*u[1]+fallback[2]*u[2];v=[fallback[0]-u[0]*fd,fallback[1]-u[1]*fd,fallback[2]-u[2]*fd];n=Math.hypot(...v)||1}v=v.map(x=>x/n)}else{const sin=Math.sin(angle)||1;v=[(q[0]-u[0]*dot)/sin,(q[1]-u[1]*dot)/sin,(q[2]-u[2]*dot)/sin]}const radius=guide.radius??.68,at=(t,r=radius)=>A('',center.x+r*(u[0]*Math.cos(t)+v[0]*Math.sin(t)),center.y+r*(u[1]*Math.cos(t)+v[1]*Math.sin(t)),center.z+r*(u[2]*Math.cos(t)+v[2]*Math.sin(t))),steps=Math.max(18,Math.ceil(angle*20)),points=Array.from({length:steps+1},(_,i)=>at(angle*i/steps));return{points,label:at(angle/2,guide.labelRadius??radius+.13)}}
  // 結合角：弧は奥行き順（自分の結合より少し手前に置く）、角度の札は常に最前面
  angleItems(v,out,over){const s=v.zoom;(this.model.angleGuides||[]).forEach(guide=>{const g=this.angleGeometry(guide),pts=g.points.map(p=>v.project(p)),mid=pts[pts.length>>1],lp=v.project(g.label);
-  out.push({z:mid.z+.3,pri:1.6,draw:(ctx,fx)=>{const stroke=(color,width)=>{ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=fx.tint(color);ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke()};ctx.globalAlpha=fx.alpha;stroke('rgba(255,255,255,.96)',8*s);stroke('#db2777',4*s);[pts[0],pts[pts.length-1]].forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,4.5*s,0,Math.PI*2);ctx.fillStyle=fx.tint('#db2777');ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5*s;ctx.stroke()})}});
+  if(!(v.gl&&state.model!=='fill'))out.push({z:mid.z+.3,pri:1.6,draw:(ctx,fx)=>{const stroke=(color,width)=>{ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=fx.tint(color);ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke()};ctx.globalAlpha=fx.alpha;stroke('rgba(255,255,255,.96)',8*s);stroke('#db2777',4*s);[pts[0],pts[pts.length-1]].forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,4.5*s,0,Math.PI*2);ctx.fillStyle=fx.tint('#db2777');ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5*s;ctx.stroke()})}});
   over.push({z:1e9,pri:9,draw:ctx=>{const fontSize=Math.max(12,15*s);ctx.font=`850 ${fontSize}px Inter,Arial`;ctx.textAlign='center';ctx.textBaseline='middle';const width=ctx.measureText(guide.label).width+14*s,height=fontSize+10*s;ctx.beginPath();ctx.roundRect(lp.x-width/2,lp.y-height/2,width,height,7*s);ctx.fillStyle='rgba(255,255,255,.96)';ctx.fill();ctx.strokeStyle='#f472b6';ctx.lineWidth=1.5*s;ctx.stroke();ctx.fillStyle='#9d174d';ctx.fillText(guide.label,lp.x,lp.y+.3*s)}})})}
  // 補助図形：中心原子まわりの電子対の組を頂点とする多面体（正四面体・三方両錐・正八面体など）
  // 頂点には原子の番号 ai を持たせる（非共有電子対の頂点は -1）。輪郭を球の表面で切るのに使う
@@ -388,22 +420,15 @@ class VSEPRView{
  guideItems(v,P,out,clip){const groups=GUIDE_GROUPS[this.model.key]||[];if(!groups.length)return;const s=v.zoom;
   const rModel=ai=>ai>=0&&P[ai]&&P[ai].s?(v.R[ai]||0)/P[ai].s:0;
   groups.forEach(gi=>{const group=this.model.vsepr[gi];if(!group)return;const verts=this.guideVertices(group);if(verts.length<2)return;
-   const nb=group.bonds.length,center=this.model.atoms[group.center],isAtom=i=>i<nb;
    if(verts.length===2){const pa=v.project(verts[0]),pb=v.project(verts[1]);out.push({z:Math.min(pa.z,pb.z)-.01,pri:0,draw:(ctx,fx)=>{ctx.globalAlpha=fx.alpha;ctx.beginPath();ctx.moveTo(pa.x,pa.y);ctx.lineTo(pb.x,pb.y);ctx.strokeStyle=fx.tint('rgba(220,38,38,.42)');ctx.lineWidth=14*s;ctx.lineCap='round';ctx.stroke()}});return}
-   const faces=this.guideFaces(verts,center);
-   // 濃い側＝実際の分子の形。非共有電子対があるときは中心原子も頂点に加えた立体
-   // （NH₃なら N＋3H の三角錐、H₂Oなら O＋2H の折れ線の面）にする
-   let shapeV,shapeFaces;
-   if(verts.length>nb&&nb>=2){shapeV=verts.slice(0,nb).concat([{...center,ai:group.center}]);shapeFaces=this.guideFaces(shapeV,center)}
-   else{shapeV=verts;shapeFaces=faces.filter(f=>f.every(isAtom))}
+   const{shapeV,shapeFaces,outer,inner}=this.guideShape(group,verts);
    shapeFaces.forEach(f=>{const it=this.faceItem(v,f.map(i=>shapeV[i]),clip,'rgba(239,68,68,.17)');if(it)out.push(it)});
-   const edgeSet=fs=>{const m=new Set();fs.forEach(f=>[[f[0],f[1]],[f[1],f[2]],[f[2],f[0]]].forEach(([a,b])=>m.add(a<b?a+'-'+b:b+'-'+a)));return[...m].map(k=>k.split('-').map(Number))};
    const edge=(A3,B3,color,width,dash)=>{let a=[A3.x,A3.y,A3.z],b=[B3.x,B3.y,B3.z];
     if(clip){const d=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);if(d<1e-6)return;const t0=rModel(A3.ai)*.95/d,t1=1-rModel(B3.ai)*.95/d;if(t1-t0<.02)return;const L=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];[a,b]=[L(t0),L(t1)]}
     const p=v.project(a),q=v.project(b);
     out.push({z:(p.z+q.z)/2+.02,pri:1.2,draw:(ctx,fx)=>{const path=()=>{ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y)};ctx.globalAlpha=fx.alpha;ctx.lineCap='round';ctx.setLineDash(dash||[]);path();ctx.strokeStyle=fx.tint('rgba(255,255,255,.9)');ctx.lineWidth=width+3*s;ctx.stroke();path();ctx.strokeStyle=fx.tint(color);ctx.lineWidth=width;ctx.stroke();ctx.setLineDash([])}})};
-   edgeSet(faces).filter(([a,b])=>!(isAtom(a)&&isAtom(b))).forEach(([a,b])=>edge(verts[a],verts[b],'rgba(220,38,38,.55)',2*s,[7*s,5*s]));
-   edgeSet(shapeFaces).forEach(([a,b])=>edge(shapeV[a],shapeV[b],'rgba(220,38,38,.9)',3*s))})}
+   outer.forEach(([a,b])=>edge(verts[a],verts[b],'rgba(220,38,38,.55)',2*s,[7*s,5*s]));
+   inner.forEach(([a,b])=>edge(shapeV[a],shapeV[b],'rgba(220,38,38,.9)',3*s))})}
 }
 
 const tabs=document.getElementById('moleculeTabs'),compareSwitch=document.getElementById('compareSwitch');

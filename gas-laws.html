@@ -825,6 +825,25 @@
     .tabs button { padding: 9px 12px; font-size: 13px; }
     .diagram-block svg { width: auto; max-width: 100%; max-height: 46vh; margin: 0 auto; }
   }
+  /* 動く粒子 */
+  .gas-btn {
+    min-height: 40px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px;
+    background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .gas-btn[aria-pressed="true"] { border-color: var(--curve); background: var(--blue-soft); color: var(--curve); }
+  .gas-why {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px;
+    flex: 0 1 370px; margin-right: auto; color: var(--ink2); font-size: 15px; font-weight: 700;
+  }
+  .gas-why b { color: var(--ink); font-size: 21px; font-variant-numeric: tabular-nums; }
+  .gas-why b.p { color: var(--curve); }
+  .panel-tools { flex-wrap: wrap; }
+  .panel-tools .gas-why span { color: var(--ink2); font-size: 14px; font-weight: 700; letter-spacing: 0; }
+  .gas-why i { font-style: normal; }
+  .gas-why small { flex-basis: 100%; font-size: 12px; font-weight: 600; }
+  .gas-hits { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; opacity: .75; }
+  .gas-trail { fill: none; stroke: var(--t-red); stroke-width: 1; stroke-linejoin: round; opacity: .7; }
+  .gas-dots.tagging circle:not(:first-child) { opacity: .3; }
   /* グラフ内の文字が線と重なっても読めるよう、明示的な stroke 指定がない text に白い縁取り */
   svg text:not([stroke]):not([fill="#fff"]) { paint-order: stroke; stroke: #fff; stroke-width: 2.2px; stroke-linejoin: round; }
 </style>
@@ -1267,6 +1286,7 @@
 </main>
 
 <script src="chart2d.js"></script>
+<script src="particles.js"></script>
 <script>
 'use strict';
 const R = 8.31e3; // Pa·L/(K·mol)
@@ -1419,14 +1439,97 @@ function lerpColor(a, b, t) {
   return `rgb(${c(0)},${c(1)},${c(2)})`;
 }
 const COOL = [191, 219, 254], WARM = [253, 186, 116];
-// 分子の相対配置（決定的：再描画で飛び跳ねない）
-const PARTS = [];
-(() => { let s = 987654321; const r = () => { s = (s * 16807) % 2147483647; return (s % 1000) / 1000; };
-  for (let i = 0; i < 30; i++) PARTS.push([r(), r()]); })();
+// 分子の動き。粒の位置と速さの計算は particles.js（Gas）、描くのは drawContainer が用意した要素の中。
+// 動かすのは、いま開いているタブの模式図だけ。1 mol を 30個で表す（混合気体のタブは呼び出し側が個数を決める）
+const PER_MOL = 30;
+const GasAnim = (() => {
+  const sims = new Map(), S = { run: !matchMedia('(prefers-reduced-motion: reduce)').matches, slow: false, tag: false };
+  const NS = 'http://www.w3.org/2000/svg';
+  const SLOW = [37, 99, 235], MID = [192, 86, 190], FAST = [249, 115, 22];
+  // 速さ→色（8段階）。273 K の平均的な速さが青紫、速いほどオレンジ
+  const SPEED = Array.from({ length: 8 }, (_, i) => { const t = i / 3.5; return t < 1 ? lerpColor(SLOW, MID, t) : lerpColor(MID, FAST, t - 1); });
+  const sigma0 = 0.42;                                   // 273 K の速さ（箱の幅／秒）
+  let raf = 0, last = 0;
 
-// opts: {V, P, T, n, locked, Vmax, hMin, liqFrac, liquidLabel, legend, dots, dotLegend, liqMax}
-//   hMin = ピストンの最小位置の縮小率（省略時は 50/Vmax）。小さく渡すと、小さい V までピストンが動く。
-//   dots = [{count, color}] を渡すと、粒の数と色を種類ごとに指定できる（混合気体用。省略時は従来どおり紺の粒）。
+  // o: { T, cols（粒の色の配列。null の要素は速さで塗る）, mass（1粒ごとの質量。省略時はすべて 1）,
+  //      h（箱の高さ／幅）, hPerV（1 L あたりの h）, speed, r, map(x, y) → [px, py] }
+  function attach(svg, o) {
+    if (!window.Gas) return;                             // particles.js が読めないときは、粒なしでグラフだけ使えるようにする
+    const sigma = sigma0 * o.speed * Math.sqrt(o.T / 273), h = Math.max(0.02, o.h), mass = o.mass || o.cols.map(() => 1), key = mass.join();
+    let m = sims.get(svg.id);
+    if (!m) sims.set(svg.id, m = { gas: new Gas({ n: 0, sigma, h, seed: 11 + sims.size }), trail: [], key: '' });
+    const g = m.gas;
+    if (Math.abs(g.sigma - sigma) > 1e-9) g.setSigma(sigma);
+    if (Math.abs(g.h - h) > 1e-9) { g.squeeze(h); m.trail = []; }
+    if (m.key !== key) { g.setMasses(mass); m.key = key; m.trail = []; }
+    Object.assign(m, { svg, o, base: sigma0 * o.speed, host: svg.querySelector('.gas-dots'), hit: svg.querySelector('.gas-hits'), line: svg.querySelector('.gas-trail') });
+    m.dots = o.cols.map(() => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', o.r); m.host.appendChild(c); return c; });
+    m.fills = [];
+    paint(m); kick();
+  }
+  function paint(m) {
+    const { gas: g, o } = m;
+    m.host.classList.toggle('tagging', S.tag);
+    g.p.forEach((q, i) => {
+      const c = m.dots[i], [x, y] = o.map(q.x, q.y);
+      const f = S.tag && !i ? 'var(--t-red)' : o.cols[i] || SPEED[Math.max(0, Math.min(7, Math.round((Math.hypot(q.vx, q.vy) / m.base - 0.3) / 2.6 * 7)))];
+      c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1));
+      if (m.fills[i] !== f) { c.setAttribute('fill', f); m.fills[i] = f; }
+    });
+    // 壁に当たった場所を短い線で示す
+    const e = 0.03, rr = o.r * 0.9;
+    m.hit.setAttribute('d', g.hits.filter(k => g.time - k.t < 0.22).map(k => {
+      const v = k.side === 'L' || k.side === 'R', a = o.map(k.x - (v ? 0 : e), k.y - (v ? e : 0)), b = o.map(k.x + (v ? 0 : e), k.y + (v ? e : 0));
+      const c = o.map(0.5, g.h / 2), flat = Math.abs(a[1] - b[1]) < 0.01;      // flat … 画面で横向きの壁
+      const dx = flat ? 0 : Math.sign(a[0] - c[0]) * rr, dy = flat ? Math.sign(a[1] - c[1]) * rr : 0;
+      return `M${(a[0] + dx).toFixed(1)} ${(a[1] + dy).toFixed(1)}L${(b[0] + dx).toFixed(1)} ${(b[1] + dy).toFixed(1)}`;
+    }).join(''));
+    m.line.setAttribute('points', S.tag ? m.trail.map(p => o.map(p[0], p[1]).map(v => v.toFixed(1)).join()).join(' ') : '');
+  }
+  function step(m, dt) {
+    m.gas.step(dt); m.gas.fade(12);
+    if (S.tag && m.gas.p.length) { m.trail.push([m.gas.p[0].x, m.gas.p[0].y]); if (m.trail.length > 200) m.trail.shift(); }
+  }
+  const active = () => [...sims.values()].filter(m => m.svg.closest('.panel.active'));
+  function kick() { if (S.run && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  function tick(now) {
+    raf = 0;
+    const list = active();
+    if (!S.run || !list.length) return;
+    const dt = Math.max(0, Math.min((now - last) / 1000, 0.05)) * (S.slow ? 0.2 : 1); last = now;
+    list.forEach(m => { step(m, dt); paint(m); });
+    if (api.onStep) api.onStep();
+    if (!raf) raf = requestAnimationFrame(tick);         // onStep の中の描き直しが、もう予約していることがある
+  }
+  const label = () => document.querySelectorAll('[data-gas]').forEach(b => {
+    const k = b.dataset.gas; b.setAttribute('aria-pressed', String(S[k]));
+    if (k === 'run') b.textContent = S.run ? '❚❚ 粒子を止める' : '▶ 粒子を動かす';
+  });
+  const api = {
+    attach, kick, label, onStep: null,
+    get: id => sims.get(id),
+    running: () => S.run,
+    // 壁が受けた力積から測った圧力 [Pa]。換算は 273 K・1.0 mol・10 L の1点だけで決め、体積や温度の計算式は使わない
+    pressure(id) {
+      const m = sims.get(id), p = m.gas.pressure();
+      return p === null ? null : p * (R * 273 / 10) / (PER_MOL * m.base * m.base / (m.o.hPerV * 10));
+    },
+    set(k, on) { S[k] = on; if (k === 'tag') sims.forEach(m => { m.trail = []; }); label(); active().forEach(paint); kick(); },
+    toggle(k) { api.set(k, !S[k]); },
+  };
+  return api;
+})();
+const GAS_LAYERS = '<path class="gas-hits"/><polyline class="gas-trail"/><g class="gas-dots"></g>';
+// 「当たる回数 × 1回の勢い ＝ 圧力」の帯（①〜④）。回数は n√T/V、勢いは √T に比例する
+function showWhy(svg, o) {
+  const el = svg.closest('.panel')?.querySelector('.gas-why');
+  if (!el) return;
+  const hit = o.n * Math.sqrt(o.T / 273) * 10 / o.V, push = Math.sqrt(o.T / 273), f = x => fmt(x, 2);
+  el.innerHTML = `<span>壁に当たる回数 <b>${f(hit)}</b></span><i>×</i><span>1回の勢い <b>${f(push)}</b></span><i>＝</i><span>圧力 <b class="p">${f(hit * push)}</b></span><small>273 K・1.0 mol・10 L を1とした比（壁の同じ面積あたり）</small>`;
+}
+
+// opts: {V, P, T, n, locked, Vmax, liqFrac, liquidLabel, legend, dots, dotLegend, liqMax}
+//   dots = [{count, color, mass}] を渡すと、粒の数・色・質量を種類ごとに指定できる（混合気体用。省略時は 1 mol 30個で、速さを色で表す）。
 //   dotLegend = 粒の色の凡例（SVGのtspanを含む1行）。liqMax = 液体の帯の最大の高さ（気体部分に対する比。既定 1）。
 //   幅=体積 / ●の数と密度=物質量と圧縮 / Pの数値=圧力 / 色と温度計=温度
 //   locked は既存呼び出しとの互換用。見た目は全タブで同じ注射器型ピストンに統一する。
@@ -1435,7 +1538,7 @@ const PARTS = [];
 function drawContainer(svgId, o) {
   const Vmax = o.Vmax || 50, Tmin = 100, Tmax = 600;
   const over = o.V > Vmax;  // 尺度を超えたら容器は満杯で止め、範囲外の印を出す
-  const hMin = o.hMin || 50 / Vmax;   // 最小表示の縮小率（Vmax=50 では従来どおり。o.hMin で呼び出し側から小さくできる）
+  const pad = 5.2;   // 粒の直径。粒の中心が動ける範囲を V に正しく比例させるため、その外側に足す
   const legend = (o.legend || []).slice();
   const svg = $(svgId);
   if (!svg.dataset.baseLabel) svg.dataset.baseLabel = svg.getAttribute('aria-label') || '容器の模式図';
@@ -1445,10 +1548,13 @@ function drawContainer(svgId, o) {
   const liqFrac = Math.max(0, Math.min(1, o.liqFrac || 0));
   const liqShow = liqFrac * (o.liqMax || 1);  // 描く液体の帯の高さの比
   if (o.dotLegend) legend.unshift(o.dotLegend);
-  // 粒の色の並び（PARTS の i 番目の位置に cols[i] の色で描く）
+  // 粒の色の並び（null は速さの色）。圧力の内訳の帯もここで更新する
+  showWhy(svg, o);
   const cols = o.dots
     ? o.dots.flatMap(d => Array(Math.max(0, d.count)).fill(d.color))
-    : Array(liqFrac > 0.998 ? 0 : Math.max(2, Math.round(o.n * (1 - liqFrac) * 9))).fill('var(--t-blue-deep)');
+    : Array(liqFrac > 0.998 ? 0 : Math.max(2, Math.round(o.n * (1 - liqFrac) * PER_MOL))).fill(null);
+  const mass = o.dots && o.dots.flatMap(d => Array(Math.max(0, d.count)).fill(d.mass || 1));
+  const dotR = 2.6 * Math.min(1, Math.sqrt(45 / Math.max(1, cols.length)));   // 粒が多いときは小さく描き、重なりを減らす
   const tf = (o.T - Tmin) / (Tmax - Tmin);
   const gasColor = lerpColor(COOL, WARM, tf);
 
@@ -1469,9 +1575,9 @@ function drawContainer(svgId, o) {
     const centerX = viewW / 2;
     const innerL = cx + 6, innerT = cy + 6, innerW = cw - 12, innerH = ch - 12;
     const innerBottom = innerT + innerH;
-    const gasH = Math.max(24 * hMin, (Math.min(o.V, Vmax) / Vmax) * innerH);
+    const gasH = pad + 4 + Math.min(o.V, Vmax) / Vmax * (innerH - pad - 4);   // 4 はピストン板の厚みの分
     const gasTop = innerBottom - gasH;
-    const liqH = liqShow * gasH, vaporH = gasH - liqH;
+    const liqH = Math.max(0, Math.min(liqShow * gasH, liqFrac > 0.998 ? gasH : gasH - pad - 7)), vaporH = gasH - liqH;
     let s = '';
     const pTxt = `<tspan font-weight="bold">P</tspan><tspan dx="5">= ${fmtP(o.P)}</tspan>`;
     const tTxt = `<tspan font-weight="bold">T</tspan><tspan dx="5">= ${fmt(o.T, 0)} K（${fmtC(o.T)} ℃）</tspan>`;
@@ -1482,16 +1588,12 @@ function drawContainer(svgId, o) {
       s += `<text x="${centerX}" y="15" text-anchor="middle" font-size="${numFont}" fill="var(--t-ink)">${pTxt}</text>`;
     }
     s += `<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="7" fill="var(--t-panel)" stroke="var(--axis)" stroke-width="2"/>`;
-    s += `<rect x="${innerL}" y="${fmt(gasTop,1)}" width="${innerW}" height="${fmt(gasH,1)}" rx="3" fill="${gasColor}"/>`;
+    s += `<rect x="${innerL}" y="${fmt(gasTop,1)}" width="${innerW}" height="${fmt(gasH,1)}" rx="3" fill="${gasColor}" fill-opacity=".5"/>`;
     if (liqFrac > 0.002) {
       s += `<rect x="${innerL}" y="${fmt(gasTop + vaporH,1)}" width="${innerW}" height="${fmt(liqH,1)}" rx="2" fill="var(--t-blue)"/>`;
       if (liqH > 22) s += `<text x="${innerL + innerW / 2}" y="${fmt(innerBottom - liqH / 2 + 4,1)}" text-anchor="middle" font-size="${fullscreen ? 13 : 11}" font-weight="bold" fill="#fff" stroke="none">${o.liquidLabel || '凝縮した割合'}</text>`;
     }
-    for (let i = 0; i < cols.length && i < PARTS.length && vaporH > 14; i++) {
-      const px = innerL + 5 + PARTS[i][0] * (innerW - 10);
-      const py = gasTop + 5 + PARTS[i][1] * (vaporH - 10);
-      s += `<circle cx="${fmt(px,1)}" cy="${fmt(py,1)}" r="2.8" fill="${cols[i]}"/>`;
-    }
+    s += GAS_LAYERS;
     // 横向きのピストン板と上向きの押し棒。どちらも容器内に収める。
     const pistonY = Math.max(innerT - 3, gasTop - 4);
     const rodX = innerL + innerW / 2 - 3;
@@ -1505,6 +1607,8 @@ function drawContainer(svgId, o) {
       s += `<text x="${centerX}" y="${baseH + 4 + legStep * (i + 1) - 3}" text-anchor="middle" font-size="${legFont}" fill="${fill}">${line}</text>`;
     });
     svg.innerHTML = s;
+    const r = pad / 2, U = innerW - pad, yb = gasTop + vaporH - r;    // 箱の幅 U を1とする。上端はピストン板の下
+    GasAnim.attach(svg, { T: o.T, cols, mass, h: (vaporH - 4 - pad) / U, hPerV: (innerH - pad - 4) / Vmax / U, speed: 1, r: dotR, map: (x, y) => [innerL + r + x * U, yb - y * U] });
     return;
   }
 
@@ -1512,26 +1616,22 @@ function drawContainer(svgId, o) {
   svg.setAttribute('viewBox', `0 0 300 ${130 + ((o.dotLegend ? legend.length - 1 : legend.length) ? 15 : 0)}`);
   const cx = 12, cy = 20, cw = 250, ch = 78;
   const innerL = cx + 6, innerT = cy + 4, innerH = ch - 8, innerWmax = 226;
-  const gasW = Math.max(12 * hMin, (Math.min(o.V, Vmax) / Vmax) * innerWmax);
+  const gasW = pad + Math.min(o.V, Vmax) / Vmax * (innerWmax - pad);
   const pistonX = innerL + gasW, rightWall = innerL + innerWmax + 12;
   let s = '';
   // 外筒
   s += `<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="6" fill="var(--t-panel)" stroke="var(--axis)" stroke-width="2"/>`;
   // 気体領域
-  s += `<rect x="${innerL}" y="${innerT}" width="${fmt(gasW,1)}" height="${innerH}" rx="3" fill="${gasColor}"/>`;
+  s += `<rect x="${innerL}" y="${innerT}" width="${fmt(gasW,1)}" height="${innerH}" rx="3" fill="${gasColor}" fill-opacity=".5"/>`;
   // 液体（凝縮した分）を下部に。※高さは「凝縮した割合」を表す模式表現で、実際の液体の体積ではない
   //   （本物の液体体積は気体の千分の一ほどで、そのまま描くと見えないため割合で示す）
-  const liqH = liqShow * innerH, vaporH = innerH - liqH;
+  const liqH = Math.min(liqShow * innerH, liqFrac > 0.998 ? innerH : innerH - pad - 7), vaporH = innerH - liqH;
   if (liqFrac > 0.002) {
     s += `<rect x="${innerL}" y="${fmt(innerT + vaporH,1)}" width="${fmt(gasW,1)}" height="${fmt(liqH,1)}" rx="2" fill="var(--t-blue)"/>`;
     if (liqH > 16) s += `<text x="${innerL + gasW / 2}" y="${fmt(innerT + innerH - liqH / 2 + 4,1)}" text-anchor="middle" font-size="11" fill="#fff">${o.liquidLabel || '凝縮した割合'}</text>`;
   }
   // 分子（気体分 n(1-liqFrac) に比例・液面より上）
-  for (let i = 0; i < cols.length && i < PARTS.length && vaporH > 14; i++) {
-    const px = innerL + 5 + PARTS[i][0] * (gasW - 10);
-    const py = innerT + 5 + PARTS[i][1] * (vaporH - 10);
-    s += `<circle cx="${fmt(px,1)}" cy="${fmt(py,1)}" r="2.6" fill="${cols[i]}"/>`;
-  }
+  s += GAS_LAYERS;
   // 圧力は矢印を使わず、具体的な計算値を黒文字で表示する
   s += `<text x="${cx}" y="11" text-anchor="start" font-size="11.5" fill="var(--t-ink)"><tspan font-weight="bold">P</tspan><tspan dx="5">= ${fmtP(o.P)}</tspan></text>`;
   // 全タブ共通の注射器型ピストン。板も押し棒も容器の内側に収める。
@@ -1546,6 +1646,8 @@ function drawContainer(svgId, o) {
   if (o.dotLegend) s += `<text x="${cx + cw}" y="11" text-anchor="end" font-size="10.5" fill="var(--t-ink)">${o.dotLegend}</text>`;
   if (legBottom.length) s += `<text x="${cx}" y="138" text-anchor="start" font-size="10" fill="var(--t-blue)">${legBottom.join('')}</text>`;
   svg.innerHTML = s;
+  const r = pad / 2, U = Math.max(4, vaporH - pad);    // 横型は、箱の幅（縦方向）を U とし、体積の変化を横方向にとる
+  GasAnim.attach(svg, { T: o.T, cols, mass, h: (gasW - pad) / U, hPerV: (innerWmax - pad) / Vmax / U, speed: 1.4 * innerH / (U + pad), r: dotR, map: (x, y) => [innerL + r + y * U, innerT + r + x * U] });
 }
 
 // ---------- タブ切替 ----------
@@ -1560,6 +1662,7 @@ document.querySelectorAll('.tabs button').forEach(btn => {
     document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b === btn));
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + btn.dataset.tab));
     btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    GasAnim.kick();                                      // 模式図のないタブを通ると止まっているので、動かし直す
   });
 });
 
@@ -1643,10 +1746,52 @@ document.querySelectorAll('.panel').forEach(panel => {
     panel.querySelector('input[type="range"]')?.dispatchEvent(new Event('input'));
   });
   tools.appendChild(swap);
+  // 粒子の操作。圧力の内訳の帯は、理想気体の①〜④だけに出す
+  [['run', ''], ['slow', 'スロー'], ['tag', '1個を追う']].forEach(([k, text]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'gas-btn'; b.dataset.gas = k; b.textContent = text;
+    b.addEventListener('click', () => GasAnim.toggle(k));
+    tools.appendChild(b);
+  });
+  if (['panel-boyle', 'panel-charles', 'panel-gaylussac', 'panel-ideal'].includes(panel.id)) {
+    const why = document.createElement('div');
+    why.className = 'gas-why';
+    tools.querySelector('span').remove();
+    tools.prepend(why);
+  }
   layout.before(tools);
 });
 
+GasAnim.label();
+
 // ---------- ①ボイル ----------
+// 「圧縮して測る」：体積を段階的に小さくし、各段階で粒子が壁に当たった力積から圧力を測ってグラフに点を残す
+const MEASURE = { steps: [50, 35, 25, 18, 13, 10, 7.5, 6], sec: 5, i: -1, rec: [], Tn: '', stop: false };   // stop … 終わったら粒子を止まった状態に戻す
+const measureBtn = document.createElement('button');
+measureBtn.type = 'button'; measureBtn.className = 'gas-btn';
+if (window.Gas) document.querySelector('#panel-boyle .panel-tools').appendChild(measureBtn);
+function setMeasure(i) {
+  if (i < 0 && MEASURE.stop) { MEASURE.stop = false; GasAnim.set('run', false); }
+  MEASURE.i = i;
+  measureBtn.textContent = i < 0 ? '圧縮して測る' : `測定をやめる（${i + 1}/${MEASURE.steps.length}）`;
+  measureBtn.setAttribute('aria-pressed', String(i >= 0));
+  if (i >= 0) { $('boyle-V').value = MEASURE.steps[i]; drawBoyle(); GasAnim.get('cont-boyle').gas.resetMeter(); }
+}
+measureBtn.addEventListener('click', () => {
+  if (MEASURE.i >= 0) { setMeasure(-1); return; }
+  MEASURE.rec = []; MEASURE.Tn = $('boyle-T').value + '/' + $('boyle-n').value;
+  MEASURE.stop = !GasAnim.running(); GasAnim.set('run', true); setMeasure(0);
+});
+GasAnim.onStep = () => {
+  if (MEASURE.i < 0) return;
+  const g = GasAnim.get('cont-boyle').gas;
+  if (!document.querySelector('#panel-boyle.active') || g.m.t < MEASURE.sec) return;
+  const V = MEASURE.steps[MEASURE.i];
+  MEASURE.rec.push({ V, P: GasAnim.pressure('cont-boyle') });
+  setMeasure(MEASURE.i + 1 < MEASURE.steps.length ? MEASURE.i + 1 : -1);
+  drawBoyle();
+};
+setMeasure(-1);
 const BOYLE = { xMax: 50, yMax: 10e5 }; // V: 0–50 L, P: 0–10×10⁵ Pa
 // 参考等温線。色は濃いめの灰色で、線種と直接ラベルで温度を見分ける
 const BOYLE_FAMILY = [[200, 'dot'], [400, 'dash'], [600, 'dashdot']];
@@ -1670,6 +1815,11 @@ function drawBoyle() {
   for (const [temp, dash] of fam) g += c.path(sample(temp), { color: 'var(--family)', width: 2.4, dash, cap: 'round' });
   // 現在の等温線（太）
   g += c.path(sample(T), { color: COL.cur, width: 3.4 });
+
+  // 粒子の衝突から測った点
+  for (const q of MEASURE.rec) if (q.P <= BOYLE.yMax) g += c.dot(q.V, q.P, { r: 6, fill: 'var(--t-green)' });
+  const outN = MEASURE.rec.filter(q => q.P > BOYLE.yMax).length;
+  if (MEASURE.rec.length) g += c.legend([{ label: '粒子の衝突から測った圧力' + (outN ? `（${outN}点は軸の範囲外）` : ''), color: 'var(--t-green)', type: 'dot' }], { at: 'tr' });
 
   // 現在点（重なり回避に先に入れる）
   const P = f(T)(V);
@@ -1697,7 +1847,14 @@ function drawBoyle() {
   ]);
 }
 REDRAW.boyle = drawBoyle;
-['boyle-T', 'boyle-n', 'boyle-V'].forEach(id => $(id).addEventListener('input', drawBoyle));
+['boyle-T', 'boyle-n', 'boyle-V'].forEach(id => $(id).addEventListener('input', () => {
+  // 位置の交換でも input が届くので、値が本当に変わったときだけ測定に手を入れる
+  const Tn = $('boyle-T').value + '/' + $('boyle-n').value;
+  if (Tn !== MEASURE.Tn) MEASURE.rec = [];       // 温度か物質量を変えたら、前の測定の点は消す
+  if (MEASURE.i >= 0 && (Tn !== MEASURE.Tn || +$('boyle-V').value !== MEASURE.steps[MEASURE.i])) setMeasure(-1);   // 手で動かしたら測定をやめる
+  MEASURE.Tn = Tn;
+  drawBoyle();
+}));
 $('boyle-showfamily').addEventListener('change', drawBoyle);
 Chart2D.hover('chart-boyle', {
   tip: 'tip-boyle', domain: [1, 50], step: 0.5,
@@ -2366,8 +2523,8 @@ function drawMixVap() {
   const nWgas = Math.min(nW, Psat * V / (R * Tk)), liqFrac = 1 - nWgas / nW;
   const dotN = x => x > 1e-6 ? Math.max(1, Math.round(x * 60)) : 0;  // 0.25 mol で15粒（2種あわせて最大30粒）
   drawContainer('cont-mix', {
-    V, P, T: Tk, n: nN + nWgas, Vmax: xMax, hMin: 1, liqFrac, liqMax: 0.5, liquidLabel: '液体の水',
-    dots: [{ count: dotN(nN), color: MIX_COL.N2 }, { count: dotN(nWgas), color: MIX_COL.W }],
+    V, P, T: Tk, n: nN + nWgas, Vmax: xMax, liqFrac, liqMax: 0.5, liquidLabel: '液体の水',
+    dots: [{ count: dotN(nN), color: MIX_COL.N2 }, { count: dotN(nWgas), color: MIX_COL.W, mass: 18 / 28 }],
     dotLegend: `<tspan fill="${MIX_COL.N2}">●</tspan> N₂　<tspan fill="${MIX_COL.W}">●</tspan> 水蒸気`,
     legend: ['青：液体になった水の割合', '（高さは割合の目安。体積ではない）'],
   });
@@ -2423,7 +2580,7 @@ document.querySelectorAll('.reset-btn').forEach(btn => {
       const el = $(id); el.value = v; el.dispatchEvent(new Event('input'));
     }
     if ($(tab + '-unit-K')) $(tab + '-unit-K').click(); // 温度軸は K に戻す
-    if (tab === 'boyle') { $('boyle-showfamily').checked = true; drawBoyle(); } // 参考等温線の表示も既定に
+    if (tab === 'boyle') { setMeasure(-1); MEASURE.rec = []; $('boyle-showfamily').checked = true; drawBoyle(); } // 参考等温線の表示も既定に
     if (tab === 'z') { zGas = 'N₂'; $('z-all').checked = false; buildGasRow(); drawZ(); } // 気体と重ね表示も既定に
   });
 });

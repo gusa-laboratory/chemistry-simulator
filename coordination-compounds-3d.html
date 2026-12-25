@@ -90,7 +90,9 @@ body.is-fullscreen{height:100vh;overflow:hidden;display:flex;flex-direction:colu
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition-duration:.01ms!important}}@media(prefers-contrast:more){:root{--ink2:#344055;--line:#aebaca}.molecule-card,.view-block{border-color:#aebaca}}
 </style>
 
+<script src="three-r128.min.js"></script>
 <script src="chem3d.js"></script>
+<script src="chem3d-gl.js"></script>
 <script>
 (()=>{
 const root=document.body;
@@ -250,6 +252,7 @@ class ModelView{
    labelSize:(a,r,label)=>{const fs=(label.length>2?(a.small?9:13):16)*this.canvasScale()*this.view.zoom;return Math.max(a.small?8:11,Math.min(25,fs))},
    atomStroke:v=>Math.max(1.5,v.zoom*1.4),
    background:(ctx,w,h)=>{const g=ctx.createRadialGradient(w*.5,h*.38,5,w*.5,h*.45,Math.max(w,h)*.65);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#eaf1f8');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)},
+   shapes:v=>this.shapes(v),
    onChange:()=>this.syncAxesButton(),
    onAxes:()=>this.syncAxesButton()
   });
@@ -287,6 +290,31 @@ class ModelView{
   OUTER_DIRS.slice(0,m.outerCount||0).forEach(d=>{const s=OUTER_DIST/len3(d);atoms.push({e:'outerCl',x:d[0]*s,y:d[1]*s,z:d[2]*s,label:'Cl⁻',palette:sphereColors.Cl,text:T,px:29})});
   this.view.set({atoms,bonds,prims:[(v,P)=>this.guideItems(v,P),(v,P)=>this.chelateItems(v,P)]});
  }
+ /* WebGL のときの立体の図形：キレート環と補助図形（2D の版は chelateItems と guideItems） */
+ shapes(view){
+  const u=view.unit,out=[],lig=this.lig,g=this.guideShape();
+  if(!lig)return out;   // View を作った直後（build の前）の描画
+  this.chelates.forEach(ch=>{const pts=[];for(let k=0;k<=28;k++)pts.push(bezier3(ch.p,ch.c,ch.q,k/28));out.push({kind:'tube',pts,r:4/u,color:'#0f766e'})});
+  if(!g)return out;
+  if(!g.faces){out.push({kind:'stick',a:lig[0],b:lig[1],r:8/u,color:'#dc2626',opacity:.3});return out}
+  g.edges.forEach((n,key)=>{const[a,b]=key.split('-').map(Number);out.push({kind:'stick',a:lig[a],b:lig[b],r:1.3/u,color:'#dc2626',opacity:1-Math.pow(1-.56,n)})});
+  g.faces.forEach(f=>out.push({kind:'face',pts:f.map(i=>lig[i]),color:'#ef4444',opacity:.08}));
+  return out;
+ }
+ /* 補助図形の面（配位子の番号）と辺（面どうしで共有する数つき）。描かないときは null */
+ guideShape(){
+  const m=this.m;
+  if(!guidesVisible||m.noGuide)return null;
+  let faces;
+  if(m.specialGuide==='fac'||m.specialGuide==='mer')faces=[m.guideIndices];
+  else if(m.geometry==='linear')return{faces:null};
+  else if(m.geometry==='square')faces=[[0,2,1,3]];
+  else if(m.geometry==='tetra')faces=[[0,1,2],[0,1,3],[0,2,3],[1,2,3]];
+  else faces=[[0,2,4],[2,1,4],[1,3,4],[3,0,4],[0,2,5],[2,1,5],[1,3,5],[3,0,5]];
+  const edges=new Map();
+  faces.forEach(f=>f.forEach((a,k)=>{const b=f[(k+1)%f.length],key=a<b?a+'-'+b:b+'-'+a;edges.set(key,(edges.get(key)||0)+1)}));
+  return{faces,edges};
+ }
  /* 3D 座標の点 v が、番号 ids の球の内側（表面の cut 倍まで）にあるか */
  inside(v,ids,cut){const view=this.view,atoms=view.model.atoms;return ids.some(i=>{const a=atoms[i],r=view.R[i]/view.P[i].s;return len3(sub3(v,[a.x,a.y,a.z]))<r*cut})}
  /* 3D の曲線（点の列）を、球に隠れる部分で切って、つながった区間ごとの item にする */
@@ -301,7 +329,7 @@ class ModelView{
   const items=[],zoom=view.zoom,N=28;
   this.chelates.forEach(ch=>{
    const pts=[];for(let k=0;k<=N;k++)pts.push(bezier3(ch.p,ch.c,ch.q,k/N));
-   items.push(...this.pathItems(view,pts,[...ch.ends,...ch.ch2],{draw:(ctx,fx,Q)=>{
+   if(!view.gl)items.push(...this.pathItems(view,pts,[...ch.ends,...ch.ch2],{draw:(ctx,fx,Q)=>{
     ctx.beginPath();Q.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));
     ctx.strokeStyle=fx.tint('#0f766e');ctx.lineWidth=Math.max(7,9*zoom);ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=.78*fx.alpha;ctx.stroke();
    }}));
@@ -311,15 +339,9 @@ class ModelView{
  }
  /* 補助図形。面は1枚ずつ、辺は4つに分けて、それぞれの奥行きで原子と混ぜて描く */
  guideItems(view,P){
-  const m=this.m;
-  if(!guidesVisible||m.noGuide)return[];
-  let faces;
-  if(m.specialGuide==='fac'||m.specialGuide==='mer')faces=[m.guideIndices];
-  else if(m.geometry==='linear')faces=null;
-  else if(m.geometry==='square')faces=[[0,2,1,3]];
-  else if(m.geometry==='tetra')faces=[[0,1,2],[0,1,3],[0,2,3],[1,2,3]];
-  else faces=[[0,2,4],[2,1,4],[1,3,4],[3,0,4],[0,2,5],[2,1,5],[1,3,5],[3,0,5]];
-  const lig=this.lig,items=[];
+  const m=this.m,g=this.guideShape();
+  if(!g||view.gl)return[];
+  const{faces,edges}=g,lig=this.lig,items=[];
   // 中心を通る辺（向かい合う2つの配位子を結ぶ辺）か
   const through=(a,b)=>{const u=lig[a],v=lig[b];return(u[0]*v[0]+u[1]*v[1]+u[2]*v[2])<-.99*len3(u)*len3(v)};
   const edgeItems=(a,b,width,alpha)=>{
@@ -332,8 +354,6 @@ class ModelView{
   };
   if(!faces){edgeItems(0,1,14,.48*.56);return items}
   // 辺は面どうしで共有されるので1回だけ描き、旧版で重ね塗りになっていた濃さに合わせる
-  const edges=new Map();
-  faces.forEach(f=>f.forEach((a,k)=>{const b=f[(k+1)%f.length],key=a<b?a+'-'+b:b+'-'+a;edges.set(key,(edges.get(key)||0)+1)}));
   edges.forEach((n,key)=>{const[a,b]=key.split('-').map(Number);edgeItems(a,b,2.2,1-Math.pow(1-.56,n))});
   faces.forEach(f=>{
    const Q=f.map(i=>P[i+1]),zs=Q.map(q=>q.z);

@@ -1,12 +1,17 @@
 /* ============================================================
-   chem3d.js — 分子の球棒モデルを canvas 2D に描く共通部品
+   chem3d.js — 分子の球棒モデルを描く共通部品
 
    分子系のページ（分子の形・配位化合物・有機立体・置換反応）で
-   共通に使う。three.js は使わない。依存なし・ビルドなし。
-   グローバルに Chem3D を1つだけ出す。
+   共通に使う。ビルドなし。グローバルに Chem3D を1つだけ出す。
+   このファイルは投影・操作・注記と、canvas 2D での描画を受け持つ。
+   chem3d-gl.js（three.js）も読み込むと、原子と結合を WebGL で描く。
+   WebGL が使えない端末では、自動で canvas 2D の描画に戻る。
 
    ■ 読み込み
-     <script src="chem3d.js"></script>   ← ページ本体のスクリプトより前
+     <script src="three-r128.min.js"></script>
+     <script src="chem3d.js"></script>
+     <script src="chem3d-gl.js"></script>   ← ページ本体のスクリプトより前
+     1つ目と3つ目を省くと canvas 2D だけで描く。
 
    ■ いちばん簡単な使い方
      const v = new Chem3D.View(canvas, {
@@ -64,6 +69,8 @@
                axesCorner('auto') … 'bl' 'br' 'tl' 'tr' 'auto'。'auto' は左下で、
                  枠の幅が axesAutoWidth(260) px 未満のときは左上へ移す
                background(ctx, w, h) … 背景を描く関数。既定は白→淡青の放射グラデーション
+     立体      shapes(view, P) … 立体の図形の配列を返す（WebGL のときだけ使う。種類は chem3d-gl.js）
+               floor(true) … 床に落ちる影（WebGL のときだけ）
      フック    prims(view, P) … 奥行き順に混ぜて描く追加の図形（下の「追加の図形」）を返す
                underlay(ctx, view, P) … 背景の直後、奥行き順の描画より前
                overlay(ctx, view, P) … 札（chip・badge）より後、向き表示より前
@@ -115,9 +122,11 @@
      destroy()           同期グループと ResizeObserver から外し、canvas などに付けた
                          イベントハンドラも外す（同じ canvas に View を作り直せる）
      プロパティ: yaw pitch roll zoom w h model P（直近の投影） R（直近の半径 px）
+                 unit（1モデル単位あたりの px。zoom・透視の前） gl（WebGL で描いているか）
 
    ■ その他
      Chem3D.setAxesAll(on)  すべての View の向き表示を切り替える
+     Chem3D.redrawAll()     すべての View を描き直す
      Chem3D.math            投影・結合の切り詰め・札の配置の計算（テスト用）
      Chem3D.color           色の計算（parse, css, mix, shade）
 
@@ -212,7 +221,8 @@
   /* cam: { yaw, pitch, roll, zoom, w, h, unit, persp, pmin, pmax } */
   function project(cam, p) {
     const v = rotate(cam, p);
-    const f = clamp(1 + v[2] * cam.persp, cam.pmin, cam.pmax);
+    // WebGL のときは three.js のカメラと同じ透視の式にして、注記と立体をずらさない
+    const f = cam.gl ? 1 / Math.max(.1, 1 - v[2] * cam.persp) : clamp(1 + v[2] * cam.persp, cam.pmin, cam.pmax);
     const s = cam.unit * cam.zoom * f;
     return { x: cam.w / 2 + v[0] * s, y: cam.h / 2 - v[1] * s, z: v[2], f, s };
   }
@@ -324,9 +334,11 @@
     get cam() {
       return {
         yaw: this.yaw, pitch: this.pitch, roll: this.roll, zoom: this.zoom, w: this.w, h: this.h,
-        unit: this._unit(), persp: this.o.perspective, pmin: this.o.perspClamp[0], pmax: this.o.perspClamp[1],
+        unit: this._unit(), gl: this.gl, persp: this.o.perspective, pmin: this.o.perspClamp[0], pmax: this.o.perspClamp[1],
       };
     }
+    get gl() { return !!(Chem3D.gl && !Chem3D.noGL && Chem3D.gl.ready()); }
+    get unit() { return this._camCache ? this._camCache.unit : this._unit(); }
     _unit() {
       if (this.o.unit) return this.o.unit(this);
       const span = this.model.span || this.o.span;
@@ -614,6 +626,8 @@
     }
     draw() {
       if (!this.w) return;
+      // 解像度の違う画面へ移ったとき（プロジェクターなど）は、大きさを測り直してから描く
+      if (this._dpr && this._dpr !== Math.min(global.devicePixelRatio || 1, 2)) { this.resize(); return; }
       const ctx = this.ctx, o = this.o, m = this.model || {};
       const atoms = m.atoms || [], bonds = m.bonds || [];
       this._camCache = this.cam;
@@ -633,9 +647,11 @@
       P.forEach((q, i) => { if (!atoms[i].hidden) { zmin = Math.min(zmin, q.z - (R[i] / q.s)); zmax = Math.max(zmax, q.z + (R[i] / q.s)); } });
       this._zr = zmin < zmax ? [zmin, zmax] : null;
 
-      const items = [];
-      atoms.forEach((a, i) => { if (!a.hidden) items.push({ z: P[i].z, pri: 2, atom: i }); });
-      bonds.forEach(b => this._bondItems(b, atoms, P, R, items));
+      const items = [], gl = this._camCache.gl;
+      if (!gl) {
+        atoms.forEach((a, i) => { if (!a.hidden) items.push({ z: P[i].z, pri: 2, atom: i }); });
+        bonds.forEach(b => this._bondItems(b, atoms, P, R, items));
+      }
       const addPrims = list => (list || []).forEach(it => {
         if (typeof it === 'function') (it(this, P) || []).forEach(x => x && items.push(x));
         else if (it) items.push(it);
@@ -646,7 +662,16 @@
       items.sort((u, v) => (u.z - v.z) || ((u.pri || 0) - (v.pri || 0)) || (u._n - v._n));
 
       if (o.underlay) { ctx.save(); o.underlay(ctx, this, P); ctx.restore(); }
-      items.forEach(it => {
+      if (gl) {
+        try { this._drawGL(ctx, items); } catch (e) {
+          // WebGL の途中で失敗したら、canvas の状態を初期化して canvas 2D で描き直す
+          console.warn('Chem3D: WebGL の描画に失敗したので canvas 2D で描きます', e);
+          Chem3D.gl.fail(); this._camCache = null;
+          this.c.width = this.c.width; ctx.setTransform(this._dpr, 0, 0, this._dpr, 0, 0);
+          this.draw(); return;
+        }
+      }
+      else items.forEach(it => {
         const fx = this._fx(it.z);
         ctx.save();
         if (it.atom !== undefined) this._drawAtom(ctx, atoms[it.atom], P[it.atom], R[it.atom], it.atom, fx);
@@ -658,6 +683,61 @@
       if (this.showAxes) this._drawAxes(ctx);
       ctx.restore();
       this._camCache = null;
+    }
+
+    /* WebGL で描いた立体の上に、prims と原子の文字を奥から順に重ねる。
+       近い z の prims は1組にまとめ、組ごとに「その z より手前の立体」を重ね直して隠れ方を合わせる */
+    _drawGL(ctx, prims) {
+      const atoms = this.model.atoms || [], P = this.P, R = this.R;
+      const slice = Chem3D.gl.render(this);
+      const zr = this._zr, tol = zr ? (zr[1] - zr[0]) / 8 : .1;
+      const labels = atoms.map((a, i) => ({ i, z: P[i].z + R[i] / P[i].s })).filter(l => !atoms[l.i].hidden && R[l.i] > 0).sort((u, v) => u.z - v.z);
+      let n = 0;
+      const labelsUpTo = z => { while (n < labels.length && labels[n].z <= z) {
+        const l = labels[n++];
+        this._drawAtomLabel(ctx, l.i);
+        if (this._bondOver(l)) slice(l.z);         // 手前を横切る結合を文字の上に描き直す
+      } };
+      for (let k = 0; k < prims.length;) {
+        const z0 = prims[k].z;
+        labelsUpTo(z0);
+        let z1 = z0;
+        for (const k0 = k; k < prims.length && (k === k0 || prims[k].z - z0 <= tol); k++) {
+          ctx.save(); prims[k].draw(ctx, this._fx(prims[k].z), this); ctx.restore();
+          z1 = prims[k].z;
+        }
+        slice(z1);
+      }
+      labelsUpTo(Infinity);
+    }
+    /* 文字 l（{i, z}）の手前を、ほかの原子どうしの結合が横切っているか */
+    _bondOver(l) {
+      const q = this.P[l.i], r = this.R[l.i] * .6, atoms = this.model.atoms;
+      return (this.model.bonds || []).some(b => {
+        const a = this.P[b.a], c = this.P[b.b];
+        if (!a || !c || b.a === l.i || b.b === l.i || atoms[b.a].hidden || atoms[b.b].hidden) return false;
+        let t0 = 0, t1 = 1;                        // 文字より手前にある範囲
+        if (a.z <= l.z && c.z <= l.z) return false;
+        const tz = (l.z - a.z) / (c.z - a.z);
+        if (a.z <= l.z) t0 = tz; else if (c.z <= l.z) t1 = tz;
+        const dx = c.x - a.x, dy = c.y - a.y, t = clamp(((q.x - a.x) * dx + (q.y - a.y) * dy) / (dx * dx + dy * dy || 1), t0, t1);
+        return Math.hypot(a.x + dx * t - q.x, a.y + dy * t - q.y) < r + (b.width ?? this.o.bondWidth);
+      });
+    }
+    /* 原子の文字と飾り。手前にある原子の円の中には描かない */
+    _drawAtomLabel(ctx, i) {
+      const atoms = this.model.atoms, P = this.P, R = this.R, a = atoms[i], q = P[i], r = R[i];
+      ctx.save();
+      for (let j = 0; j < atoms.length; j++) {
+        if (j === i || atoms[j].hidden || (atoms[j].alpha ?? 1) < .5 || P[j].z <= q.z) continue;
+        if (Math.hypot(P[j].x - q.x, P[j].y - q.y) >= R[j] + r * 1.4) continue;
+        ctx.beginPath(); ctx.rect(0, 0, this.w, this.h);
+        ctx.moveTo(P[j].x + R[j], P[j].y); ctx.arc(P[j].x, P[j].y, R[j], 0, Math.PI * 2);
+        ctx.clip('evenodd');
+      }
+      ctx.globalAlpha = a.alpha ?? 1;
+      this._atomText(ctx, a, q, r, i, this._fx(q.z));
+      ctx.restore();
     }
 
     _bondItems(b, atoms, P, R, items) {
@@ -772,7 +852,10 @@
       ctx.strokeStyle = fx.tint(S.ring);
       ctx.lineWidth = o.atomStroke ? o.atomStroke(this) : Math.max(1, 1.4 * this.zoom);
       ctx.stroke();
-      const label = S.label;
+      this._atomText(ctx, a, q, r, i, fx);
+    }
+    _atomText(ctx, a, q, r, i, fx) {
+      const o = this.o, S = this._atomStyle(a), label = S.label;
       if (label) {
         const fs = o.labelSize ? o.labelSize(a, r, label) : Math.max(9, r * (label.length > 2 ? .52 : .78));
         ctx.font = `${o.labelWeight} ${fs.toFixed(1)}px ${o.labelFont}`;
@@ -927,6 +1010,7 @@
   const Chem3D = {
     View,
     polygon, segment, arrow,
+    redrawAll() { allViews.forEach(v => v.draw()); },
     setAxesAll(on) { allViews.forEach(v => v.setAxes(on)); },
     math: { rotate, unrotate, project, clipBond, placeTag, fogColor },
     color: { parse: parseColor, css, mix, shade, luminance },
