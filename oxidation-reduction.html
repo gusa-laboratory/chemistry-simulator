@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>酸化還元｜Interactive Lab</title>
+<meta name="description" content="酸化還元を電子の移動で説明する授業用教材。電子の受け渡し、酸化数、反応式の係数、イオン化傾向から、ダニエル電池・リチウムイオン電池・燃料電池までつなげる。">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="print.css" media="print">
+<style>
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
+  :root{ --ox:#dc2626; --rd:#1d4ed8; }   /* 放す＝酸化、受け取る＝還元（全タブ共通） */
+  .kind{display:block;color:var(--t-blue-deep);font-size:22px;font-weight:800;line-height:1.35}
+  .eqs{display:grid;gap:6px;font-size:15px;font-weight:700;line-height:1.55}
+  .eqs span{display:block}
+  .ox{color:var(--ox)} .rd{color:var(--rd)}
+  .eqs small{display:block;font-size:12px;font-weight:800}
+  .count{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
+  .count output{min-width:1.4em;text-align:center;font-size:18px}
+</style>
+</head>
+<body class="lab">
+<header>
+  <div class="header-row">
+    <div class="title-block">
+      <a class="back-link" href="index.html">← 一覧に戻る</a>
+      <h1>酸化還元</h1>
+    </div>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="学習テーマ">
+    <button type="button" role="tab" aria-selected="true"  data-tab="give">① 電子の受け渡し</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="num">② 酸化数</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="bal">③ 電子の数を合わせる</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="ion">④ イオン化傾向</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="cell">⑤ 電池</button>
+  </nav>
+</header>
+
+<!-- 図で使うグラデーション。隠れたタブの中に置くと効かなくなるので、ここにまとめる -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+
+<main>
+  <!-- ① 電子の受け渡し -->
+  <section class="panel active" id="panel-give">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-give" viewBox="0 0 760 430" role="img" aria-label="一方の原子が電子を放し、もう一方が受け取る図"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2 id="give-name"></h2>
+          <span class="kind" id="give-eq"></span>
+          <p class="verdict" id="give-verdict" aria-live="polite"></p>
+        </div>
+        <div class="card">
+          <h2>電子 e⁻ を含む式</h2>
+          <div class="eqs" id="give-half"></div>
+          <p class="note">電子を放す＝<b class="ox">酸化される</b>。電子を受け取る＝<b class="rd">還元される</b>。2つは必ず同時に起こる。</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="give-pick" role="group" aria-label="反応"></div>
+      <button class="btn primary" id="give-play" type="button"></button>
+      <button class="btn" type="button" data-motion>一時停止</button>
+    </div>
+  </section>
+
+  <!-- ② 酸化数 -->
+  <section class="panel" id="panel-num">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-num" viewBox="0 0 760 430" role="img" aria-label="共有電子対を割り当てて酸化数を求める図"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2 id="num-name"></h2>
+          <div class="readout" id="num-list"></div>
+          <p class="verdict" id="num-verdict" aria-live="polite"></p>
+        </div>
+        <div class="card">
+          <h2>酸化数の決まり</h2>
+          <div class="readout">
+            <span class="k">単体の原子</span><span class="v">0</span>
+            <span class="k">単原子イオン</span><span class="v">イオンの電荷</span>
+            <span class="k">化合物中の H</span><span class="v">+1</span>
+            <span class="k">化合物中の O</span><span class="v">−2（H₂O₂ では −1）</span>
+            <span class="k">全部の合計</span><span class="v">粒子の電荷</span>
+          </div>
+          <p class="note">共有結合の電子は、完全に移ってはいない。酸化数は「移ったとみなして」数える約束。</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="num-pick" role="group" aria-label="物質"></div>
+      <button class="btn primary" id="num-play" type="button"></button>
+    </div>
+  </section>
+
+  <!-- ③ 電子の数を合わせる -->
+  <section class="panel" id="panel-bal">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-bal" viewBox="0 0 760 430" role="img" aria-label="還元剤が放す電子と、酸化剤が受け取る電子の数を比べる図"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2>電子の数</h2>
+          <span class="kind" id="bal-kind" aria-live="polite"></span>
+          <p class="verdict" id="bal-verdict"></p>
+        </div>
+        <div class="card">
+          <h2>電子 e⁻ を含む式</h2>
+          <div class="eqs" id="bal-half"></div>
+          <p class="note">水溶液は硫酸などで酸性にしてある。</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="bal-red" role="group" aria-label="還元剤"></div>
+      <div class="count"><span class="ox">還元剤</span><button class="btn" type="button" data-c="r-" aria-label="還元剤を減らす">−</button><output id="bal-r"></output><button class="btn" type="button" data-c="r+" aria-label="還元剤を増やす">＋</button></div>
+      <div class="seg" id="bal-ox" role="group" aria-label="酸化剤"></div>
+      <div class="count"><span class="rd">酸化剤</span><button class="btn" type="button" data-c="o-" aria-label="酸化剤を減らす">−</button><output id="bal-o"></output><button class="btn" type="button" data-c="o+" aria-label="酸化剤を増やす">＋</button></div>
+      <button class="btn primary" id="bal-fit" type="button">答えを見る</button>
+    </div>
+  </section>
+
+  <!-- ④ イオン化傾向 -->
+  <section class="panel" id="panel-ion">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-ion" viewBox="0 0 760 430" role="img" aria-label="金属板を水溶液に入れたときの電子の移動"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2 id="ion-name"></h2>
+          <span class="kind" id="ion-kind" aria-live="polite"></span>
+          <p class="verdict" id="ion-verdict"></p>
+        </div>
+        <div class="card">
+          <h2>電子 e⁻ を含む式</h2>
+          <div class="eqs" id="ion-half"></div>
+          <p class="note">イオン化傾向＝水溶液中で、金属が電子を放して陽イオンになろうとする性質。</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="ctrl"><label>金属板</label><div class="seg" id="ion-m" role="group" aria-label="金属板"></div></div>
+      <div class="ctrl"><label>水溶液中のイオン</label><div class="seg" id="ion-s" role="group" aria-label="水溶液中のイオン"></div></div>
+      <button class="btn primary" id="ion-play" type="button"></button>
+      <button class="btn" type="button" data-motion>一時停止</button>
+    </div>
+  </section>
+
+  <!-- ⑤ 電池 -->
+  <section class="panel" id="panel-cell">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-cell" viewBox="0 0 760 430" role="img" aria-label="電池の中のイオンの動きと、導線を通る電子の動き"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2 id="cell-name"></h2>
+          <span class="kind" id="cell-kind" aria-live="polite"></span>
+          <p class="verdict" id="cell-verdict"></p>
+          <div class="readout" id="cell-read" style="margin-top:10px"></div>
+        </div>
+        <div class="card">
+          <h2>両極の反応</h2>
+          <div class="eqs" id="cell-half"></div>
+          <p class="note" id="cell-note"></p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="cell-pick" role="group" aria-label="電池"></div>
+      <div class="seg" id="cell-dir" role="group" aria-label="放電と充電"><button type="button" data-d="1" aria-pressed="true">放電</button><button type="button" data-d="-1" aria-pressed="false">充電</button></div>
+      <button class="btn" type="button" data-motion>一時停止</button>
+    </div>
+  </section>
+</main>
+
+<script src="ui.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const lerp = (a, b, k) => a + (b - a) * k;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+const INK = '#172033', INK2 = '#526078', DEEP = '#173b75', OX = '#dc2626', RD = '#1d4ed8', SUM = '#c2410c';
+const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+
+/* ---- SVG の部品 ---- */
+const COL = { H: ['#f1f5f9', INK], C: ['#64748b', '#fff'], N: ['#3b82f6', '#fff'], O: ['#ef4444', '#fff'], Cl: ['#4ade80', INK], Na: ['#a78bfa', INK], Mg: ['#a3b8cc', INK], S: ['#facc15', INK],
+  Mn: ['#a855c7', '#fff'], Cr: ['#f59e0b', INK], Fe: ['#b98a6a', INK], I: ['#9b6fd6', '#fff'], Zn: ['#94a7bd', INK], Cu: ['#cd7f45', INK], Ag: ['#d5dde6', INK], Li: ['#f0a6d8', INK] };
+const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(hex.slice(i, i + 2), 16), k > 0 ? 255 : 0, Math.abs(k))).toString(16).padStart(2, '0')).join('');
+$('defs').innerHTML = Object.entries(COL).map(([k, a]) => `<radialGradient id="a-${k}" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="${shade(a[0], .75)}"/><stop offset=".5" stop-color="${a[0]}"/><stop offset="1" stop-color="${shade(a[0], -.2)}"/></radialGradient>`).join('');
+let FK = 1;                                   // 小さい画面で文字だけ大きくする倍率
+const fitFont = svg => { const k = svg.clientWidth / svg.viewBox.baseVal.width; FK = k > 0 ? clamp(.72 / k, 1, 1.45) : 1; };
+const n1 = v => (+v).toFixed(1);
+const txt = (s, x, y, o = {}) => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${o.a || 'middle'}" font-size="${n1((o.size || 15) * (o.fix ? 1 : FK))}" font-weight="${o.w || 800}" fill="${o.fill || INK}" stroke="#fff" stroke-width="${o.sw ?? 4}" stroke-linejoin="round" paint-order="stroke" opacity="${(+(o.op ?? 1)).toFixed(2)}" pointer-events="none">${s}</text>`;
+const atom = (el, x, y, r, label = el, op = 1) => `<g opacity="${op.toFixed(2)}"><circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="url(#a-${el})" stroke="${shade(COL[el][0], -.4)}" stroke-width="1.3"/>${txt(label, x, y + r * .26, { size: Math.min(r * .78, r * 2.7 / Math.max(2, label.length)), fill: COL[el][1], sw: 0, fix: 1 })}</g>`;
+const elec = (x, y, r = 8, op = 1) => `<g opacity="${op.toFixed(2)}"><circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="#fde047" stroke="#a16207" stroke-width="1.6"/><path d="M${n1(x - r * .45)} ${n1(y)}h${n1(r * .9)}" stroke="#713f12" stroke-width="1.8" stroke-linecap="round"/></g>`;
+const slot = (x, y, r = 8) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${r}" fill="#fff" stroke="${RD}" stroke-width="1.6" stroke-dasharray="3.4 2.6"/>`;
+const arrow = (x1, y1, x2, y2, col, w = 4) => { const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, h = 9 + w; return `<path d="M${n1(x1)} ${n1(y1)}L${n1(x2 - ux * h)} ${n1(y2 - uy * h)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/><path d="M${n1(x2)} ${n1(y2)}L${n1(x2 - ux * h - uy * h * .55)} ${n1(y2 - uy * h + ux * h * .55)}L${n1(x2 - ux * h + uy * h * .55)} ${n1(y2 - uy * h - ux * h * .55)}z" fill="${col}"/>`; };
+/* 電子の帳簿：放した数と受け取った数（①④共通） */
+function ledger(out, got, all, y) {
+  const row = (n, x, d, col, s, a) => { let g = txt(`${s} ${n}個`, x, y + 5, { a, size: 15, fill: col }); for (let i = 0; i < n; i++) g += elec(x + d * ((d > 0 || FK > 1.15 ? 92 : 112) * FK + 8 + i * 20), y, 7.5); return g; };
+  return `<rect x="70" y="${y - 21}" width="620" height="42" rx="12" fill="#f8fbff" stroke="#d8e1ed"/>` + row(out, 86, 1, OX, '放した', 'start') + row(got, 674, -1, RD, FK > 1.15 ? '受取' : '受け取った', 'end') + (got === all ? txt('＝', 380, y + 8, { size: 22, fill: SUM }) : '');
+}
+const half = rows => rows.map(([c, h, s]) => `<span class="${c}"><small>${h}</small>${s}</span>`).join('');
+
+/* ===== ① 電子の受け渡し ===== */
+const GIVE = [
+  { l: 'Mg と O₂', n: 'マグネシウムの燃焼', eq: '2Mg + O₂ → 2MgO', e: 4, v: '酸素と結びつくと酸化。このとき Mg は電子を放し、O が受け取っている。', o: '2Mg → 2Mg²⁺ + 4e⁻', r: 'O₂ + 4e⁻ → 2O²⁻',
+    d: [['Mg', 200, 115, 36, 344, 115, 27, 'Mg²⁺'], ['Mg', 200, 255, 36, 344, 255, 27, 'Mg²⁺']], a: [['O', 530, 163, 530, 115, 28, 409, 115, 38, 'O', 'O²⁻'], ['O', 530, 207, 530, 255, 28, 409, 255, 38, 'O', 'O²⁻']] },
+  { l: 'Cu と Cl₂', n: '銅と塩素の反応', eq: 'Cu + Cl₂ → CuCl₂', e: 2, v: '酸素は出てこない。それでも電子の動きは Mg の燃焼と同じ。だから Cu は「酸化された」という。', o: 'Cu → Cu²⁺ + 2e⁻', r: 'Cl₂ + 2e⁻ → 2Cl⁻',
+    d: [['Cu', 200, 185, 38, 380, 185, 28, 'Cu²⁺']], a: [['Cl', 530, 158, 530, 115, 32, 313, 185, 40, 'Cl', 'Cl⁻'], ['Cl', 530, 212, 530, 255, 32, 447, 185, 40, 'Cl', 'Cl⁻']] },
+  { l: 'Cu と Ag⁺', n: '銅と硝酸銀水溶液の反応', eq: 'Cu + 2Ag⁺ → Cu²⁺ + 2Ag', e: 2, v: 'イオンが相手でも同じ。Ag⁺ は1個ずつしか受け取れないので、Ag⁺ は2個いる。', o: 'Cu → Cu²⁺ + 2e⁻', r: '2Ag⁺ + 2e⁻ → 2Ag',
+    d: [['Cu', 200, 185, 38, 200, 185, 28, 'Cu²⁺']], a: [['Ag', 530, 115, 530, 115, 30, 530, 148, 38, 'Ag⁺', 'Ag'], ['Ag', 530, 255, 530, 255, 30, 530, 222, 38, 'Ag⁺', 'Ag']] }];
+let gSel = 0, gK = 0, gTo = 0;
+const fly = (i, n, k) => smooth(.1 + i * .3 / n, .34 + i * .3 / n, k);
+function drawGive() {
+  const m = GIVE[gSel], n = m.e, nd = n / m.d.length, na = n / m.a.length, mv = smooth(.7, 1, gK), sp = smooth(0, .12, gK); let g = '', out = 0, got = 0;
+  const F = Array.from({ length: n }, (_, i) => fly(i, n, gK)); F.forEach(f => { if (f > .02) out++; if (f >= 1) got++; });
+  g += txt('電子を放す ＝ 酸化', 200, 42, { size: 17, fill: OX }) + txt('受け取る ＝ 還元', 545, 42, { size: 17, fill: RD });
+  const D = m.d.map(([el, x, y, r, xf, yf, rf, lb], j) => { const q = F.slice(j * nd, j * nd + nd).reduce((s, f) => s + f, 0) / nd; return { el, x: lerp(x, xf, mv), y: lerp(y, yf, mv), r: lerp(r, rf, q), lb: q >= 1 ? lb : el }; });
+  const A = m.a.map(([el, x0, y0, x1, y1, r, xf, yf, rf, l0, l1], j) => { const q = F.slice(j * na, j * na + na).reduce((s, f) => s + f, 0) / na; return { el, x: lerp(lerp(x0, x1, sp), xf, mv), y: lerp(lerp(y0, y1, sp), yf, mv), r: lerp(r, rf, q), lb: q >= 1 ? l1 : l0 }; });
+  [...D, ...A].forEach(p => { g += atom(p.el, p.x, p.y, p.r, p.lb); });
+  F.forEach((f, i) => {
+    const d = D[Math.floor(i / nd)], a = A[Math.floor(i / na)], u = (nd > 1 ? (i % nd ? 26 : -26) : 0) * Math.PI / 180, w = (-90 + (na > 1 ? (i % na ? 28 : -28) : 0)) * Math.PI / 180;
+    const x0 = d.x + (d.r + 10) * Math.cos(u), y0 = d.y + (d.r + 10) * Math.sin(u), x1 = a.x + (a.r + 9) * Math.cos(w), y1 = a.y + (a.r + 9) * Math.sin(w);
+    g += elec(lerp(x0, x1, f), lerp(y0, y1, f) - 34 * Math.sin(Math.PI * f), 9);
+  });
+  g += ledger(out, got, n, 346) + txt(m.eq, 380, 408, { size: 20, fill: DEEP });
+  $('fig-give').innerHTML = g;
+}
+function textGive() {
+  const m = GIVE[gSel]; $('give-name').textContent = m.n; $('give-eq').textContent = m.eq; $('give-verdict').textContent = m.v;
+  $('give-half').innerHTML = half([['ox', '酸化される（還元剤）', m.o], ['rd', '還元される（酸化剤）', m.r]]); $('give-play').textContent = gTo ? '↺ もどす' : '▶ 電子を渡す';
+}
+
+/* ===== ② 酸化数：共有電子対を、電気陰性度の大きい原子に割り当てて数える =====
+   酸化数 ＝ 価電子の数 − 割り当てられた電子の数。at: [元素, x, y, 非共有電子対の向き(度)]、b: [原子, 原子, 共有電子対の数] */
+const EN = { H: 2.20, C: 2.55, N: 3.04, O: 3.44, Cl: 3.16, Na: 0.93 }, VAL = { H: 1, C: 4, N: 5, O: 6, Cl: 7, Na: 1 };
+const NUM = [
+  { f: 'H₂', n: '水素', at: [['H', 300, 180, []], ['H', 460, 180, []]], b: [[0, 1, 1]], v: '同じ原子どうしなら、電子は1個ずつ分ける。増減がないので 0。' },
+  { f: 'NaCl', n: '塩化ナトリウム', at: [['Na', 290, 180, []], ['Cl', 460, 180, [-90, 0, 90]]], b: [[0, 1, 1]], v: 'イオン結合では、電子が実際に Na から Cl へ移っている。酸化数はイオンの電荷と同じ。' },
+  { f: 'H₂O', n: '水', at: [['O', 380, 135, [-130, -50]], ['H', 265, 225, []], ['H', 495, 225, []]], b: [[0, 1, 1], [0, 2, 1]], v: 'O は H より電気陰性度が大きい。O は2個多く、H は1個少なく数える。' },
+  { f: 'CO₂', n: '二酸化炭素', at: [['C', 380, 180, []], ['O', 215, 180, [120, 240]], ['O', 545, 180, [-60, 60]]], b: [[0, 1, 2], [0, 2, 2]], v: 'C の価電子4個は、すべて O のものとして数える。' },
+  { f: 'CH₄', n: 'メタン', at: [['C', 380, 178, []], ['H', 250, 178, []], ['H', 510, 178, []], ['H', 380, 62, []], ['H', 380, 294, []]], b: [[0, 1, 1], [0, 2, 1], [0, 3, 1], [0, 4, 1]], v: 'C は H より電気陰性度が少し大きい。CO₂ では +4 の C が、CH₄ では −4 になる。' },
+  { f: 'H₂O₂', n: '過酸化水素', at: [['O', 305, 180, [-75, 100]], ['O', 455, 180, [105, -80]], ['H', 185, 115, []], ['H', 575, 245, []]], b: [[0, 1, 1], [0, 2, 1], [1, 3, 1]], v: 'O どうしの電子対は1個ずつ分ける。だから O はふつうの −2 ではなく −1。' },
+  { f: 'MnO₄⁻', n: '過マンガン酸イオン', rule: ['Mn', 1, 'O', 4, -2, -1], v: 'O を −2 として合計を −1 に合わせると、Mn は +7。電子を受け取りやすく、強い酸化剤になる。' },
+  { f: 'Cr₂O₇²⁻', n: '二クロム酸イオン', rule: ['Cr', 2, 'O', 7, -2, -2], v: 'O を −2 として合計を −2 に合わせる。Cr は2個あるので、1個あたり +6。' }];
+let nSel = 2, nK = 0, nTo = 0;
+const numCalc = m => m.rule ? { [m.rule[0]]: (m.rule[5] - m.rule[3] * m.rule[4]) / m.rule[1], [m.rule[2]]: m.rule[4] } : m.at.map(([el, , , lp], i) => VAL[el] - 2 * lp.length - m.b.reduce((s, [p, q, o]) => { if (p !== i && q !== i) return s; const d = EN[el] - EN[m.at[p === i ? q : p][0]]; return s + (Math.abs(d) < .01 ? o : d > 0 ? 2 * o : 0); }, 0));
+const oxCol = v => (v > 0 ? OX : v < 0 ? RD : INK2);
+function drawNum() {
+  const m = NUM[nSel], k = smooth(0, 1, nK); let g = '';
+  if (m.rule) {
+    const [X, nx, , no, zo, tot] = m.rule, c = numCalc(m)[X], xs = nx > 1 ? [295, 465] : [380];
+    const os = nx > 1 ? [[380, 118], [225, 80], [180, 185], [262, 262], [535, 80], [580, 185], [498, 262]] : [[270, 160], [490, 160], [380, 62], [380, 258]];
+    os.forEach(([x, y]) => xs.forEach(q => { if (Math.hypot(q - x, 160 - y) < 125) g += `<path d="M${q} 160L${x} ${y}" stroke="#cbd5e1" stroke-width="7"/>`; }));
+    os.forEach(([x, y]) => { g += atom('O', x, y, 27) + txt('−2', x + (nx > 1 && x === 380 ? 0 : x < 380 ? -40 : 40), y + (nx > 1 && x === 380 ? -36 : 6), { size: 17, fill: RD }); });
+    xs.forEach(x => { g += atom(X, x, 160, 34) + txt(k > .9 ? sgn(c) : '？', x + (nx > 1 ? (x < 380 ? 44 : -44) : 40), nx > 1 ? 210 : 126, { size: 23, fill: OX }); });
+    g += txt(`${nx > 1 ? nx + ' × ' : ''}x ＋ ${no} × (−2) ＝ ${sgn(tot)}`, 380, 338, { size: 22, fill: INK2 }) + (k > .9 ? txt(`x ＝ ${sgn(c)}`, 380, 374, { size: 24, fill: OX }) : '') + txt(`${m.n} ${m.f}`, 380, 415, { size: 18, fill: DEEP });
+  } else {
+    const ox = numCalc(m), rad = a => 34 + (a === 'H' ? -6 : 0);
+    m.at.forEach(([el, x, y], i) => { if (k > 0) g += `<circle cx="${x}" cy="${y}" r="${rad(el) + 26}" fill="${oxCol(ox[i])}" opacity="${(.11 * k).toFixed(3)}"/>`; });
+    m.at.forEach(([el, x, y]) => { g += atom(el, x, y, rad(el)); });
+    m.at.forEach(([el, x, y, lp]) => lp.forEach(a => { const t = a * Math.PI / 180, r = rad(el) + 13, u = 9.5; [-1, 1].forEach(s => { g += elec(x + r * Math.cos(t) - s * u * Math.sin(t), y + r * Math.sin(t) + s * u * Math.cos(t), 7.5); }); }));
+    m.b.forEach(([p, q, o]) => {
+      const [A, x1, y1] = m.at[p], [B, x2, y2] = m.at[q], L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, d = EN[A] - EN[B], a = rad(A) + 13, b = L - rad(B) - 13, mid = (a + b) / 2;
+      for (let j = 0; j < o; j++) [-1, 1].forEach(s => {   // 電子対は結合に直角に並べる。同じ元素どうしは1個ずつに分ける
+        const off = o > 1 ? (j ? 15 : -15) : 0, to = Math.abs(d) < .01 ? (s < 0 ? a : b) : d > 0 ? a : b, al = lerp(mid + (o > 1 ? s * 9 : 0), to, k), pe = o > 1 ? lerp(off, off + s * 8, k) : s * lerp(9.5, Math.abs(d) < .01 ? 0 : 9.5, k);
+        g += elec(x1 + ux * al - uy * pe, y1 + uy * al + ux * pe, 7.5);
+      });
+    });
+    if (k > .9) m.at.forEach(([el, x, y], i) => { const up = m.f === 'CH₄' ? (i === 0 ? [62, -48] : i < 3 ? [0, 62] : [52, 8]) : m.f === 'H₂O₂' ? (i < 2 ? [i ? 48 : -48, i ? -46 : 58] : [0, i === 2 ? -44 : 58]) : m.f === 'H₂O' ? (i ? [0, 60] : [0, 84]) : [0, 82]; g += txt(sgn(ox[i]), x + up[0], y + up[1], { size: 25, fill: oxCol(ox[i]) }); });
+    g += txt(k > .9 ? '合計 0' : '黄色は価電子', 380, 372, { size: 16, fill: INK2 }) + txt(`${m.n} ${m.f}`, 380, 415, { size: 18, fill: DEEP });
+  }
+  $('fig-num').innerHTML = g;
+}
+function textNum() {
+  const m = NUM[nSel], done = nK >= 1; $('num-name').textContent = `${m.n} ${m.f}`; const c = numCalc(m), seen = {};
+  const rows = m.rule ? Object.entries(c) : m.at.map((a, i) => [a[0], c[i]]).filter(([e]) => !seen[e] && (seen[e] = 1));
+  $('num-list').innerHTML = rows.map(([e, v]) => `<span class="k">${e} の酸化数</span><span class="v" style="color:${done ? oxCol(v) : 'inherit'}">${done ? sgn(v) : '？'}</span>`).join('');
+  $('num-verdict').textContent = done ? m.v : m.rule ? 'O を −2 として、合計が粒子の電荷になるように求める。' : '共有電子対を、電気陰性度の大きい原子のものとして数えると？';
+  $('num-play').textContent = nTo ? '↺ もどす' : m.rule ? '▶ 計算する' : '▶ 電子を割り当てる';
+}
+
+/* ===== ③ 電子の数を合わせる：式は左辺 l・右辺 r の係数で持ち、足して両辺の共通分を消す ===== */
+const REDS = [
+  { f: 'Fe²⁺', el: 'Fe', e: 1, l: { 'Fe²⁺': 1 }, r: { 'Fe³⁺': 1 } },
+  { f: 'H₂O₂', el: 'O', e: 2, l: { 'H₂O₂': 1 }, r: { 'O₂': 1, 'H⁺': 2 } },
+  { f: '(COOH)₂', el: 'C', e: 2, l: { '(COOH)₂': 1 }, r: { 'CO₂': 2, 'H⁺': 2 } },
+  { f: '2I⁻', el: 'I', e: 2, l: { 'I⁻': 2 }, r: { 'I₂': 1 } }];
+const OXS = [
+  { f: 'MnO₄⁻', el: 'Mn', e: 5, l: { 'MnO₄⁻': 1, 'H⁺': 8 }, r: { 'Mn²⁺': 1, 'H₂O': 4 } },
+  { f: 'Cr₂O₇²⁻', el: 'Cr', e: 6, l: { 'Cr₂O₇²⁻': 1, 'H⁺': 14 }, r: { 'Cr³⁺': 2, 'H₂O': 7 } },
+  { f: 'Cl₂', el: 'Cl', e: 2, l: { 'Cl₂': 1 }, r: { 'Cl⁻': 2 } }];
+const gcd = (a, b) => (b ? gcd(b, a % b) : a), side = o => Object.entries(o).map(([s, n]) => (n > 1 ? n : '') + s).join(' + ');
+const halfEq = (x, ox) => ox ? `${side(x.l)} + ${x.e > 1 ? x.e : ''}e⁻ → ${side(x.r)}` : `${side(x.l)} → ${side(x.r)} + ${x.e > 1 ? x.e : ''}e⁻`;
+const fitN = (r, o) => { const g = gcd(r.e, o.e); return [o.e / g, r.e / g]; };       // [還元剤, 酸化剤] の最小の組
+function total(r, o) {
+  const [a, b] = fitN(r, o), net = {}, add = (m, k) => Object.entries(m).forEach(([s, n]) => { net[s] = (net[s] || 0) + n * k; });
+  add(o.l, -b); add(r.l, -a); add(o.r, b); add(r.r, a); const L = {}, R = {}, d = Object.values(net).filter(Boolean).reduce((p, q) => gcd(p, Math.abs(q)), 0);
+  for (const s in net) if (net[s] < 0) L[s] = -net[s] / d; else if (net[s]) R[s] = net[s] / d; return [L, R];
+}
+let bR = 1, bO = 0, cR = 1, cO = 1, bT = 1;
+function drawBal() {
+  const r = REDS[bR], o = OXS[bO], out = cR * r.e, need = cO * o.e, k = bT, ry = n => i => 190 + (i - (n - 1) / 2) * Math.min(52, 262 / n); let g = '';
+  g += txt('還元剤：電子を放す', 170, 34, { size: 16, fill: OX }) + txt('酸化剤：受け取る', 590, 34, { size: 16, fill: RD });
+  const yr = ry(cR), yo = ry(cO), chip = (x, y, el, f, col) => `<rect x="${x - 58}" y="${n1(y - 19)}" width="116" height="38" rx="19" fill="${shade(COL[el][0], .62)}" stroke="${col}" stroke-width="2"/>${txt(f, x, y + 6.5, { size: 18, sw: 0, fix: 1 })}`;
+  const S = []; for (let j = 0; j < cO; j++) { g += chip(655, yo(j), o.el, o.f, RD); for (let i = 0; i < o.e; i++) { const p = [580 - (o.e - 1 - i) * 21, yo(j)]; S.push(p); g += slot(...p, 8.5); } }
+  let q = 0; for (let j = 0; j < cR; j++) { g += chip(105, yr(j), r.el, r.f, OX); for (let i = 0; i < r.e; i++, q++) { const x = 182 + i * 21, y = yr(j), f = q < need ? smooth(q / out * .4, q / out * .4 + .6, k) : 0, s = S[q] || [x, y]; g += elec(lerp(x, s[0], f), lerp(y, s[1], f), 8.5); } }
+  const d = out - need; g += txt(`放す ${out}個`, 170, 364, { size: 18, fill: OX }) + txt(`受け取れる ${need}個`, 590, 364, { size: 18, fill: RD });
+  g += txt(d ? (d > 0 ? `${d}個あまる` : `${-d}個たりない`) : 'ぴったり', 380, 364, { size: 20, fill: d ? INK2 : SUM });
+  if (!d) { const [L, R] = total(r, o); g += txt(`${side(L)} → ${side(R)}`, 380, 412, { size: FK > 1.15 ? 14.5 : 19, fill: DEEP }); }
+  $('fig-bal').innerHTML = g;
+}
+function textBal() {
+  const r = REDS[bR], o = OXS[bO], d = cR * r.e - cO * o.e, [a, b] = fitN(r, o); $('bal-r').textContent = cR; $('bal-o').textContent = cO;
+  $('bal-kind').textContent = d ? (d > 0 ? '電子があまっている' : '電子がたりない') : `${r.f} ： ${o.f} ＝ ${a} ： ${b}`;
+  $('bal-verdict').textContent = d ? '放す数と受け取る数がそろうまで、粒子を増やそう。' : `放した電子と受け取った電子の数が等しい。この比が、そのまま反応式の係数になる。${r.f === '2I⁻' ? '（I⁻ は2個で1組）' : ''}`;
+  $('bal-half').innerHTML = half([['ox', '還元剤', halfEq(r, 0)], ['rd', '酸化剤', halfEq(o, 1)]]);
+  document.querySelectorAll('[data-c]').forEach(el => { const n = el.dataset.c[0] === 'r' ? cR : cO; el.disabled = el.dataset.c[1] === '-' ? n <= 1 : n >= 6; });
+}
+
+/* ===== ④ イオン化傾向 ===== */
+const ROW = ['Li', 'K', 'Ca', 'Na', 'Mg', 'Al', 'Zn', 'Fe', 'Ni', 'Sn', 'Pb', 'H₂', 'Cu', 'Hg', 'Ag', 'Pt', 'Au'];
+const MET = [['Mg', 2, 'マグネシウム'], ['Zn', 2, '亜鉛'], ['Fe', 2, '鉄'], ['Cu', 2, '銅'], ['Ag', 1, '銀']], CAT = [['Zn', 'Zn²⁺', 2], ['Fe', 'Fe²⁺', 2], ['H', 'H⁺', 1], ['Cu', 'Cu²⁺', 2], ['Ag', 'Ag⁺', 1]];
+let iM = 1, iS = 3, iK = 0, iTo = 0;
+const rank = s => ROW.indexOf(s === 'H' ? 'H₂' : s), ionOK = () => rank(MET[iM][0]) < rank(CAT[iS][0]);
+function drawIon(t) {
+  const [M] = MET[iM], [X, Xi, z] = CAT[iS], ok = ionOK(), n = 2 / z, k = iK, rm = rank(M), rx = rank(X), col = X === 'Cu' ? '#d3e6fd' : '#ecf5fb'; let g = '';
+  ROW.forEach((s, i) => { const on = i === rm || i === rx, x = 46 + i * 41.8; g += (on ? `<rect x="${n1(x - 19)}" y="24" width="38" height="28" rx="8" fill="${i === rm ? '#fee2e2' : '#dbeafe'}" stroke="${i === rm ? OX : RD}" stroke-width="2"/>` : '') + txt(s, x, 44, { size: 16, fill: on ? INK : '#94a3b8', sw: 0, fix: 1 }); });
+  g += txt('← 電子を放しやすい', 30, 78, { a: 'start', size: 13, fill: INK2, sw: 0 }) + txt('放しにくい →', 730, 78, { a: 'end', size: 13, fill: INK2, sw: 0 });
+  g += `<path d="M190 160H570V332a14 14 0 0 1-14 14H204a14 14 0 0 1-14-14z" fill="${col}"/><path d="M190 118V332a14 14 0 0 0 14 14H556a14 14 0 0 0 14-14V118" fill="none" stroke="#94a3b8" stroke-width="3"/>`;
+  g += `<rect x="262" y="100" width="56" height="226" rx="4" fill="${COL[M][0]}" stroke="${shade(COL[M][0], -.35)}" stroke-width="2"/>` + txt(M, 290, 128, { size: 20, sw: 0 });
+  const wob = i => [4 * Math.sin(t * 1.4 + i * 2), 4 * Math.cos(t * 1.1 + i * 1.7)];
+  [[440, 300], [535, 205], [535, 300]].forEach(([x, y], i) => { const w = wob(i + 3); g += atom(X, x + w[0], y + w[1], X === 'H' ? 17 : 21, Xi); });
+  if (ok) {                                       // 金属原子が電子2個を板に残して溶け、電子は板の中を通って相手のイオンへ
+    const a = smooth(.08, .36, k), b = smooth(.3, .58, k), c = smooth(.55, .75, k), h = smooth(.8, 1, k), pos = [];
+    for (let i = 0; i < n; i++) { const w = wob(i), y = n > 1 ? 195 + i * 50 : 215, x = lerp(430 + i * 26 + w[0] * (1 - b), 341, b); pos.push([x, y + w[1] * (1 - b)]); }
+    if (k > .04) g += atom(M, lerp(303, 400, a), lerp(300, 322, a), 20, a > .15 ? M + '²⁺' : M);
+    pos.forEach(([x, y], i) => {
+      if (X === 'H') { const yy = lerp(y, 220 + (i ? 14 : -14), smooth(.74, .82, k)) - h * 84; g += atom('H', x + h * 8, yy, 17, c >= 1 ? 'H' : Xi); } else g += atom(X, x, y, 21, c >= 1 ? X : Xi);
+    });
+    for (let i = 0; i < 2; i++) { const p = pos[n > 1 ? i : 0], e0 = [286 + i * 18, 290], e1 = [298, p[1] + (n > 1 ? 0 : i ? 10 : -10)], e2 = [p[0] - 10, e1[1]], x = lerp(lerp(e0[0], e1[0], b), e2[0], c), y = lerp(lerp(e0[1], e1[1], b), e2[1], c); if (a > .05 && c < 1) g += elec(x, y, 8.5); }
+    if (X === 'H' && h > 0) g += txt('H₂', 392, 222 - h * 84, { size: 18, fill: RD });
+  } else {
+    [[372, 205], [430, 235]].forEach(([x, y], i) => { const w = wob(i); g += atom(X, x + w[0] - 14 * Math.sin(Math.PI * k), y + w[1], X === 'H' ? 17 : 21, Xi); });
+    if (k >= 1) g += txt('電子は移らない', 430, 142, { size: 19, fill: INK2 });
+  }
+  g += ledger(ok && k > .1 ? 2 : 0, ok && k >= .75 ? 2 : 0, 2, 388);
+  $('fig-ion').innerHTML = g;
+}
+function textIon() {
+  const [M, , nm] = MET[iM], [X, Xi, z] = CAT[iS], ok = ionOK(), done = iK >= 1, c = 2 / z, xn = X === 'H' ? 'H₂' : X;
+  $('ion-name').textContent = `${nm}板を ${Xi} を含む水溶液に入れる`; $('ion-kind').textContent = !done ? '電子は移る？' : ok ? (X === 'H' ? 'H₂ が発生する' : `${X} が析出する`) : '変化しない';
+  $('ion-verdict').textContent = !done ? `イオン化傾向は ${M === X ? '同じ' : ok ? `${M} ＞ ${xn}` : `${M} ＜ ${xn}`}。どうなるだろうか。` : ok ? `${M} のほうが電子を放しやすい。${M} の電子が ${Xi} へ移り、${M} は溶ける。` : M === X ? '同じ金属どうしなので、見かけの変化は起こらない。' : `${M} は ${xn} より電子を放しにくい。${Xi} に電子を渡せない。`;
+  $('ion-half').innerHTML = !done ? '<span>入れてみると表示する</span>' : ok ? half([['ox', '酸化される', `${M} → ${M}²⁺ + 2e⁻`], ['rd', '還元される', X === 'H' ? '2H⁺ + 2e⁻ → H₂' : `${c > 1 ? c : ''}${Xi} + 2e⁻ → ${c > 1 ? c : ''}${X}`]]) : '<span>電子の移動はない</span>';
+  $('ion-play').textContent = iTo ? '↺ 最初から' : '▶ 入れてみる';
+}
+
+/* ===== ⑤ 電池：酸化と還元の場所を分けると、電子が導線を通る ===== */
+const CELL = [
+  { l: 'ダニエル電池', k: '④の反応を2か所に分ける', v: 'Zn 板と Cu²⁺ を仕切りで分けると、電子は導線を通るしかない。この流れを取り出したものが電池。', read: [['起電力', '約1.1 V'], ['仕切りを通るもの', 'Zn²⁺・SO₄²⁻']], n: ['Zn → Zn²⁺ + 2e⁻', 'Cu²⁺ + 2e⁻ → Cu'], note: '仕切り（素焼き板など）は、溶液が混ざるのを防ぎながらイオンを通す。' },
+  { l: 'リチウムイオン電池', k: 'Li⁺ が行き来する', v: '放電では、電子が導線を、Li⁺ が電池の中を通って正極へ向かう。', v2: '充電では、電源が電子を負極へ押しもどす。Li⁺ も負極へもどるので、くり返し使える（二次電池）。', read: [['電圧', '約3.7 V'], ['使いみち', 'スマートフォン、電気自動車']],
+    n: ['Li<sub>x</sub>C₆ → 6C + xLi⁺ + xe⁻', 'Li<sub>1−x</sub>CoO₂ + xLi⁺ + xe⁻ → LiCoO₂'], c: ['6C + xLi⁺ + xe⁻ → Li<sub>x</sub>C₆', 'LiCoO₂ → Li<sub>1−x</sub>CoO₂ + xLi⁺ + xe⁻'], note: '負極は黒鉛、正極はコバルト酸リチウムの例。正極で酸化数が変わるのは Co（+4 と +3 の間）。図は、行き来する Li⁺ だけを描いた。' },
+  { l: '燃料電池', k: '水素の燃焼を2か所に分ける', v: 'H₂ が放した電子が導線を通り、O₂ が受け取る。できるのは水だけ。燃料を送り続ければ、電気を取り出し続けられる。', read: [['起電力', '約1.2 V（理論値）'], ['全体の反応', '2H₂ + O₂ → 2H₂O']], n: ['H₂ → 2H⁺ + 2e⁻', 'O₂ + 4H⁺ + 4e⁻ → 2H₂O'], note: '電解質にリン酸や固体高分子膜を使い、H⁺ が中を通る型の例。' }];
+let cSel = 0, cDir = 1, cQ = 0;
+const wire = (u, xa, xb, yt) => { const y0 = 52, a = yt - y0, b = xb - xa, L = 2 * a + b, s = clamp(u) * L; return s < a ? [xa, yt - s] : s < a + b ? [xa + s - a, y0] : [xb, y0 + s - a - b]; };
+function circuit(xa, xb, yt, charge) {
+  return `<path d="M${xa} ${yt}V52H${xb}V${yt}" fill="none" stroke="#64748b" stroke-width="4"/>` + (charge ? `<rect x="338" y="30" width="84" height="44" rx="9" fill="#fff" stroke="#64748b" stroke-width="3"/>${txt('電源', 380, 59, { size: 18, sw: 0, fix: 1 })}` : `<circle cx="380" cy="52" r="34" fill="#fef9c3"/><circle cx="380" cy="52" r="21" fill="#fde68a" stroke="#64748b" stroke-width="3"/><path d="M365 37l30 30M395 37l-30 30" stroke="#64748b" stroke-width="2.4"/>`);
+}
+function drawCell(t) {
+  let g = ''; const ch = cSel === 1 && cDir < 0, poles = (xa, xb) => txt(ch ? '負極（還元）' : '負極（酸化）', xa, 384, { size: 18, fill: ch ? RD : OX }) + txt(ch ? '正極（酸化）' : '正極（還元）', xb, 384, { size: 18, fill: ch ? OX : RD });
+  const wireLabel = txt(ch ? '← 電子' : '電子 →', 270, 38, { size: 16, fill: '#a16207' });
+  if (cSel === 0) {
+    g += `<rect x="90" y="160" width="290" height="180" fill="#ecf5fb"/><rect x="380" y="160" width="290" height="180" fill="#d3e6fd"/><path d="M90 130V328a12 12 0 0 0 12 12H658a12 12 0 0 0 12-12V130" fill="none" stroke="#94a3b8" stroke-width="3"/><path d="M380 140V340" stroke="#c08457" stroke-width="9" stroke-dasharray="13 5"/>`;
+    g += circuit(170, 590, 120);
+    [['Zn', 145], ['Cu', 565]].forEach(([s, x]) => { g += `<rect x="${x}" y="112" width="50" height="205" rx="4" fill="${COL[s][0]}" stroke="${shade(COL[s][0], -.35)}" stroke-width="2"/>${txt(s, x + 25, 145, { size: 20, sw: 0, fix: 1 })}`; });
+    const go = (el, lb, x0, x1, y, ph, r = 20) => { const c = (t / 4.5 + ph) % 1; return atom(el, lerp(x0, x1, smooth(0, .9, c)), y, r, lb, smooth(0, .1, c) * (1 - smooth(.9, 1, c))); };
+    g += go('Zn', 'Zn²⁺', 206, 315, 200, 0) + go('Zn', 'Zn²⁺', 206, 300, 300, .5) + go('Cu', 'Cu²⁺', 455, 552, 200, 0) + go('Cu', 'Cu²⁺', 470, 552, 300, .5);
+    g += go('Zn', 'Zn²⁺', 330, 436, 250, .25) + go('S', 'SO₄²⁻', 436, 330, 178, .7, 21);
+    g += txt('ZnSO₄ 水溶液', 250, 334, { size: 13, fill: INK2, sw: 0 }) + txt('CuSO₄ 水溶液', 480, 334, { size: 13, fill: INK2, sw: 0 }) + poles(190, 570);
+    for (let i = 0; i < 12; i++) { const p = wire((i / 12 + t / 9) % 1, 170, 590, 112); if (Math.abs(p[0] - 380) > 24) g += elec(...p, 8.5); }
+  } else if (cSel === 1) {
+    g += `<rect x="100" y="112" width="560" height="236" rx="16" fill="#f4f8fd" stroke="#94a3b8" stroke-width="3"/><path d="M380 124V336" stroke="#94a3b8" stroke-width="5" stroke-dasharray="4 8"/>` + circuit(190, 570, 112, ch);
+    const ys = [134, 198, 262, 326]; ys.forEach(y => { g += `<rect x="120" y="${y - 6}" width="140" height="12" rx="6" fill="#475569"/><rect x="500" y="${y - 6}" width="140" height="12" rx="6" fill="#5b8def"/>`; });
+    g += txt('黒鉛 C', 310, 140, { size: 14, fill: INK2, sw: 0 }) + txt('CoO₂ の層', 446, 140, { size: 14, fill: INK2, sw: 0 }) + txt('電解液', 330, 330, { size: 13, fill: INK2, sw: 0 });
+    for (let i = 0; i < 6; i++) {                 // Li⁺ 1個につき電子1個。放電のときは i=0 から、充電のときは逆順に戻る
+      const q = clamp(cQ * 6 - i), k = smooth(0, 1, q), y = ys[Math.floor(i / 2)] + 32, o = i % 2 ? 0 : 1, x0 = 156 + o * 66, x1 = 538 + o * 66; g += atom('Li', lerp(x0, x1, k), y, 19, 'Li⁺');
+      const p = wire(k, 190, 570, 112); if (q > 0 && q < 1 && Math.abs(p[0] - 380) > (ch ? 46 : 25)) g += elec(...p, 10);
+    }
+    g += poles(190, 570);
+  } else {
+    g += `<rect x="70" y="118" width="130" height="226" fill="#eef4ff"/><rect x="560" y="118" width="130" height="226" fill="#fff1f1"/><rect x="226" y="118" width="308" height="226" fill="#f7f4ea"/><rect x="70" y="118" width="620" height="226" rx="4" fill="none" stroke="#94a3b8" stroke-width="3"/>` + circuit(213, 547, 118);
+    [200, 534].forEach(x => { g += `<rect x="${x}" y="118" width="26" height="226" fill="#64748b"/>`; });
+    g += txt('H₂ →', 88, 140, { a: 'start', size: 15, fill: DEEP, sw: 0 }) + txt('← O₂', 674, 140, { a: 'end', size: 15, fill: OX, sw: 0 }) + txt('電解質', 380, 142, { size: 14, fill: INK2, sw: 0 });
+    const c = (t / 6) % 1, a = smooth(0, .24, c), b = smooth(.28, .66, c), d = smooth(.4, .66, c), w = smooth(.72, .98, c), fade = 1 - smooth(.93, 1, c);
+    [190, 285].forEach((y, j) => { if (c < .28) { const x = lerp(100, 178, a), o = smooth(0, .06, c); g += atom('H', x - 11, y, 15, 'H', o) + atom('H', x + 11, y, 15, 'H', o); } });
+    if (c >= .28 && c < .7) for (let i = 0; i < 4; i++) { const p = wire(clamp(b * 1.24 - i * .08), 213, 547, 118); g += atom('H', lerp(242, 518, b), 172 + i * 44, 16, 'H⁺'); if (Math.abs(p[0] - 380) > 24) g += elec(...p, 10); }
+    if (c < .7) { const x = lerp(664, 588, d), o = smooth(0, .06, c); g += atom('O', x, 219, 21, 'O', o) + atom('O', x, 255, 21, 'O', o); }
+    else [195, 280].forEach(y => { const x = lerp(594, 652, w); g += atom('H', x - 15, y + 15, 13, 'H', fade) + atom('H', x + 15, y + 15, 13, 'H', fade) + atom('O', x, y, 20, 'O', fade); });
+    if (c >= .7) g += txt('H₂O', 625, 332, { size: 16, fill: DEEP, op: fade, sw: 0 });
+    g += poles(190, 570);
+  }
+  g += wireLabel + txt(ch ? '電源が電子を押しもどす' : '負極が放した電子を、正極が同じ数だけ受け取る', 380, 418, { size: FK > 1.15 ? 14 : 16, fill: DEEP });
+  $('fig-cell').innerHTML = g;
+}
+let cKey = '';
+function textCell() {
+  const m = CELL[cSel], ch = cSel === 1 && cDir < 0, end = cSel === 1 && (ch ? cQ <= 0 : cQ >= 1), key = [cSel, ch, end].join(); if (key === cKey) return; cKey = key;
+  $('cell-name').textContent = m.l; $('cell-kind').textContent = end ? (ch ? '充電が終わった' : '放電しきった') : m.k; $('cell-verdict').textContent = ch ? m.v2 : m.v;
+  $('cell-read').innerHTML = m.read.map(([a, b]) => `<span class="k">${a}</span><span class="v">${b}</span>`).join('');
+  $('cell-half').innerHTML = half(ch ? [['rd', '負極（還元される）', m.c[0]], ['ox', '正極（酸化される）', m.c[1]]] : [['ox', '負極（酸化される）', m.n[0]], ['rd', '正極（還元される）', m.n[1]]]);
+  $('cell-note').textContent = m.note; $('cell-dir').hidden = cSel !== 1; $('cell-dir').style.display = cSel === 1 ? '' : 'none';
+  document.querySelectorAll('#cell-dir button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.d === cDir));
+}
+
+/* ---- 組み立て ---- */
+let tab = 'give', T = 1, run = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = performance.now();
+const DRAW = { give: drawGive, num: drawNum, bal: drawBal, ion: () => drawIon(T), cell: () => drawCell(T) };
+const paint = () => { fitFont($('fig-' + tab)); DRAW[tab](); };
+const still = () => !run || document.hidden;      // 動きを止めているときは、結果だけを見せる
+const seg = (id, labels, sel, set) => {
+  $(id).innerHTML = labels.map((s, i) => `<button type="button" aria-pressed="${i === sel}">${s}</button>`).join('');
+  [...$(id).children].forEach((el, i) => el.addEventListener('click', () => { [...$(id).children].forEach((o, k) => o.setAttribute('aria-pressed', k === i)); set(i); paint(); }));
+};
+seg('give-pick', GIVE.map(m => m.l), gSel, i => { gSel = i; gK = gTo = 0; textGive(); });
+$('give-play').addEventListener('click', () => { gTo = 1 - gTo; if (still()) gK = gTo; textGive(); paint(); });
+seg('num-pick', NUM.map(m => m.f), nSel, i => { nSel = i; nK = nTo = 0; textNum(); });
+$('num-play').addEventListener('click', () => { nTo = 1 - nTo; if (still()) nK = nTo; textNum(); paint(); });
+const balSet = () => { bT = still() ? 1 : 0; textBal(); paint(); };
+seg('bal-red', REDS.map(m => m.f), bR, i => { bR = i; cR = cO = 1; balSet(); });
+seg('bal-ox', OXS.map(m => m.f), bO, i => { bO = i; cR = cO = 1; balSet(); });
+document.querySelectorAll('[data-c]').forEach(el => el.addEventListener('click', () => { const d = el.dataset.c[1] === '+' ? 1 : -1; if (el.dataset.c[0] === 'r') cR = clamp(cR + d, 1, 6); else cO = clamp(cO + d, 1, 6); balSet(); }));
+$('bal-fit').addEventListener('click', () => { [cR, cO] = fitN(REDS[bR], OXS[bO]); balSet(); });
+seg('ion-m', MET.map(m => m[0]), iM, i => { iM = i; iK = iTo = 0; textIon(); });
+seg('ion-s', CAT.map(m => m[1]), iS, i => { iS = i; iK = iTo = 0; textIon(); });
+$('ion-play').addEventListener('click', () => { iTo = 1 - iTo; if (!iTo || still()) iK = iTo; textIon(); paint(); });
+seg('cell-pick', CELL.map(m => m.l), 0, i => { cSel = i; cDir = 1; cQ = still() ? .42 : 0; textCell(); });
+document.querySelectorAll('#cell-dir button').forEach(b => b.addEventListener('click', () => { cDir = +b.dataset.d; textCell(); paint(); }));
+const motionLabel = () => document.querySelectorAll('[data-motion]').forEach(el => { el.textContent = run ? '一時停止' : '動かす'; });
+document.querySelectorAll('[data-motion]').forEach(el => el.addEventListener('click', () => { run = !run; motionLabel(); paint(); }));
+ChemUI.tabs({ onChange: k => { tab = k; paint(); } });
+ChemUI.fullscreen({ onChange: paint });
+addEventListener('resize', paint);
+const step = (v, to, up, dn) => (v < to ? Math.min(to, v + up) : Math.max(to, v - dn));
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(.08, (now - last) / 1000); last = now; if (still()) return; T += dt;
+  if (tab === 'give') { if (gK === gTo) return; gK = step(gK, gTo, dt / 4, dt / .7); textGive(); }
+  if (tab === 'num') { if (nK === nTo) return; nK = step(nK, nTo, dt / 1.4, dt / .5); textNum(); }
+  if (tab === 'bal') { if (bT >= 1) return; bT = Math.min(1, bT + dt / 1.1); }
+  if (tab === 'ion' && iK !== iTo) { iK = step(iK, iTo, dt / (ionOK() ? 5 : 2), 1); textIon(); }
+  if (tab === 'cell' && cSel === 1) { cQ = clamp(cQ + cDir * dt / 14); textCell(); }
+  paint();
+}, 33);
+motionLabel(); textGive(); textNum(); textBal(); textIon(); textCell(); paint();
+</script>
+<script src="site-shell.js"></script>
+</body>
+</html>
