@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工業的製法（硫酸・炭酸ナトリウム）｜Interactive Lab</title>
+<meta name="description" content="接触法（硫酸）とアンモニアソーダ法（炭酸ナトリウム）を、装置の流れ、温度と触媒、NH₃とCO₂の循環、反応式のまとめ方、量の計算から確かめる授業用教材。">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="print.css" media="print">
+<style>
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
+  :root{ --ink:var(--t-ink); --ink2:var(--t-ink2); --grid:var(--t-grid); --axis:var(--t-axis); }   /* chart2d.js 用 */
+  .kind{display:block;color:var(--t-blue-deep);font-size:22px;font-weight:800;line-height:1.35}
+  body.lab .side .eqline{margin-top:6px;font-size:16px;line-height:1.6;overflow-wrap:anywhere}
+  @media (max-width:767px){ body.lab .controls .field{flex-wrap:wrap;max-width:100%} }
+</style>
+</head>
+<body class="lab tabs-below">
+<header>
+  <div class="header-row">
+    <div class="title-block">
+      <a class="back-link" href="index.html">← 一覧に戻る</a>
+      <h1>工業的製法</h1>
+    </div>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="学習テーマ">
+    <button type="button" role="tab" aria-selected="true"  data-tab="ct">① 接触法の流れ</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="cd">② 接触法の温度と触媒</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="sv">③ ソーダ法の反応</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="cy">④ ソーダ法の循環</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="eq">⑤ 反応式をまとめる</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ① 接触法の流れ -->
+  <section class="panel active" id="panel-ct">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-ct" viewBox="0 0 760 450" role="img"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="ct-h"></h2><span class="kind" id="ct-name"></span><p class="eqline" id="ct-eq"></p><p class="verdict" id="ct-verdict" aria-live="polite"></p></div>
+        <div class="card"><h2>硫黄の行き先と量</h2><div class="readout" id="ct-out"></div><p class="note">硫黄の原子は途中で増えも減りもしない。だから S 1 mol（32 g）から H₂SO₄ 1 mol（98 g）。すべて反応したときの計算値。</p></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="ct-next" type="button"></button>
+      <button class="btn" id="ct-back" type="button">1つ戻る</button>
+      <button class="btn" id="ct-reset" type="button">最初から</button>
+      <div class="ctrl"><label for="ct-m">使う硫黄 <span class="val" data-for="ct-m"></span></label><input type="range" id="ct-m" min="16" max="320" step="16" value="32" data-unit="kg"></div>
+      <button class="btn" id="ct-water" type="button" aria-pressed="false">もし水に吸収させたら</button>
+    </div>
+  </section>
+
+  <!-- ② 温度と触媒 -->
+  <section class="panel" id="panel-cd">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-cd" viewBox="0 0 760 480" role="img"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="cd-h"></h2><span class="kind" id="cd-val"></span><p class="eqline">2SO₂ + O₂ ⇄ 2SO₃（発熱）</p><p class="verdict" id="cd-verdict" aria-live="polite"></p></div>
+        <div class="card"><p class="note" style="margin-top:0">青い線は、SO₂ 10％・O₂ 11％のガス（1.013×10⁵ Pa）についての計算値。オレンジの破線は、限られた時間でできる量の<b>イメージ</b>で、実測値ではない。</p><p class="note">圧力を上げると平衡は右に寄る。でも常圧でも十分に進むので、大きな加圧はしない。</p></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="ctrl"><label for="cd-t">温度 <span class="val" data-for="cd-t"></span></label><input type="range" id="cd-t" min="300" max="750" step="10" value="450" data-unit="℃"></div>
+      <div class="field">触媒 V₂O₅ <div class="seg" id="cd-cat" role="group" aria-label="触媒"></div></div>
+    </div>
+  </section>
+
+  <!-- ③ ソーダ法の反応 -->
+  <section class="panel" id="panel-sv">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-sv" viewBox="0 0 760 430" role="img"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="sv-h"></h2><span class="kind" id="sv-name"></span><p class="eqline" id="sv-eq"></p><p class="verdict" id="sv-verdict" aria-live="polite"></p></div>
+        <div class="card" id="sv-solcard"><h2>水 100 g に溶ける量（20℃）</h2><svg id="fig-sol" viewBox="0 0 300 132" role="img" aria-label="水100グラムに溶ける量。NaClは35.9グラム、NH₄Clは37.2グラム、NH₄HCO₃は21.7グラム、NaHCO₃は9.6グラム"></svg><p class="note">水溶液中の4種類のイオンの組み合わせで、いちばん溶けにくいのが NaHCO₃。</p></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="field">反応 <div class="seg" id="sv-r" role="group" aria-label="反応"></div></div>
+      <button class="btn primary" id="sv-play" type="button">▶ 反応させる</button>
+    </div>
+  </section>
+
+  <!-- ④ ソーダ法の循環 -->
+  <section class="panel" id="panel-cy">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-cy" viewBox="0 0 760 480" role="img"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="cy-h"></h2><span class="kind" id="cy-name"></span><p class="verdict" id="cy-verdict" aria-live="polite"></p></div>
+        <div class="card"><h2 id="cy-th"></h2><p class="note" id="cy-track" style="margin-top:0"></p></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="field">図 <div class="seg" id="cy-s" role="group" aria-label="図に出す範囲"></div></div>
+      <div class="field">追うもの <div class="seg" id="cy-t" role="group" aria-label="追うもの"></div></div>
+      <button class="btn" id="cy-g" type="button" aria-pressed="false">質量で見る</button>
+      <button class="btn" id="cy-stop" type="button" aria-pressed="false">動きを止める</button>
+    </div>
+  </section>
+
+  <!-- ⑤ 反応式をまとめる -->
+  <section class="panel" id="panel-eq">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-eq" viewBox="0 0 760 430" role="img"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="eq-h"></h2><p class="verdict" id="eq-verdict" aria-live="polite" style="margin-top:0"></p></div>
+        <div class="card"><h2>量の関係</h2><div class="readout" id="eq-out"></div><p class="note">NaCl 2 mol（117 g）から Na₂CO₃ 1 mol（106 g）。まとめた式だけで計算できる。実際は NaHCO₃ の一部が水に溶けたまま残るので、製品になる Na は約70％。</p></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="eq-next" type="button"></button>
+      <button class="btn" id="eq-back" type="button">1つ戻る</button>
+      <button class="btn" id="eq-reset" type="button">最初から</button>
+      <div class="ctrl"><label for="eq-m">入れる NaCl <span class="val" data-for="eq-m"></span></label><input type="range" id="eq-m" min="117" max="1170" step="117" value="117" data-unit="kg"></div>
+      <div class="field">製品になる Na <div class="seg" id="eq-u" role="group" aria-label="製品になるナトリウムの割合"></div></div>
+    </div>
+  </section>
+</main>
+
+<script src="ui.js"></script>
+<script src="chart2d.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = k => { k = clamp(k); return k * k * (3 - 2 * k); };
+const INK = '#172033', INK2 = '#526078', DEEP = '#173b75', MARK = '#ea580c', GRAY = '#94a3b8';
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---- SVG の部品 ---- */
+let FK = 1;                                   // 小さい画面で文字だけ大きくする倍率
+const fitFont = (svg, max = 1.45) => { const k = svg.clientWidth / svg.viewBox.baseVal.width; FK = k > 0 ? clamp(.72 / k, 1, max) : 1; };
+const n1 = v => (+v).toFixed(1);
+const txt = (s, x, y, o = {}) => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${o.a || 'middle'}" font-size="${n1((o.size || 15) * (o.fix ? 1 : FK))}" font-weight="${o.w || 800}" fill="${o.fill || INK}" stroke="#fff" stroke-width="${o.sw ?? 4}" stroke-linejoin="round" paint-order="stroke" pointer-events="none">${s}</text>`;
+const seg = (id, labels, on, fn) => { const el = $(id); el.innerHTML = labels.map((l, i) => `<button type="button" data-i="${i}" aria-pressed="${i === on}">${l}</button>`).join(''); el.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; press(id, +b.dataset.i); fn(+b.dataset.i); }; };
+const press = (id, i) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
+const rows = a => a.map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join('');
+const arrow = (x1, y1, x2, y2, c = GRAY, w = 2.6) => { const t = Math.atan2(y2 - y1, x2 - x1), h = a => `L${n1(x2 - 10 * Math.cos(t + a))} ${n1(y2 - 10 * Math.sin(t + a))}`; return `<path d="M${n1(x1)} ${n1(y1)}L${n1(x2)} ${n1(y2)}M${n1(x2)} ${n1(y2)}${h(.5)}M${n1(x2)} ${n1(y2)}${h(-.5)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`; };
+const wide = s => [...s].reduce((a, c) => a + (/[₀-₉⁺⁻]/.test(c) ? .42 : /[ -~]/.test(c) ? .68 : 1), 0);
+const chip = (s, x, y, w, o = {}) => `<g opacity="${n1(o.op ?? 1)}"><rect x="${n1(x - w / 2)}" y="${n1(y - 16)}" width="${w}" height="32" rx="9" fill="${o.bg || '#fff'}" stroke="${o.line || GRAY}" stroke-width="${o.lw || 1.4}"/>${txt(s, x, y + 5.5, { size: Math.min((o.size || 15) * FK, (w - 8) / wide(s)), fix: 1, sw: 0, fill: o.fill || INK })}</g>`;
+const along = (P, k) => { const L = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])); let d = k * L.reduce((a, b) => a + b); for (let i = 0; i < L.length; i++) { if (d <= L[i]) return [lerp(P[i][0], P[i + 1][0], d / L[i]), lerp(P[i][1], P[i + 1][1], d / L[i])]; d -= L[i]; } return P.at(-1); };
+const pipe = (P, c, w = 13) => { const d = 'M' + P.map(p => p.join(' ')).join('L'); return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#f8fafc" stroke-width="${w - 4}" stroke-linejoin="round"/>`; };
+const fire = (x, y, s = 1) => `<path d="M${x} ${n1(y - 40 * s)}C${n1(x + 22 * s)} ${n1(y - 16 * s)} ${n1(x + 16 * s)} ${y} ${x} ${y}C${n1(x - 16 * s)} ${y} ${n1(x - 22 * s)} ${n1(y - 16 * s)} ${x} ${n1(y - 40 * s)}Z" fill="#fb923c"/><path d="M${x} ${n1(y - 20 * s)}C${n1(x + 10 * s)} ${n1(y - 8 * s)} ${n1(x + 8 * s)} ${y} ${x} ${y}C${n1(x - 8 * s)} ${y} ${n1(x - 10 * s)} ${n1(y - 8 * s)} ${x} ${n1(y - 20 * s)}Z" fill="#fde047"/>`;
+
+/* ===== ① 接触法の流れ ===== */
+const ball = (x, y, r, c, l) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${r}" fill="${c}" stroke="#334155" stroke-width="1.1"/>` + (l ? txt(l, x, y + r * .38, { size: r * 1.1, sw: 0, fix: 1 }) : '');
+/* 分子の略図。硫黄を中心に、まわりの O と H を置く */
+const MOL = {
+  S: [], SO2: [[-13, 9], [13, 9]], SO3: [[0, -16], [-14, 8], [14, 8]],
+  H2SO4: [[-10, -12], [10, -12], [-13, 9, -23, 15], [13, 9, 23, 15]]
+};
+const mol = (x, y, m) => MOL[m].map(([a, b, c, d]) => (c != null ? ball(x + c, y + d, 5, '#fff') : '') + ball(x + a, y + b, 8.5, '#f87171')).join('') + ball(x, y, 11, '#facc15', 'S');
+const CT = [
+  { m: 'S', f: 'S', ox: '0', h: '原料', name: '硫黄', eq: '', v: '石油から取り除いた硫黄などを使う。', dev: '原料' },
+  { m: 'SO2', f: 'SO₂', ox: '+4', h: '燃焼炉', name: '硫黄を燃やす', eq: 'S + O₂ → SO₂', v: '多めの空気の中で燃やして、二酸化硫黄にする。残った O₂ は、次の接触塔で使う。', dev: '燃焼炉' },
+  { m: 'SO3', f: 'SO₃', ox: '+6', h: '接触塔', name: '触媒に触れさせる', eq: '2SO₂ + O₂ → 2SO₃', v: 'V₂O₅ の触媒の層を、何段も通す。反応で出た熱で温度が上がりすぎると平衡が左に寄るので、層と層の間で冷やす。', dev: '接触塔' },
+  { m: 'SO3', f: '発煙硫酸', ox: '+6', h: '吸収塔', name: '濃硫酸に吸収させる', eq: 'H₂SO₄ + SO₃ → 発煙硫酸', v: 'SO₃ は下から、濃硫酸は上から。すれ違う間に吸収されて、SO₃ を多く含む発煙硫酸になる。', dev: '吸収塔' },
+  { m: 'H2SO4', f: 'H₂SO₄', ox: '+6', h: '仕上げ', name: '希硫酸でうすめる', eq: 'SO₃ + H₂O → H₂SO₄', v: '発煙硫酸を希硫酸でうすめると、中の SO₃ が水と反応して濃硫酸になる。', dev: '濃硫酸' }
+];
+const CX = [66, 222, 378, 534, 690];
+/* 硫黄の通り道（s 番目の装置へ入るまで）。HOME は装置の中で落ち着く場所 [中心y, 縦の間隔] */
+const HOME = [[252, 20], [205, 24], [200, 32], [248, 22], [238, 26]];
+const ROUTE = [null, [[66, 252], [118, 252], [222, 252], [222, 205]], [[222, 205], [222, 70], [378, 70], [378, 200]], [[378, 200], [378, 314], [456, 314], [456, 262], [534, 262], [534, 150], [534, 248]], [[534, 248], [534, 314], [612, 314], [612, 122], [690, 122], [690, 238]]];
+const PIPE = [null, [[112, 252], [170, 252]], [[222, 152], [222, 70], [378, 70], [378, 98]], [[378, 294], [378, 314], [456, 314], [456, 262], [484, 262]], [[534, 294], [534, 314], [612, 314], [612, 122], [690, 122], [690, 152]]];
+const MASS = [32, 64, 80, 80, 98];            // S 32 kg（1 kmol）あたり
+const num = v => (Math.round(v * 10) / 10).toLocaleString('ja-JP');
+const plant = [                               // 装置の絵。l は輪郭の色、w は水に吸収させるとき
+  (x, l) => `<path d="M${x - 56} 294Q${x - 44} 250 ${x - 22} 226Q${x} 196 ${x + 20} 224Q${x + 46} 254 ${x + 56} 294Z" fill="#fde047" stroke="${l}" stroke-width="2.4"/>` + [[-30, 276], [-8, 262], [14, 280], [32, 268], [-2, 238]].map(([a, b]) => `<path d="M${x + a} ${b}l8 -6l8 6l-6 6Z" fill="#facc15" stroke="#ca8a04"/>`).join(''),
+  (x, l) => `<rect x="${x - 56}" y="150" width="112" height="146" rx="12" fill="#fed7aa" stroke="${l}" stroke-width="2.4"/>` + Array.from({ length: 6 }, (_, i) => `<path d="M${x - 55} ${172 + i * 22}h10M${x + 45} ${172 + i * 22}h10" stroke="#c2703a" stroke-width="1.6"/>`).join('') + `<rect x="${x - 45}" y="161" width="90" height="124" rx="6" fill="#fff7ed"/>` + fire(x - 24, 284, .9) + fire(x + 2, 284, 1.15) + fire(x + 28, 284, .9),
+  (x, l) => `<rect x="${x - 54}" y="96" width="108" height="200" rx="34" fill="#f8fafc" stroke="${l}" stroke-width="2.4"/>` + [136, 200, 264].map(y => `<rect x="${x - 52}" y="${y - 8}" width="104" height="16" fill="#fde7c7"/>` + Array.from({ length: 18 }, (_, q) => `<circle cx="${x - 46 + Math.floor(q / 2) * 11.5}" cy="${y - 3.5 + (q % 2) * 7}" r="3.4" fill="#b45309"/>`).join('')).join('') + [168, 232].map(y => `<path d="M${x - 66} ${y}H${x - 44}${Array.from({ length: 8 }, (_, q) => `L${x - 38 + q * 11} ${y + (q % 2 ? 9 : -9)}`).join('')}L${x + 44} ${y}H${x + 66}" fill="none" stroke="#7dd3fc" stroke-width="4" stroke-linejoin="round"/>`).join(''),
+  (x, l, w) => `<rect x="${x - 52}" y="96" width="104" height="200" rx="34" fill="#f8fafc" stroke="${l}" stroke-width="2.4"/><path d="M${x - 50} 240H${x + 50}V264q0 30 -30 30H${x - 20}q-30 0 -30 -30Z" fill="${w ? '#e0f2fe' : '#bfdbfe'}"/>` + Array.from({ length: 28 }, (_, q) => `<ellipse cx="${x - 39 + (q % 7) * 13}" cy="${150 + Math.floor(q / 7) * 14}" rx="5" ry="3.4" fill="#e2e8f0" stroke="#94a3b8" transform="rotate(${q * 47 % 90 - 45} ${x - 39 + (q % 7) * 13} ${150 + Math.floor(q / 7) * 14})"/>`).join('') + `<path d="M${x} 96V114M${x - 34} 114H${x + 34}" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>` + Array.from({ length: 6 }, (_, q) => `<path d="M${x - 30 + q * 12} ${120 + (q % 2) * 6}v11" stroke="#60a5fa" stroke-width="2.6" stroke-linecap="round"/>`).join(''),
+  (x, l) => `<path d="M${x - 54} 152V270q0 26 26 26H${x + 28}q26 0 26 -26V152Z" fill="#f8fafc" stroke="${l}" stroke-width="2.4"/><path d="M${x - 52} 186H${x + 52}V269q0 25 -25 25H${x - 27}q-25 0 -25 -25Z" fill="#dbeafe"/><path d="M${x + 22} 140V276M${x + 4} 276H${x + 40}" stroke="#64748b" stroke-width="4" stroke-linecap="round"/><rect x="${x + 12}" y="132" width="20" height="14" rx="3" fill="#94a3b8"/>`
+];
+let tS = 0, tK = 1, tW = false;
+function drawCt() {
+  const svg = $('fig-ct'); fitFont(svg, 1.35); let g = ''; const mist = tW && tS === 3, kg = +$('ct-m').value / 32;
+  const tone = i => i === tS ? MARK : i < tS ? '#64748b' : '#cbd5e1';
+  for (let i = 1; i < 5; i++) g += pipe(PIPE[i], tone(i));
+  CX.forEach((x, i) => {
+    const on = i <= tS, dim = '#7c8aa0';
+    g += `<g opacity="${on ? 1 : .5}">${plant[i](x, tone(i), mist)}</g>`;
+    g += txt(CT[i].dev, x, 346, { size: 16, fill: on ? INK : dim }) + txt(mist && i === 3 ? '硫酸の霧' : CT[i].f, x, 378, { size: 17, fill: on ? DEEP : dim }) + txt(`S：${CT[i].ox}`, x, 406, { size: 15, fill: on ? MARK : dim });
+    g += txt(`${i === 3 ? 'SO₃ ' : ''}${num(MASS[i] * kg)} kg`, x, 436, { size: 14, fill: on ? INK2 : dim });
+  });
+  const blue = i => i <= tS ? '#1d4ed8' : '#7c8aa0';
+  g += arrow(128, 186, 164, 186, blue(1)) + txt('空気', 142, 174, { size: 14, fill: blue(1) });
+  g += txt('V₂O₅ の層・400〜450℃', 368, 50, { size: 13, fill: tS > 1 ? '#92400e' : '#7c8aa0' });
+  g += arrow(534, 62, 534, 92, blue(3)) + txt(mist ? '水' : '濃硫酸', 534, 52, { size: 14, fill: blue(3) });
+  g += arrow(730, 112, 730, 172, blue(4)) + txt('希硫酸', 716, 100, { size: 14, fill: blue(4) });
+  if (mist) for (let q = 0; q < 34; q++) g += `<circle cx="${n1(486 + (q * .618 % 1) * 96)}" cy="${n1(112 + (q / 34) * 150)}" r="${n1(6 + (q % 4) * 2.4)}" fill="#cbd5e1" opacity=".72"/>`;
+  if (mist && tK > .9) g += txt('霧になって', 534, 180, { size: 15 }) + txt('吸収しきれない', 534, 202, { size: 15 });
+  else for (let q = 0; q < 4; q++) {
+    const sx = q % 2 ? 24 : -24, up = q < 2 ? -1 : 1, k = tS ? clamp(tK * 1.24 - q * .08) : 1, [hy, dy] = HOME[tS];
+    let x = CX[tS] + sx, y = hy + up * dy;
+    if (k < 1) { const e = smooth(k), a = clamp(1 - e * 8), b = clamp(e * 8 - 7), [px, py] = along(ROUTE[tS], e); x = px + sx * (a + b); y = py + up * (a * HOME[tS - 1][1] + b * dy); }
+    g += `<g transform="translate(${n1(x)} ${n1(y)}) scale(.86)">${mol(0, 0, CT[k < .86 ? tS - 1 : tS].m)}</g>`;
+  }
+  svg.setAttribute('aria-label', `接触法の装置の流れ。いまは${CT[tS].h}、硫黄は${mist ? '硫酸の霧' : CT[tS].f}`); svg.innerHTML = g;
+}
+function textCt() {
+  const c = CT[tS], w = tW && tS === 3, M = +$('ct-m').value;
+  $('ct-h').textContent = c.h; $('ct-name').textContent = w ? '水に吸収させようとすると' : c.name; $('ct-eq').textContent = w ? '' : c.eq;
+  $('ct-verdict').textContent = w ? 'SO₃ と水の反応は、激しく発熱する。硫酸が細かい霧になって漂い、うまく吸収できない。だから濃硫酸を使う。' : c.v;
+  $('ct-out').innerHTML = rows([['いまの姿', w ? '硫酸の霧' : c.f], ['硫黄', `${num(M)} kg（${num(M / 32)} kmol）`], ['できる H₂SO₄', `${num(M / 32 * 98)} kg（${num(M / 32)} kmol）`], ['98％の濃硫酸なら', `${num(M / 32 * 100)} kg`]]);
+  $('ct-next').textContent = ['硫黄を燃やす', '接触塔へ送る', '吸収塔へ送る', '希硫酸でうすめる', '濃硫酸ができた'][tS]; $('ct-next').disabled = tS === 4 || w; $('ct-back').disabled = $('ct-reset').disabled = tS === 0;
+  $('ct-water').disabled = tS !== 3; $('ct-water').setAttribute('aria-pressed', String(w));
+}
+const setCt = (s, go) => { tS = clamp(s, 0, 4); tW = false; tK = go && !still() ? 0 : 1; textCt(); drawCt(); };
+
+/* ===== ② 温度と触媒 =====
+   平衡の割合：NIST Chemistry WebBook の Shomate 式（SO2・SO3・O2、Chase 1998）から計算。SO2 10％・O2 11％・残り N2、1.013×10⁵ Pa */
+const EQT = [[300, 100], [350, 99.8], [400, 99.3], [425, 98.7], [450, 97.7], [475, 96.1], [500, 93.7], [550, 85.8], [600, 73.5], [650, 58.3], [700, 43.0], [750, 30.3]];
+const eqAt = t => { const i = Math.max(1, EQT.findIndex(e => e[0] >= t)), [a, p] = EQT[i - 1], [b, q] = EQT[i]; return lerp(p, q, (t - a) / (b - a)); };
+/* 限られた時間でできる量のイメージ：速さは温度とともに急に大きくなる、とだけ仮定した模式的な曲線 */
+const spd = (t, cat) => Math.exp((cat ? 11000 : 20000) * (1 / ((cat ? 405 : 640) + 273) - 1 / (t + 273)));
+const made = (t, cat) => eqAt(t) * (1 - Math.exp(-spd(t, cat)));
+let dCat = true;
+const line = f => Array.from({ length: 91 }, (_, i) => { const t = 300 + i * 5; return [t, f(t)]; });
+function drawCd() {
+  const svg = $('fig-cd'), t = +$('cd-t').value;
+  const c = Chart2D.chart({ svg, W: 760, H: 480, margin: { l: 84, r: 24, t: 30, b: 60 }, x: { min: 300, max: 750, label: '温度（℃）', ticks: [300, 400, 500, 600, 700] }, y: { min: 0, max: 110, label: 'SO₃ になる割合（％）', ticks: [0, 20, 40, 60, 80, 100] } });
+  let s = c.axes() + `<rect x="${n1(c.sx(400))}" y="${c.y0}" width="${n1(c.sx(450) - c.sx(400))}" height="${c.ph}" fill="#fff1e6"/>`;
+  s += c.path([[t, 0], [t, 110]], { color: '#94a3b8', width: 1.6 }) + c.path(line(eqAt), { color: '#2563eb', width: 4 });
+  if (dCat) s += c.path(line(x => made(x, false)), { color: '#cbd5e1', width: 2.6, dash: 'dash' });
+  s += c.path(line(x => made(x, dCat)), { color: MARK, width: 4, dash: 'dash' });
+  s += c.dot(t, eqAt(t), { r: 8, fill: '#2563eb' }) + c.dot(t, made(t, dCat), { r: 8, fill: MARK });
+  s += c.text(c.sx(590), c.sy(91), '平衡に達したとき', { fs: 16, fill: '#1d4ed8', weight: 800, anchor: 'start' }) + c.text(c.sx(dCat ? 306 : 420), c.sy(dCat ? 78 : 40), '限られた時間で', { fs: 16, fill: '#c2410c', weight: 800, anchor: 'start' }) + c.text(c.sx(dCat ? 306 : 420), c.sy(dCat ? 71 : 33), '（イメージ）', { fs: 14, fill: '#c2410c', weight: 700, anchor: 'start' });
+  if (dCat) s += c.text(c.sx(520), c.sy(14), '触媒なし', { fs: 14, fill: '#64748b', weight: 800, anchor: 'start' });
+  s += c.text(c.sx(425), c.sy(4), '実際の温度', { fs: 14, fill: '#9a3412', weight: 800, anchor: 'middle' });
+  Chart2D.render(svg, s, { chart: c, label: `温度とSO₃になる割合のグラフ。${t}℃の平衡では約${Math.round(eqAt(t))}％` });
+}
+function textCd() {
+  const t = +$('cd-t').value, e = eqAt(t);
+  $('cd-h').textContent = `${t}℃で平衡に達したとき`; $('cd-val').textContent = `${e > 99.5 ? '99.5％以上' : `約 ${Math.round(e)}％`} が SO₃`;
+  $('cd-verdict').textContent = !dCat ? '触媒がないと、反応が速くなるのは高温だけ。その温度では、平衡が左に寄ってしまう。触媒を入れても、青い線（平衡）は変わらない。' : t < 390 ? '平衡では、ほとんどが SO₃ になる。でも低温では反応が遅く、時間がかかりすぎる。' : t <= 470 ? '触媒のおかげで十分に速く、平衡でもほとんどが SO₃ になる。両方が成り立つ温度。' : t < 580 ? '反応は速い。でも発熱反応なので、温度を上げるほど平衡は左に寄る。' : '反応は速いが、平衡で SO₃ になる割合そのものが小さい。';
+}
+const setCd = () => { textCd(); drawCd(); };
+
+/* ===== ③ ソーダ法の反応 ===== */
+const COL = { gas: ['#e0f2fe', '#0369a1', '気体'], sol: ['#f8fafc', '#475569', '固体'], aq: ['#eef2ff', '#4338ca', '水溶液'], ppt: ['#fff7ed', '#c2410c', '沈殿'], liq: ['#f0f9ff', '#0284c7', '水'] };
+const SV = [
+  { t: '炭酸化塔', name: 'NaHCO₃ を沈める', eq: 'NaCl + NH₃ + CO₂ + H₂O → NaHCO₃ + NH₄Cl', v: 'NH₃ を吸わせた食塩水を上から流し、CO₂ を下から吹きこむ。NH₃ で塩基性になっているので、CO₂ がよく溶けて HCO₃⁻ になる。',
+    l: [['NaCl', 'aq', [300, 90]], ['NH₃', 'gas', [300, 90]], ['H₂O', 'liq', [300, 90]], ['CO₂', 'gas', [300, 290]]], r: [['NaHCO₃', 'ppt', '反応2へ', [460, 310]], ['NH₄Cl', 'aq', '反応5へ', [460, 310]]] },
+  { t: '回転炉', name: '焼いて Na₂CO₃ にする', eq: '2NaHCO₃ → Na₂CO₃ + H₂O + CO₂', v: 'ろ過した NaHCO₃ を、回る炉の中で熱する。出てきた CO₂ は、反応1に戻して使う。', l: [['NaHCO₃', 'ppt', [270, 195]]], r: [['CO₂', 'gas', '反応1へ戻す', [488, 180]], ['H₂O', 'gas', '水蒸気', [488, 180]], ['Na₂CO₃', 'sol', '製品', [488, 236]]] },
+  { t: '石灰炉', name: '石灰石から CO₂ をつくる', eq: 'CaCO₃ → CaO + CO₂', v: '反応2で戻る CO₂ だけでは半分しか足りない。残りの半分は、縦長の炉に石灰石を上から入れ、強く熱してつくる。', l: [['CaCO₃', 'sol', [324, 82]]], r: [['CO₂', 'gas', '反応1へ', [436, 82]], ['CaO', 'sol', '反応4へ', [426, 318]]] },
+  { t: '消化槽', name: '生石灰を消石灰にする', eq: 'CaO + H₂O → Ca(OH)₂', v: '反応3で残った CaO も捨てない。水と反応させて、NH₃ を取り出すための塩基にする。', l: [['CaO', 'sol', [310, 116]], ['H₂O', 'liq', [310, 116]]], r: [['Ca(OH)₂', 'sol', '反応5へ', [478, 300]]] },
+  { t: '蒸留塔', name: 'NH₃ を取り戻す', eq: '2NH₄Cl + Ca(OH)₂ → CaCl₂ + 2NH₃ + 2H₂O', v: '弱塩基の塩 NH₄Cl に、強塩基 Ca(OH)₂ を加えて熱すると、NH₃ が塔の上から出てくる。これを反応1に戻す。', l: [['NH₄Cl', 'aq', [316, 100]], ['Ca(OH)₂', 'sol', [316, 100]]], r: [['NH₃', 'gas', '反応1へ戻す', [444, 90]], ['CaCl₂', 'aq', '残りもの', [444, 312]], ['H₂O', 'liq', '', [444, 312]]] }
+];
+const DEV = [
+  s => `<rect x="30" y="0" width="160" height="270" rx="30" fill="#f8fafc"/><path d="M30 42H190V240q0 30 -30 30H60q-30 0 -30 -30Z" fill="#dbeafe"/><path d="M30 84H150M70 128H190M30 172H150" stroke="#94a3b8" stroke-width="${s * 1.2}" stroke-dasharray="9 5"/><rect x="30" y="0" width="160" height="270" rx="30" fill="none" stroke="#64748b" stroke-width="${s}"/>`,
+  s => `<g transform="rotate(4 110 140)"><rect x="0" y="92" width="220" height="96" rx="16" fill="#f1f5f9"/><path d="M3 160Q60 146 110 158T217 160V172q0 15 -15 15H18q-15 0 -15 -15Z" fill="#fff" stroke="#cbd5e1" stroke-width="${s * .6}"/><rect x="0" y="92" width="220" height="96" rx="16" fill="none" stroke="#64748b" stroke-width="${s}"/><path d="M48 88V192M172 88V192" stroke="#64748b" stroke-width="${s * 2.6}"/></g><circle cx="46" cy="202" r="11" fill="#94a3b8"/><circle cx="172" cy="212" r="11" fill="#94a3b8"/>`,
+  s => `<path d="M60 0H160L185 90V200L150 270H70L35 200V90Z" fill="#f8fafc"/><path d="M36 104H184V184H36Z" fill="#fdba74"/>` + [[74, 22], [104, 14], [138, 24], [66, 52], [96, 46], [126, 54], [154, 50], [60, 84], [90, 80], [122, 86], [156, 82]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#cbd5e1" stroke="#64748b" stroke-width="${s * .5}"/>`).join('') + [[70, 206], [100, 200], [132, 206], [158, 200], [88, 230], [118, 228], [144, 232], [102, 254], [128, 254]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12" fill="#fff" stroke="#94a3b8" stroke-width="${s * .5}"/>`).join('') + `<path d="M60 0H160L185 90V200L150 270H70L35 200V90Z" fill="none" stroke="#64748b" stroke-width="${s}"/>`,
+  s => `<path d="M10 70V240q0 28 28 28H182q28 0 28 -28V70" fill="#f8fafc"/><path d="M10 112H210V240q0 28 -28 28H38q-28 0 -28 -28Z" fill="#e2e8f0"/><path d="M110 30V226M66 226H154" stroke="#64748b" stroke-width="${s * 2}" stroke-linecap="round"/><rect x="88" y="10" width="44" height="28" rx="5" fill="#94a3b8"/><path d="M10 70V240q0 28 28 28H182q28 0 28 -28V70" fill="none" stroke="#64748b" stroke-width="${s}"/>`,
+  s => `<rect x="45" y="0" width="130" height="270" rx="30" fill="#f8fafc"/><path d="M45 206H175V240q0 30 -30 30H75q-30 0 -30 -30Z" fill="#dbeafe"/>` + [62, 98, 134, 170].map(y => `<path d="M46 ${y}H174" stroke="#94a3b8" stroke-width="${s}"/>` + [70, 110, 150].map(x => `<path d="M${x - 11} ${y}v-6q0 -8 11 -8t11 8v6" fill="#bfdbfe" stroke="#64748b" stroke-width="${s * .5}"/>`).join('')).join('') + `<rect x="45" y="0" width="130" height="270" rx="30" fill="none" stroke="#64748b" stroke-width="${s}"/>`
+];
+let vR = 0, vK = 0, vRun = false;
+function drawSv() {
+  const svg = $('fig-sv'); fitFont(svg, 1.35); const d = SV[vR], k = vK, IN = smooth(k / .45), OUT = smooth((k - .55) / .45); let g = '';
+  const yy = (n, i) => 195 + (i - (n - 1) / 2) * 76, nl = d.l.length, nr = d.r.length;
+  const inP = d.l.map(([, , [x, y]], i) => [[164, yy(nl, i)], [218, yy(nl, i)], [218, y], [x, y]]), outP = d.r.map(([, , , [x, y]], i) => [[x, y], [542, y], [542, yy(nr, i)], [594, yy(nr, i)]]);
+  g += [...inP, ...outP].map(P => pipe(P, '#94a3b8')).join('');
+  g += `<g transform="translate(270 60)">${DEV[vR](2.6)}</g>` + txt(d.t, 380, 30, { size: 18, fill: DEEP });
+  [...inP, ...outP].forEach(P => { const [x, y] = P.at(-1), o = x > 500; g += arrow(x - (o ? 26 : 20), y, x - (o ? 4 : -4), y, '#64748b', 2.4); });
+  if (vR === 0) { g += txt('ろ過', 508, 340, { size: 14, fill: INK2 }); for (let q = 0; q < 16; q++) { const u = (q * .57 + k * 3) % 1; g += `<circle cx="${n1(318 + (q * .755 % 1) * 124)}" cy="${n1(296 - u * 186)}" r="${3 + q % 3}" fill="#fff" stroke="#38bdf8" stroke-width="1.4" opacity="${k > .05 ? .9 : .35}"/>`; } }
+  if (vR === 1) g += fire(330, 326, .9) + fire(380, 330, 1) + fire(430, 334, .9) + txt('160〜230℃', 380, 358, { size: 14, fill: '#c2410c' });
+  if (vR === 2) g += txt('約1000℃', 380, 210, { size: 16, fill: '#9a3412' }) + txt('コークスを燃やして熱する', 380, 364, { size: 14, fill: '#c2410c' });
+  if (vR === 4) g += arrow(380, 372, 380, 336, '#ea580c', 3.4) + txt('水蒸気で熱する', 380, 394, { size: 14, fill: '#c2410c' });
+  d.l.forEach(([f, c, [ex, ey]], i) => {
+    const [bg, ln, w] = COL[c], y0 = yy(nl, i);
+    if (k > 0) g += chip(f, 112, y0, 104, { bg: '#fff', line: '#cbd5e1', size: 17, op: .4 });
+    if (k < .5) { const [x, y] = along([[112, y0], [218, y0], [218, ey], [ex, ey], [380, 215 + (i - (nl - 1) / 2) * 34]], IN); g += chip(f, x, y, 104, { bg, line: ln, size: 17 }); }
+    if (IN < .1) g += txt(w, 112, y0 + 31 + 5 * FK, { size: 12, fill: ln, w: 700 });
+  });
+  if (vR === 0 && k >= .45) {                  // 塔の中のイオンと、底にたまる NaHCO₃
+    [['Na⁺', 332, 172], ['Cl⁻', 430, 174], ['NH₄⁺', 424, 216], ['HCO₃⁻', 342, 218]].forEach(([s, x, y], i) => { const p = i === 0 || i === 3, m = p ? OUT : 0; if (m < .6) g += txt(s, lerp(x, 380 + (i ? 28 : -28), m), lerp(y, 296, m), { size: 16, fill: p ? '#c2410c' : '#4338ca' }); });
+    g += `<path d="M302 302Q342 ${n1(302 - 26 * OUT)} 380 ${n1(302 - 18 * OUT)}T458 302q0 26 -28 26H330q-28 0 -28 -26Z" fill="#fff" stroke="#c2410c" stroke-width="1.6" opacity="${n1(OUT)}"/>` + (OUT > .8 ? txt('NaHCO₃', 380, 316, { size: 15, fill: '#c2410c' }) : '');
+  }
+  d.r.forEach(([f, c, to, [ex, ey]], i) => { const [bg, ln, w] = COL[c], y1 = yy(nr, i), [x, y] = along([[380, 215], [ex, ey], [542, ey], [542, y1], [648, y1]], OUT); if (k > .5) g += chip(f, x, y, 104, { bg, line: ln, size: 17 }) + (OUT > .9 ? txt(w + (to ? `・${to}` : ''), 648, y1 + 31 + 5 * FK, { size: 13, fill: to.includes('戻') || to === '製品' ? MARK : ln }) : ''); });
+  if (k <= .5) g += txt('？', 648, 205, { size: 30, fill: '#cbd5e1' });
+  svg.setAttribute('aria-label', `${d.t}。${d.eq}`); svg.innerHTML = g;
+}
+function textSv() { const d = SV[vR]; $('sv-h').textContent = `反応 ${vR + 1}（${d.t}）`; $('sv-name').textContent = d.name; $('sv-eq').textContent = d.eq; $('sv-verdict').textContent = d.v; $('sv-solcard').hidden = vR !== 0; $('sv-play').textContent = vK >= 1 ? '↺ もう一度' : '▶ 反応させる'; $('sv-play').disabled = vRun; }
+const setSv = i => { vR = i; vK = 0; vRun = false; textSv(); drawSv(); };
+FK = 1;
+$('fig-sol').innerHTML = [['NaCl', 35.9], ['NH₄Cl', 37.2], ['NH₄HCO₃', 21.7], ['NaHCO₃', 9.6]].map(([f, v], i) => { const y = 6 + i * 32, m = i === 3; return txt(f, 80, y + 17, { a: 'end', size: 14, fill: m ? '#c2410c' : INK }) + `<rect x="88" y="${y}" width="${n1(v * 4.1)}" height="22" rx="4" fill="${m ? '#fb923c' : '#a5b4fc'}"/>` + txt(`${v} g`, 94 + v * 4.1, y + 17, { a: 'start', size: 14, fill: m ? '#c2410c' : INK2 }); }).join('');
+
+/* ===== ④ ソーダ法の循環（CaCO₃ 1 mol あたり） ===== */
+const BOX = { A: [250, 150, '炭酸化塔', '反応1', 0], B: [540, 150, '回転炉', '反応2', 0], C: [120, 390, '石灰炉', '反応3', 1], D: [325, 390, '消化槽', '反応4', 2], E: [530, 390, '蒸留塔', '反応5', 2] };
+/* 道：[ラベル, 折れ線, 含まれるもの, 出す段階, ラベルの位置, 回収の道か] */
+const WAY = [
+  ['2NaCl', [[8, 150], [188, 150]], 'Na Cl', 0, [70, 136]], ['2NaHCO₃', [[312, 138], [478, 138]], 'Na C', 0, [395, 124]], ['Na₂CO₃', [[602, 150], [752, 150]], 'Na C', 0, [684, 136]],
+  ['CO₂', [[540, 102], [540, 58], [250, 58], [250, 102]], 'C', 1, [395, 46], 1], ['CO₂', [[120, 342], [120, 268], [212, 268], [212, 198]], 'C', 1, [160, 256]], ['CaCO₃', [[8, 390], [58, 390]], 'Ca C', 1, [70, 460]],
+  ['CaO', [[182, 390], [263, 390]], 'Ca', 2, [222, 332]], ['Ca(OH)₂', [[387, 390], [468, 390]], 'Ca', 2, [428, 332]], ['CaCl₂', [[592, 390], [752, 390]], 'Ca Cl', 2, [678, 376]],
+  ['2NH₄Cl', [[282, 198], [282, 300], [500, 300], [500, 342]], 'N Cl', 2, [390, 289]], ['2NH₃', [[565, 342], [565, 232], [350, 232], [350, 168], [312, 168]], 'N', 2, [460, 220], 1]
+];
+const TR = [['ぜんぶ', '', '#2563eb'], ['Na', 'Na', '#ca8a04'], ['Cl', 'Cl', '#15803d'], ['CO₂（C）', 'C', '#0369a1'], ['NH₃（N）', 'N', '#7c3aed'], ['Ca', 'Ca', '#b45309']];
+const GRAM = { '2NaCl': 'NaCl 117g', '2NaHCO₃': 'NaHCO₃ 168g', 'Na₂CO₃': 'Na₂CO₃ 106g', 'CO₂': 'CO₂ 44g', 'CaCO₃': 'CaCO₃ 100g', 'CaO': 'CaO 56g', 'Ca(OH)₂': 'Ca(OH)₂ 74g', 'CaCl₂': 'CaCl₂ 111g', '2NH₄Cl': 'NH₄Cl 107g', '2NH₃': 'NH₃ 34g' };
+let yG = false, yS = 0, yT = 0, yP = 0, yStop = false;
+const has = w => !yT || w[2].split(' ').includes(TR[yT][1]);
+const len = P => P.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - P[i][0], p[1] - P[i][1]), 0);
+const dots = () => WAY.filter(w => w[3] <= yS && has(w)).map(w => { const L = len(w[1]), n = Math.max(1, Math.round(L / 62)), c = TR[yT][2]; return Array.from({ length: n }, (_, i) => { const [x, y] = along(w[1], (i / n + yP * 60 / L) % 1); return `<circle cx="${n1(x)}" cy="${n1(y)}" r="5.5" fill="${c}" stroke="#fff" stroke-width="1.5"/>`; }).join(''); }).join('');
+function drawCy() {
+  const svg = $('fig-cy'); fitFont(svg, 1.3); let g = '';
+  WAY.forEach(w => {
+    if (w[3] > yS) return; const on = has(w), c = !on ? '#e2e8f0' : w[5] ? MARK : yT ? TR[yT][2] : '#64748b', P = w[1], a = P.at(-2), b = P.at(-1);
+    g += `<path d="M${P.map(p => p.join(' ')).join('L')}" fill="none" stroke="${c}" stroke-width="${on && yT ? 4.5 : 3}" stroke-linejoin="round"/>` + arrow(lerp(b[0], a[0], .02), lerp(b[1], a[1], .02), b[0], b[1], c, 3);
+    g += txt(yG ? GRAM[w[0]] : w[0], ...w[4], { size: 16, fill: on ? (w[5] ? '#c2410c' : INK) : '#94a3b8' });
+  });
+  if (yS < 2) g += `<path d="M350 262V168H322" fill="none" stroke="#a78bfa" stroke-width="2.6" stroke-dasharray="6 5"/>` + arrow(330, 168, 313, 168, '#a78bfa') + txt(`${yG ? GRAM['2NH₃'] : '2NH₃'} を外から？`, 352, 284, { size: 14, fill: '#7c3aed' }) + (yS < 1 ? `<path d="M212 300V200" stroke="#38bdf8" stroke-width="2.6" stroke-dasharray="6 5"/>` + arrow(212, 217, 212, 200, '#38bdf8') + txt(`${yG ? 'CO₂ 88g' : '2CO₂'} を外から？`, 200, 324, { size: 14, fill: '#0369a1' }) + arrow(540, 102, 540, 72, GRAY) + txt('CO₂ が逃げる', 540, 62, { size: 14, fill: INK2 }) : '');
+  if (yS < 2) g += arrow(282, 198, 282, 234, GRAY) + txt(yG ? GRAM['2NH₄Cl'] : '2NH₄Cl', 282, 254, { size: 14, fill: INK2 });
+  if (yS > 1) g += arrow(325, 474, 325, 441, '#0284c7') + txt('H₂O', 354, 470, { size: 14, fill: '#0284c7' });
+  svg.innerHTML = g + '<g id="cy-dots">' + dots() + '</g>' + Object.values(BOX).filter(b => b[4] <= yS).map(([x, y, t, r]) => `<rect x="${x - 61}" y="${y - 48}" width="122" height="96" rx="14" fill="#fff" stroke="${DEEP}" stroke-width="2.2"/><g transform="translate(${x - 20.9} ${y - 44}) scale(.19)">${DEV[+r.at(-1) - 1](7)}</g>` + txt(t, x, y + 26, { size: 15, sw: 0, fill: DEEP }) + txt(r, x, y + 43, { size: 11, sw: 0, fill: INK2, w: 700 })).join('') + txt('製品', 684, 178, { size: 14, fill: MARK }) + (yS > 1 ? txt('残りもの', 678, 418, { size: 14, fill: INK2 }) : '');
+  svg.setAttribute('aria-label', ['炭酸化塔でNaHCO₃を沈め、焼いてNa₂CO₃にする本線', '本線に、石灰炉からのCO₂と、回転炉から戻るCO₂を加えた図', '本線、CO₂の道、NH₃の回収がすべてつながった図'][yS]);
+}
+function textCy() {
+  $('cy-h').textContent = yG ? 'CaCO₃ 100 g を使うとき' : 'CaCO₃ 1 mol を使うとき'; $('cy-name').textContent = ['まずは本線だけ', 'CO₂ の道を足す', 'NH₃ の道を足す'][yS];
+  $('cy-verdict').textContent = ['NaCl から Na₂CO₃ へ進む道。でもこのままだと、NH₃ と CO₂ をずっと買い続けることになる。', '必要な CO₂ は2。回転炉から1が戻り、残りの1を石灰石からつくる。', 'NH₄Cl から NH₃ を取り戻すと、輪が閉じる。NH₃ は回り続けるので、理論上は減らない。実際は少しもれるので補う。'][yS];
+  $('cy-th').textContent = yT ? `${TR[yT][0]} を追うと` : 'オレンジの線は、戻る道';
+  $('cy-track').textContent = [yS < 2 ? '「図」のボタンで、道を1つずつ足していこう。' : '外から入れるのは NaCl と CaCO₃、出ていくのは Na₂CO₃ と CaCl₂（と、水の出入り）。', '食塩 → NaHCO₃ → 製品の Na₂CO₃。まっすぐ製品になる。', yS < 2 ? '食塩から NH₄Cl へ移る。その先は、NH₃ の道を足すと見える。' : '食塩 → NH₄Cl → CaCl₂。製品には入らず、残りものになる。', yS < 1 ? '反応1で取りこまれ、半分が Na₂CO₃ に、半分が CO₂ として出ていく。' : '石灰石から入り、反応1と反応2の間を回って、最後は Na₂CO₃ に入る。', yS < 2 ? '反応1で NH₄Cl になる。その先は、NH₃ の道を足すと見える。' : '反応1 → NH₄Cl → 反応5 → 反応1。ぐるぐる回るだけで、製品には入らない。', yS < 1 ? 'Ca は、CO₂ の道を足すと出てくる。' : yS < 2 ? '石灰石から CaO へ。その先は、NH₃ の道を足すと見える。' : '石灰石 → CaO → Ca(OH)₂ → CaCl₂。CO₂ を出したあと、NH₃ を取り戻す役もする。'][yT];
+}
+const setCy = () => { textCy(); drawCy(); };
+
+/* ===== ⑤ 反応式をまとめる ===== */
+/* 各式の [左辺, 右辺]。要素は [化学式, 係数] */
+const EQ = [[[['NaCl', 1], ['NH₃', 1], ['CO₂', 1], ['H₂O', 1]], [['NaHCO₃', 1], ['NH₄Cl', 1]]], [[['NaHCO₃', 2]], [['Na₂CO₃', 1], ['H₂O', 1], ['CO₂', 1]]], [[['CaCO₃', 1]], [['CaO', 1], ['CO₂', 1]]], [[['CaO', 1], ['H₂O', 1]], [['Ca(OH)₂', 1]]], [[['NH₄Cl', 2], ['Ca(OH)₂', 1]], [['CaCl₂', 1], ['NH₃', 2], ['H₂O', 2]]]];
+const GONE = [['NaHCO₃', 'NH₄Cl'], ['CO₂'], ['NH₃'], ['CaO', 'Ca(OH)₂'], ['H₂O']];
+const EQV = ['5つの反応を並べた。反応1でできる NaHCO₃ は1つ、反応2で使うのは2つ。このままでは数が合わない。', '反応1を2倍にすると、NaHCO₃ も NH₄Cl も、できる数と使う数がそろう。', '左辺と右辺に同じ数だけあるものは消せる。まず、反応1でできて、すぐ使われる2つ。', 'CO₂ は、左辺に2、右辺に1と1。石灰炉の分と戻る分を合わせて、ちょうど消える。', 'NH₃ は、左辺に2、右辺に2。回っているだけなので、式から消える。', 'CaO と Ca(OH)₂ も、途中で出てくるだけ。', 'H₂O は、左辺に2と1、右辺に1と2。3つずつで消える。', '残ったのは4つだけ。CaCO₃ は水にほとんど溶けないので、この反応は直接には進まない。NH₃ を使って遠回りするのが、この方法の工夫。'];
+let qS = 0, qU = 0;
+function drawEq() {
+  const svg = $('fig-eq'); fitFont(svg, 1.25); let g = ''; const gone = GONE.slice(0, Math.max(0, qS - 1)).flat(), now = GONE[qS - 2] || [], fin = qS === 7;
+  EQ.forEach((e, r) => {
+    const y = 36 + r * 58, m = r === 0 && qS ? 2 : 1;
+    g += txt(`${r + 1}${m > 1 ? ' ×2' : ''}`, 30, y + 6, { size: 16, fill: m > 1 ? MARK : INK2 }) + txt('→', 432, y + 6, { size: 20, fill: INK2 });
+    e.forEach((L, sd) => L.forEach(([f, n], i) => {
+      const x = sd ? 500 + i * 96 : 410 - (L.length - .5 - i) * 86, out = gone.includes(f), cur = now.includes(f), c = n * m, keep = fin && !out;
+      g += chip((c > 1 ? c : '') + f, x, y, sd ? 82 : 74, { bg: cur ? '#ffedd5' : keep ? '#dcfce7' : '#fff', line: cur ? MARK : keep ? '#15803d' : GRAY, lw: cur || keep ? 2.2 : 1.3, op: out && !cur ? .28 : 1, size: 14.5 });
+      if (i) g += txt('＋', x - (sd ? 48 : 43), y + 5, { size: 12, fill: INK2, sw: 0, fix: 1 });
+      if (out) g += `<path d="M${n1(x - 36)} ${y + 10}L${n1(x + 36)} ${y - 10}" stroke="${cur ? '#dc2626' : '#cbd5e1'}" stroke-width="2.6"/>`;
+    }));
+  });
+  g += `<path d="M20 318H740" stroke="${INK2}" stroke-width="2"/>`;
+  g += fin ? txt('2NaCl ＋ CaCO₃ → Na₂CO₃ ＋ CaCl₂', 380, 380, { size: 27, fill: '#166534', fix: FK > 1.15 ? 1 : 0 }) : txt(qS < 2 ? '全部を足すと？' : '消えずに残るのは？', 380, 376, { size: 18, fill: INK2 });
+  svg.setAttribute('aria-label', `5つの反応式をまとめる図。${EQV[qS]}`); svg.innerHTML = g;
+}
+function textEq() {
+  $('eq-h').textContent = `手順 ${qS}／7`; $('eq-verdict').textContent = EQV[qS];
+  const kg = +$('eq-m').value, n = kg / 117, u = n * (qU ? .7 : 1), q = v => qS === 7 ? `${num(v)} kg` : '？ kg';
+  $('eq-out').innerHTML = rows([['入れる NaCl', `${num(kg)} kg（${num(n * 2)} kmol）`], ['いる CaCO₃', q(u * 100)], ['できる Na₂CO₃', q(u * 106)], ['残りものの CaCl₂', q(u * 111)]]);
+  $('eq-next').textContent = ['反応1を2倍にする', 'NaHCO₃ と NH₄Cl を消す', 'CO₂ を消す', 'NH₃ を消す', 'CaO と Ca(OH)₂ を消す', 'H₂O を消す', '残りをまとめる', 'できあがり'][qS]; $('eq-next').disabled = qS === 7; $('eq-back').disabled = $('eq-reset').disabled = qS === 0;
+}
+const setEq = s => { qS = clamp(s, 0, 7); textEq(); drawEq(); };
+
+/* ---- 配線 ---- */
+$('ct-next').addEventListener('click', () => setCt(tS + 1, true)); $('ct-back').addEventListener('click', () => setCt(tS - 1)); $('ct-reset').addEventListener('click', () => setCt(0));
+$('ct-water').addEventListener('click', () => { tW = !tW; tK = still() ? 1 : 0; textCt(); drawCt(); });
+ChemUI.bindRange('ct-m', { onInput: () => { textCt(); drawCt(); } }); ChemUI.bindRange('cd-t', { onInput: setCd }); seg('cd-cat', ['なし', 'あり'], 1, i => { dCat = !!i; setCd(); });
+seg('sv-r', ['1', '2', '3', '4', '5'], 0, setSv); $('sv-play').addEventListener('click', () => { if (still()) { vK = 1; } else { vK = 0; vRun = true; } textSv(); drawSv(); });
+seg('cy-s', ['本線', '＋CO₂', '＋NH₃'], 0, i => { yS = i; setCy(); }); seg('cy-t', TR.map(t => t[0]), 0, i => { yT = i; setCy(); });
+$('cy-g').addEventListener('click', () => { yG = !yG; $('cy-g').setAttribute('aria-pressed', String(yG)); setCy(); }); $('cy-stop').addEventListener('click', () => { yStop = !yStop; $('cy-stop').setAttribute('aria-pressed', String(yStop)); });
+ChemUI.bindRange('eq-m', { onInput: () => textEq() }); seg('eq-u', ['100％', '約70％'], 0, i => { qU = i; textEq(); }); $('eq-next').addEventListener('click', () => setEq(qS + 1)); $('eq-back').addEventListener('click', () => setEq(qS - 1)); $('eq-reset').addEventListener('click', () => setEq(0));
+
+let tab = 'ct';
+const DRAW = { ct: drawCt, cd: drawCd, sv: drawSv, cy: drawCy, eq: drawEq };
+ChemUI.tabs({ onChange: k => { tab = k; DRAW[k](); } });
+ChemUI.fullscreen({ onChange: () => DRAW[tab]() });
+addEventListener('resize', () => DRAW[tab]());
+let last = performance.now();
+setInterval(() => {                           // 動いている図だけを進める
+  const now = performance.now(), dt = Math.min(.08, (now - last) / 1000); last = now;
+  if (tab === 'ct' && tK < 1) { tK = Math.min(1, tK + dt / (tW ? 1 : 2.6)); drawCt(); }
+  if (tab === 'sv' && vRun) { vK = Math.min(1, vK + dt / 2.6); if (vK >= 1) { vRun = false; textSv(); } drawSv(); }
+  if (tab === 'cy' && !yStop && !still()) { yP += dt; $('cy-dots').innerHTML = dots(); }
+}, 33);
+textCt(); textCd(); textSv(); textCy(); textEq(); Object.values(DRAW).forEach(f => f());
+</script>
+<script src="site-shell.js"></script>
+</body>
+</html>
