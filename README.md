@@ -59,20 +59,20 @@ python -m http.server 8137
 | ファイル | 役割 |
 |---|---|
 | `tokens.css` | 色・影・書体の一次情報源（`--t-*`）。**色を直接書かずここを参照する** |
-| `ui.css` | 全ページ共通のUI（ヘッダー・タブ・カード・スライダー・全画面表示） |
 | `ui.js` | 定型スクリプト（`ChemUI.tabs` / `.fullscreen` / `.bindRange` / `.setRange`） |
 | `print.css` | 授業プリントとして印刷するための指定（`media="print"`。画面表示には影響しない） |
-| `site-shell.css` / `site-shell.js` | 最後に効かせる調整とタブのキーボード操作 |
-| `lab.css` | 図を画面いっぱいに使う配置（上の細い帯・図・下の操作帯）。`<body class="lab">` のページで `site-shell.css` の後に読む。今は分子の形と気体の法則 |
+| `site-shell.css` / `site-shell.js` | 全画面ボタンなどの共通の見た目と、タブのキーボード操作 |
+| `lab.css` | 図を画面いっぱいに使う配置（上の細い帯・図・下の操作帯）。タブ・カード・ボタン・スライダーの見た目も持つ。`<body class="lab">` とし、`site-shell.css` の後に読む。`index.html` 以外の全ページで使う |
+| `chart2d.js` | グラフ（軸・曲線・凡例・ホバー）。グラフのある教材だけ読み込む |
 
-読み込み順は `tokens.css` → `ui.css` → ページ固有の `<style>` → `site-shell.css`。
-**この順を変えないこと。**
+読み込み順は `tokens.css` → `site-shell.css` → `lab.css` → ページ固有の `<style>`。
+**この順を変えないこと。**（`ui.css` は旧デザイン用で、今は使っているページがない）
 
 注意点が2つある。
 
-- **折り返し（`@media(max-width:1000px)`）はページ側に書く。** `ui.css` はページの
-  `<style>` より先に読まれるため、ページが自分で持つ `.layout` の指定に同じ詳細度で
-  負けて効かない。共通ファイルに上げてよいのは、ページが上書きしないものだけ。
+- **`lab.css` の指定をページ側で変えるときは、頭に `body.lab` を付ける。** `lab.css` は
+  `body.lab .layout` のように書いてあるので、ページの `<style>` に `.layout` とだけ書いても
+  詳細度で負けて効かない。
 - **スライダーの値をコードから変えるときは `ChemUI.setRange(id, 値)` を使う。**
   `input.value = 300` では `input` イベントが飛ばず、数値表示が古いまま残る。
 
