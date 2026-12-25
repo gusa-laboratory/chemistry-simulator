@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>原子の構造と周期表｜Interactive Lab</title>
+<meta name="description" content="陽子・中性子・電子の数から、同位体とイオン、電子配置、周期表のしくみ、イオン化エネルギー、水素の線スペクトルまでを、原子番号1〜20の原子を動かして確かめる授業用教材。">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="print.css" media="print">
+<style>
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
+  :root{
+    --ink:var(--t-ink); --ink2:var(--t-ink2); --grid:var(--t-grid); --axis:var(--t-axis);   /* chart2d.js 用 */
+    --peak:var(--t-violet); --dip:var(--t-orange);   /* ④ 貴ガス＝山、アルカリ金属＝谷 */
+  }
+  .kind{display:block;color:var(--t-blue-deep);font-size:22px;font-weight:800;line-height:1.35}
+  .shells{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:7px 10px;font-size:15px;font-weight:800}
+  .shells .bar{height:12px;border-radius:6px;background:var(--t-line-soft);overflow:hidden}
+  .shells .bar i{display:block;height:100%;border-radius:6px;background:#eab308}
+  .shells .n{color:var(--t-blue-deep);text-align:right;font-variant-numeric:tabular-nums}
+  .flames{display:grid;grid-template-columns:repeat(4,auto);gap:5px 10px;font-size:14px;font-weight:700}
+  .flames i{display:inline-block;width:13px;height:13px;margin-right:5px;border-radius:50%;vertical-align:-2px}
+  .ib{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:6px;background:var(--t-blue-soft);color:var(--t-blue);font-size:12px;font-weight:800}
+  [data-z]{cursor:pointer}
+  [data-z]:focus-visible{outline:3px solid var(--t-focus);outline-offset:1px}
+  #fig-ie{cursor:pointer}
+  body.lab #nuc-build{flex:0 1 auto}
+  @media print{ body.lab .side #fig-ie-atom{height:42mm} }
+</style>
+</head>
+<body class="lab">
+<header>
+  <div class="header-row">
+    <div class="title-block">
+      <a class="back-link" href="index.html">← 一覧に戻る</a>
+      <h1>原子の構造と周期表</h1>
+    </div>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="学習テーマ">
+    <button type="button" role="tab" aria-selected="true"  data-tab="nuc">① 原子のつくり</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="cfg">② 電子配置</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="pt">③ 周期表</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="ie">④ イオン化エネルギー</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="lt">⑤ 電子と光（IB）</button>
+  </nav>
+</header>
+
+<!-- 図で使うグラデーション。隠れたタブの中に置くと効かなくなるので、ここにまとめる -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+
+<main>
+  <!-- ① 原子のつくり -->
+  <section class="panel active" id="panel-nuc">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-nuc" viewBox="0 0 760 430" role="img"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2 id="nuc-h"></h2>
+          <span class="kind" id="nuc-name"></span>
+          <p class="verdict" id="nuc-verdict" aria-live="polite"></p>
+        </div>
+        <div class="card"><h2 id="nuc-h2"></h2><div class="readout" id="nuc-out"></div><p class="note" id="nuc-note"></p></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="nuc-mode" role="group" aria-label="見るもの"></div>
+      <div class="row" id="nuc-build">
+        <div class="stepper"><span class="stepper-label">陽子</span><button class="btn step" type="button" data-k="p" data-d="-1" aria-label="陽子を減らす">−</button><span class="stepper-val" id="v-p"></span><button class="btn step" type="button" data-k="p" data-d="1" aria-label="陽子を増やす">＋</button></div>
+        <div class="stepper"><span class="stepper-label">中性子</span><button class="btn step" type="button" data-k="n" data-d="-1" aria-label="中性子を減らす">−</button><span class="stepper-val" id="v-n"></span><button class="btn step" type="button" data-k="n" data-d="1" aria-label="中性子を増やす">＋</button></div>
+        <div class="stepper"><span class="stepper-label">電子</span><button class="btn step" type="button" data-k="e" data-d="-1" aria-label="電子を減らす">−</button><span class="stepper-val" id="v-e"></span><button class="btn step" type="button" data-k="e" data-d="1" aria-label="電子を増やす">＋</button></div>
+        <label class="field">例 <select id="nuc-ex"></select></label>
+      </div>
+      <div class="ctrl" id="nuc-mix"><label for="cl-mix">³⁵Cl の割合 <span class="val" data-for="cl-mix"></span></label><input type="range" id="cl-mix" min="0" max="100" step="1" value="76" data-unit="％"></div>
+      <button class="btn" id="cl-nat" type="button">天然の割合</button>
+    </div>
+  </section>
+
+  <!-- ② 電子配置 -->
+  <section class="panel" id="panel-cfg">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-cfg" viewBox="0 0 760 430" role="img"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="cfg-z"></h2><span class="kind" id="cfg-name"></span><p class="verdict" id="cfg-verdict" aria-live="polite"></p></div>
+        <div class="card"><h2>電子殻に入っている数／入れる最大数</h2><div class="shells" id="cfg-shells"></div></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="cfg-prev" type="button">前の元素</button>
+      <button class="btn primary" id="cfg-next" type="button">陽子と電子を1個ずつ増やす</button>
+      <button class="btn" id="cfg-reset" type="button">水素から</button>
+    </div>
+  </section>
+
+  <!-- ③ 周期表 -->
+  <section class="panel" id="panel-pt">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-pt" viewBox="0 0 760 430" role="group" aria-label="原子番号20までの周期表。元素を選ぶと、同じ族または同じ周期の電子配置を並べる"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="pt-pos"></h2><span class="kind" id="pt-name"></span><div class="readout" id="pt-out" style="margin-top:8px"></div></div>
+        <div class="card"><h2 id="pt-h"></h2><p class="verdict" id="pt-verdict" aria-live="polite" style="margin-top:0"></p></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="pt-mode" role="group" aria-label="並べるもの"></div>
+      <button class="btn" id="pt-prev" type="button">前の元素</button>
+      <button class="btn" id="pt-next" type="button">次の元素</button>
+    </div>
+  </section>
+
+  <!-- ④ イオン化エネルギー・電子親和力 -->
+  <section class="panel" id="panel-ie">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-ie" viewBox="0 0 760 480" role="img"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="ie-h"></h2><span class="kind" id="ie-val"></span><svg id="fig-ie-atom" viewBox="0 0 300 200" aria-hidden="true"></svg></div>
+        <div class="card"><p class="verdict" id="ie-verdict" aria-live="polite" style="margin-top:0"></p><p class="note" id="ie-note"></p></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="ie-mode" role="group" aria-label="グラフ"></div>
+      <button class="btn" id="ie-prev" type="button">前の元素</button>
+      <button class="btn" id="ie-next" type="button">次の元素</button>
+      <button class="btn" id="ie-ib" type="button" aria-pressed="false">小さなへこみ（IB）</button>
+    </div>
+  </section>
+
+  <!-- ⑤ 電子の飛び移りと光 -->
+  <section class="panel" id="panel-lt">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-lt" viewBox="0 0 760 430" role="img" aria-label="水素原子のエネルギー準位と、電子が落ちるときに出る光のスペクトル"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="lt-h"></h2><span class="kind" id="lt-val"></span><p class="verdict" id="lt-verdict" aria-live="polite"></p></div>
+        <div class="card"><h2>炎色反応も同じしくみ</h2><div class="flames" id="lt-flames"></div><p class="note">段差は元素ごとに違うので、出る光の色も元素ごとに決まる。</p></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="field">上の段 <div class="seg" id="lt-up" role="group" aria-label="上の段"></div></div>
+      <div class="field">落ちる先 <div class="seg" id="lt-lo" role="group" aria-label="落ちる先の段"></div></div>
+      <button class="btn primary" id="lt-play" type="button">▶ 上げて落とす</button>
+      <button class="btn" id="lt-clear" type="button">光の記録を消す</button>
+    </div>
+  </section>
+</main>
+
+<script src="ui.js"></script>
+<script src="chart2d.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = k => { k = clamp(k); return k * k * (3 - 2 * k); };
+const INK = '#172033', INK2 = '#526078', DEEP = '#173b75', MARK = '#ea580c', PRO = '#ef4444', NEU = '#94a3b8';
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---- データ ----
+   IE_EV：第一イオン化エネルギー（eV）。NIST Atomic Spectra Database
+   EA_KJ：電子親和力（kJ/mol。放出を正）。安定な陰イオンにならないものは null
+   ISO  ：天然の同位体の存在比（％）。NIST Atomic Weights and Isotopic Compositions */
+const SYM = 'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr'.split(' ');
+const NAME = '水素 ヘリウム リチウム ベリリウム ホウ素 炭素 窒素 酸素 フッ素 ネオン ナトリウム マグネシウム アルミニウム ケイ素 リン 硫黄 塩素 アルゴン カリウム カルシウム'.split(' ');
+const IE_EV = [13.5984, 24.5874, 5.3917, 9.3227, 8.2980, 11.2603, 14.5341, 13.6181, 17.4228, 21.5645, 5.1391, 7.6462, 5.9858, 8.1517, 10.4867, 10.3600, 12.9676, 15.7596, 4.3407, 6.1132];
+const EA_KJ = [72.8, null, 59.6, null, 27.0, 121.8, null, 141.0, 328.2, null, 52.9, null, 41.8, 134.1, 72.0, 200.4, 348.6, null, 48.4, 2.4];
+const ISO = [{ 1: 99.9885, 2: 0.0115 }, { 3: 0.000134, 4: 99.9999 }, { 6: 7.59, 7: 92.41 }, { 9: 100 }, { 10: 19.9, 11: 80.1 }, { 12: 98.93, 13: 1.07 }, { 14: 99.636, 15: 0.364 }, { 16: 99.757, 17: 0.038, 18: 0.205 }, { 19: 100 }, { 20: 90.48, 21: 0.27, 22: 9.25 }, { 23: 100 }, { 24: 78.99, 25: 10, 26: 11.01 }, { 27: 100 }, { 28: 92.223, 29: 4.685, 30: 3.092 }, { 31: 100 }, { 32: 94.99, 33: 0.75, 34: 4.25, 36: 0.01 }, { 35: 75.76, 37: 24.24 }, { 36: 0.3336, 38: 0.0629, 40: 99.6035 }, { 39: 93.2581, 40: 0.0117, 41: 6.7302 }, { 40: 96.941, 42: 0.647, 43: 0.135, 44: 2.086, 46: 0.004, 48: 0.187 }];
+const IE = IE_EV.map(v => v * 96.48533);                      // eV → kJ/mol
+const GROUP = [1, 18, 1, 2, 13, 14, 15, 16, 17, 18, 1, 2, 13, 14, 15, 16, 17, 18, 1, 2];
+const PERIOD = z => (z <= 2 ? 1 : z <= 10 ? 2 : z <= 18 ? 3 : 4);
+const SH = ['K', 'L', 'M', 'N'], CAP = [2, 8, 18, 32];
+/* 原子番号20までの入り方：K に2、L に8、M に8、そのあと N */
+const fill = e => { const o = []; for (const c of [2, 8, 8, 2]) { if (e <= 0) break; o.push(Math.min(c, e)); e -= c; } return o; };
+const noble = z => GROUP[z - 1] === 18;
+const outer = z => fill(z).at(-1), valence = z => (noble(z) ? 0 : outer(z));
+const sup = s => String(s).replace(/[0-9+−]/g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻'['0123456789+−'.indexOf(c)]);
+const chg = q => (q ? sup((Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '−')) : '');
+
+/* ---- SVG の部品 ---- */
+$('defs').innerHTML = [['p', '#fecaca', PRO, '#b91c1c'], ['n', '#f1f5f9', NEU, '#64748b'], ['nu', '#fecaca', '#ef4444', '#b91c1c']].map(([k, a, b, c]) => `<radialGradient id="g-${k}" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`).join('')
+  + '<linearGradient id="g-spec">' + Array.from({ length: 31 }, (_, i) => `<stop offset="${(i / 30).toFixed(3)}" stop-color="${rgb(400 + i * 10)}"/>`).join('') + '</linearGradient>';
+let FK = 1;                                   // 小さい画面で文字だけ大きくする倍率
+const fitFont = svg => { const k = svg.clientWidth / svg.viewBox.baseVal.width; FK = k > 0 ? clamp(.72 / k, 1, 1.45) : 1; };
+const n1 = v => (+v).toFixed(1);
+const txt = (s, x, y, o = {}) => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${o.a || 'middle'}" font-size="${n1((o.size || 15) * (o.fix ? 1 : FK))}" font-weight="${o.w || 800}" fill="${o.fill || INK}" stroke="#fff" stroke-width="${o.sw ?? 4}" stroke-linejoin="round" paint-order="stroke" pointer-events="none">${s}</text>`;
+const elec = (x, y, r = 8, val = true, ring = false) => `<g><circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="${val ? '#fde047' : '#f1f5f9'}" stroke="${val ? '#a16207' : '#94a3b8'}" stroke-width="${r > 6 ? 1.6 : 1.1}"/>${r > 5 ? `<path d="M${n1(x - r * .45)} ${n1(y)}h${n1(r * .9)}" stroke="${val ? '#713f12' : '#64748b'}" stroke-width="1.6" stroke-linecap="round"/>` : ''}${ring ? `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r + 5)}" fill="none" stroke="${MARK}" stroke-width="2.6"/>` : ''}</g>`;
+/* 電子の位置（殻の中の i 番目）。4方向に1個ずつ入れてから、対にする */
+const ang = (s, i, n) => (s === 0 ? [-90, 90][i] : [-90, 0, 90, 180][i % 4] + (n > 4 && i % 4 < n - 4 ? (i < 4 ? -1 : 1) * [0, 9, 7, 5.5][s] : 0)) * Math.PI / 180;
+/* 殻と電子。rs は殻の半径の配列、cfg は各殻の電子の数 */
+function shells(cx, cy, rs, cfg, o = {}) {
+  let g = ''; const last = cfg.length - 1;
+  cfg.forEach((n, s) => { g += `<circle cx="${cx}" cy="${cy}" r="${n1(rs[s])}" fill="none" stroke="${s === last && o.hi ? '#eab308' : '#b6c6da'}" stroke-width="${s === last && o.hi ? 2.2 : 1.5}"/>`; });
+  cfg.forEach((n, s) => { for (let i = 0; i < n; i++) {
+    const a = ang(s, i, n), nw = o.fresh != null && s === last && i === n - 1, k = nw ? smooth(o.fresh) : 1, r = lerp(rs[s] + 90, rs[s], k);
+    g += elec(cx + r * Math.cos(a), cy + r * Math.sin(a), o.er || 8, !o.hi || s === last, nw && o.ring);
+  } });
+  return g;
+}
+const nucleus = (cx, cy, r, z) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#g-nu)" stroke="#991b1b" stroke-width="1.2"/>` + txt(`${z}+`, cx, cy + r * .33, { size: r * .92, fill: '#fff', sw: 0, fix: 1 });
+const seg = (id, labels, on, fn) => { const el = $(id); el.innerHTML = labels.map((l, i) => `<button type="button" data-i="${i}" aria-pressed="${i === on}">${l}</button>`).join(''); el.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; press(id, +b.dataset.i); fn(+b.dataset.i); }; };
+const press = (id, i) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
+const rows = a => a.map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join('');
+
+/* ===== ① 原子のつくり ===== */
+const EX = [['¹²C（炭素）', 6, 6, 6], ['¹³C（同位体）', 6, 7, 6], ['¹⁴C（放射性同位体）', 6, 8, 6], ['¹H（水素）', 1, 0, 1], ['²H（重水素）', 1, 1, 1], ['²³Na⁺（ナトリウムイオン）', 11, 12, 10], ['³⁵Cl⁻（塩化物イオン）', 17, 18, 18], ['³⁷Cl（塩素）', 17, 20, 17]];
+const RADIO = { '1-3': '約12年', '6-14': '約5730年', '19-40': '約12.5億年' };
+const IONS = { 1: [1, -1], 3: [1], 4: [2], 7: [-3], 8: [-2], 9: [-1], 11: [1], 12: [2], 13: [3], 15: [-3], 16: [-2], 17: [-1], 19: [1], 20: [2] };
+const ANION = { 1: '水素化物', 7: '窒化物', 8: '酸化物', 9: 'フッ化物', 15: 'リン化物', 16: '硫化物', 17: '塩化物' };
+const LIM = { p: [1, 20], n: [0, 28], e: [0, 20] };
+let N = { p: 6, n: 6, e: 6 }, nMode = 0;
+const nOK = s => s.p >= 1 && s.p <= 20 && s.n >= 0 && s.n <= 28 && s.e >= 0 && s.e <= 20 && Math.abs(s.p - s.e) <= 3;
+const clMean = k => (k * 34.97 + (100 - k) * 36.97) / 100;
+const pen = document.createElement('canvas').getContext('2d');
+const symW = s => { pen.font = '800 104px ' + getComputedStyle(document.body).fontFamily; return pen.measureText(s).width; };   // 元素記号の幅
+function drawNuc() {
+  const svg = $('fig-nuc'); fitFont(svg); let g = '';
+  if (nMode === 1) {                            // 塩素100個の平均
+    const k = +$('cl-mix').value;
+    for (let i = 0; i < 100; i++) { const x = 62 + (i % 20) * 33.5, y = 62 + Math.floor(i / 20) * 50, a = i < k; g += `<circle cx="${x}" cy="${y}" r="${a ? 14.5 : 15.5}" fill="${a ? '#bbf7d0' : '#15803d'}" stroke="#166534" stroke-width="1.2"/>` + txt(a ? 35 : 37, x, y + 4.6, { size: 13, fill: a ? '#14532d' : '#fff', sw: 0, fix: 1 }); }
+    g += txt(`³⁵Cl ${k}個　³⁷Cl ${100 - k}個`, 380, 322, { size: 18, fill: '#166534' });
+    g += txt(`34.97 × ${(k / 100).toFixed(2)} ＋ 36.97 × ${((100 - k) / 100).toFixed(2)} ＝ ${clMean(k).toFixed(2)}`, 380, 366, { size: 22, fill: DEEP });
+    g += txt(k === 76 ? '塩素の原子量 35.5' : `この割合なら平均は ${clMean(k).toFixed(1)}`, 380, 406, { size: 19, fill: k === 76 ? MARK : INK2 });
+    svg.setAttribute('aria-label', `塩素原子100個。質量数35が${k}個、37が${100 - k}個。平均は${clMean(k).toFixed(2)}`);
+  } else {
+    const { p, n, e } = N, A = p + n, cx = 235, cy = 212, r = 7.6, q = p - e, gold = Math.PI * (3 - Math.sqrt(5));
+    g += shells(cx, cy, [76, 112, 148, 182], fill(e), { er: 8.5 });
+    const balls = []; let up = 0;                // 陽子と中性子を混ぜて、中心から詰める
+    for (let i = 0; i < A; i++) { const isP = Math.round((i + 1) * p / A) > up; if (isP) up++; const d = A === 1 ? 0 : r * 1.12 * Math.sqrt(i + .35), t = i * gold; balls.push([cx + d * Math.cos(t), cy + d * Math.sin(t), isP]); }
+    balls.reverse().forEach(([x, y, isP]) => { g += `<circle cx="${n1(x)}" cy="${n1(y)}" r="${r}" fill="url(#g-${isP ? 'p' : 'n'})" stroke="${isP ? '#991b1b' : '#475569'}" stroke-width=".8"/>` + (isP ? `<path d="M${n1(x - 3)} ${n1(y)}h6M${n1(x)} ${n1(y - 3)}v6" stroke="#fff" stroke-width="1.5"/>` : ''); });
+    // 核種の記号
+    const s = SYM[p - 1], w = symW(s) / 2 + 3, X = 610;
+    g += txt(s, X, 236, { size: 104, fill: DEEP, sw: 0, fix: 1 }) + txt(A, X - w - 4, 172, { size: 38, a: 'end', fill: INK, sw: 0, fix: 1 }) + txt(p, X - w - 4, 254, { size: 38, a: 'end', fill: PRO, sw: 0, fix: 1 });
+    if (q) g += txt((Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '−'), X + w + 2, 172, { size: 38, a: 'start', fill: MARK, sw: 0, fix: 1 });
+    g += txt('質量数＝陽子＋中性子', X, 112, { size: 16, fill: INK2 }) + txt(`${p} ＋ ${n} ＝ ${A}`, X, 88 - (FK - 1) * 16, { size: 16, fill: INK2 }) + txt('原子番号＝陽子の数', X, 300, { size: 16, fill: PRO });
+    g += txt(q ? `電荷 ${p} − ${e} ＝ ${q > 0 ? '+' : '−'}${Math.abs(q)}` : '電荷 0（陽子＝電子）', X, 334 + (FK - 1) * 10, { size: 16, fill: q ? MARK : INK2 });
+    [['p', '陽子'], ['n', '中性子'], ['e', '電子']].forEach(([k, l], i) => { const x = 470 + i * 96; g += (k === 'e' ? elec(x, 395, 8) : `<circle cx="${x}" cy="395" r="8" fill="url(#g-${k})"/>`) + txt(l, x + 13, 400, { a: 'start', size: 14, fill: INK2 }); });
+    svg.setAttribute('aria-label', `陽子${p}個、中性子${n}個、電子${e}個の原子の図`);
+  }
+  svg.innerHTML = g;
+}
+function textNuc() {
+  const { p, n, e } = N, A = p + n, q = p - e, mix = nMode === 1;
+  $('nuc-build').hidden = mix; $('nuc-mix').hidden = $('cl-nat').hidden = !mix;
+  if (mix) {
+    $('nuc-h').textContent = '元素の原子量'; $('nuc-name').textContent = '同位体の平均';
+    $('nuc-verdict').textContent = '35 の Cl も 37 の Cl もあるが、35.5 の Cl は1個もない。原子量は、割合をかけて求めた平均。';
+    $('nuc-h2').textContent = '塩素の同位体'; $('nuc-out').innerHTML = rows([['³⁵Cl の相対質量', '34.97'], ['³⁷Cl の相対質量', '36.97'], ['天然の割合', '75.8％：24.2％']]);
+    $('nuc-note').textContent = '相対質量は ¹²C を 12 としたときの値。図は、100個のうち76個と24個にまるめている。'; return;
+  }
+  ['p', 'n', 'e'].forEach(k => { $('v-' + k).textContent = N[k]; });
+  document.querySelectorAll('#nuc-build [data-k]').forEach(b => { b.disabled = !nOK({ ...N, [b.dataset.k]: N[b.dataset.k] + +b.dataset.d }); });
+  $('nuc-ex').value = String(EX.findIndex(x => x[1] === p && x[2] === n && x[3] === e));
+  const ab = ISO[p - 1][A], hl = RADIO[`${p}-${A}`], ionOK = !q || (IONS[p] || []).includes(q), iso = Object.keys(ISO[p - 1]).map(a => sup(a) + SYM[p - 1]);
+  $('nuc-h').textContent = `原子番号 ${p}`;
+  $('nuc-name').textContent = `${sup(A)}${SYM[p - 1]}${chg(q)}　${!q ? NAME[p - 1] : !ionOK ? NAME[p - 1] + 'のイオン' : q > 0 ? NAME[p - 1] + 'イオン' : ANION[p] + 'イオン'}`;
+  const parts = [hl ? `放射性同位体。原子核がこわれて別の元素に変わる（半減期 ${hl}）。` : ab ? '' : 'この陽子と中性子の組み合わせは、自然界にはほとんどない。'];
+  if (q) parts.push(ionOK ? `電子が陽子より${Math.abs(q)}個${q > 0 ? '少ない' : '多い'}ので、${Math.abs(q)}価の${q > 0 ? '陽' : '陰'}イオン。` : 'この価数のイオンは、ふつうはできない。');
+  else if (!parts[0]) parts.push(`陽子が ${p} 個なら、中性子が何個でも${NAME[p - 1]}。`);
+  $('nuc-verdict').textContent = parts.join('');
+  $('nuc-h2').textContent = `天然の${NAME[p - 1]}`;
+  $('nuc-out').innerHTML = rows(Object.entries(ISO[p - 1]).map(([a, v]) => [(+a === A ? '▶ ' : '') + sup(a) + SYM[p - 1], v < .1 ? `${v}％` : `${v.toFixed(v > 99.9 && v < 100 ? 2 : 1)}％`]));
+  $('nuc-note').textContent = (iso.length > 1 ? 'これらは互いに同位体。化学的性質はほぼ同じ。' : '天然の同位体は1種類だけ。') + '図の原子核は大きく描いてある（実際は原子の1万分の1より小さい）。';
+}
+
+/* ===== ② 電子配置 ===== */
+let cZ = 1, cK = 1;
+const cfgStr = z => fill(z).map((n, i) => SH[i] + sup(n)).join(' ');
+function drawCfg() {
+  const svg = $('fig-cfg'); fitFont(svg); const cx = 380, cy = 215, rs = [58, 98, 138, 178], cfg = fill(cZ);
+  let g = '';
+  SH.forEach((s, i) => { if (i >= cfg.length) g += `<circle cx="${cx}" cy="${cy}" r="${rs[i]}" fill="none" stroke="#e2e8f0" stroke-width="1.4" stroke-dasharray="4 5"/>`; });
+  g += nucleus(cx, cy, 27, cZ) + shells(cx, cy, rs, cfg, { er: 9.5, fresh: cK, ring: true, hi: true });
+  SH.forEach((s, i) => { const a = -45 * Math.PI / 180; g += txt(`${s}殻`, cx + rs[i] * Math.cos(a), cy + rs[i] * Math.sin(a) + 5, { size: 14, fill: i < cfg.length ? DEEP : '#7c8aa0', sw: 6 }); });
+  g += txt(SYM[cZ - 1], 96, 92, { size: 62, fill: DEEP, sw: 0, fix: 1 }) + txt(NAME[cZ - 1], 96, 124, { size: 16, fill: INK2 });
+  g += elec(560 + (FK - 1) * 40, 398, 8, true, true) + txt('いま入った電子', 580 + (FK - 1) * 40, 403, { a: 'start', size: 14, fill: INK2 });
+  svg.setAttribute('aria-label', `${NAME[cZ - 1]}の電子配置。${cfg.map((n, i) => `${SH[i]}殻に${n}個`).join('、')}`); svg.innerHTML = g;
+}
+function textCfg() {
+  const z = cZ, cfg = fill(z), s = SH[cfg.length - 1], left = 8 - outer(z);
+  $('cfg-z').textContent = `原子番号 ${z}`; $('cfg-name').textContent = `${SYM[z - 1]}　${cfgStr(z)}`;
+  $('cfg-verdict').textContent = { 1: '1個目の電子は、いちばん内側のK殻に入る。', 2: 'K殻は2個で満員になる。', 3: 'K殻は満員なので、3個目は外側のL殻に入る。', 10: 'L殻も8個で満員になる。', 11: 'L殻も満員なので、11個目はM殻に入る。', 18: 'M殻は18個まで入れるが、8個でいったん安定する。',
+    19: 'M殻にまだ空きがあるのに、19個目はN殻に入る。Kでは、N殻に入るほうがエネルギーが低いため。', 20: '20個目もN殻に入る。次のScからは、内側のM殻に入っていく。' }[z] || `内側の殻は埋まっている。最外殻の${s}殻は${outer(z)}個で、8個になるまであと${left}個。`;
+  $('cfg-shells').innerHTML = SH.map((h, i) => `<span>${h}殻</span><span class="bar"><i style="width:${(cfg[i] || 0) / CAP[i] * 100}%"></i></span><span class="n">${cfg[i] || 0}／${CAP[i]}</span>`).join('');
+  $('cfg-prev').disabled = z === 1; $('cfg-next').disabled = z === 20;
+}
+const setCfg = (z, go) => { cZ = clamp(z, 1, 20); cK = go && !still() ? 0 : 1; textCfg(); drawCfg(); };
+
+/* ===== ③ 周期表 ===== */
+let pZ = 11, pMode = 0;
+const FAMILY = { 1: 'アルカリ金属', 2: 'アルカリ土類金属', 17: 'ハロゲン', 18: '貴ガス' };
+const VCOL = ['#ede9fe', '#fee2e2', '#ffedd5', '#fef9c3', '#dcfce7', '#cffafe', '#dbeafe', '#fae8ff'];     // 価電子の数 0〜7
+const mates = () => SYM.slice(0, 20).map((_, i) => i + 1).filter(z => (pMode ? PERIOD(z) === PERIOD(pZ) : GROUP[z - 1] === GROUP[pZ - 1]));
+function drawPt() {
+  const svg = $('fig-pt'); fitFont(svg); const w = 40, h = 41, x0 = 34, y0 = 24, M = mates(); let g = '';
+  for (let c = 1; c <= 18; c++) g += txt(c, x0 + (c - .5) * w, 17, { size: 12, fix: FK < 1.2, fill: !pMode && c === GROUP[pZ - 1] ? MARK : INK2 });
+  for (let r = 1; r <= 4; r++) g += txt(r, 17, y0 + (r - .5) * h + 5, { size: 12, fix: FK < 1.2, fill: pMode && r === PERIOD(pZ) ? MARK : INK2 });
+  SYM.forEach((s, i) => {
+    const z = i + 1, on = z <= 20, c = on ? GROUP[i] : z - 18, r = on ? PERIOD(z) : 4, x = x0 + (c - 1) * w, y = y0 + (r - 1) * h, sel = z === pZ, mate = M.includes(z);
+    g += `<g ${on ? `data-z="${z}" role="button" tabindex="0" aria-label="${NAME[i]}" aria-pressed="${sel}"` : ''}><rect x="${x + 1.5}" y="${y + 1.5}" width="${w - 3}" height="${h - 3}" rx="6" fill="${on ? VCOL[valence(z)] : '#f1f5f9'}" stroke="${sel ? MARK : mate ? '#64748b' : '#d8e1ed'}" stroke-width="${sel ? 3 : mate ? 2 : 1}"/>`
+      + (on ? txt(z, x + 6, y + 13, { size: 10, a: 'start', fill: INK2, sw: 0, fix: 1, w: 700 }) : '') + txt(s, x + w / 2 + (on ? 2 : 0), y + (on ? 33 : 27), { size: on ? 17 : 14, fill: on ? INK : '#94a3b8', sw: 0, fix: 1 }) + '</g>';
+  });
+  g += txt('色＝価電子の数', x0 + 6.9 * w, y0 + 1.05 * h, { size: 13, fill: INK2 });
+  for (let v = 0; v < 8; v++) { const x = x0 + (3 + v) * w; g += `<rect x="${x + 2}" y="${y0 + 1.35 * h}" width="${w - 4}" height="26" rx="6" fill="${VCOL[v]}" stroke="#cbd5e1"/>` + txt(v, x + w / 2, y0 + 1.35 * h + 18, { size: 14, sw: 0, fix: 1 }); }
+  // 下段：同じ族（同じ周期）の原子
+  const n = M.length, W = 740 / Math.max(n, 3), off = (760 - W * n) / 2, sp = n > 4 ? 11 : 16, cy = n > 4 ? 290 : 286;
+  M.forEach((z, i) => {
+    const cx = off + (i + .5) * W, cfg = fill(z), rn = n > 4 ? 11 : 16, rs = [0, 1, 2, 3].map(k => rn + sp * (k + .85));
+    g += `<g data-z="${z}" role="button" tabindex="-1" aria-label="${NAME[z - 1]}"><rect x="${n1(cx - W / 2 + 3)}" y="200" width="${n1(W - 6)}" height="222" rx="12" fill="${z === pZ ? '#fff7ed' : '#fff'}" stroke="${z === pZ ? MARK : 'transparent'}" stroke-width="2"/>` + nucleus(cx, cy, rn, z) + shells(cx, cy, rs, cfg, { er: n > 4 ? 4.4 : 5.8, hi: !noble(z) })
+      + txt(SYM[z - 1], cx, 394, { size: 19, fill: DEEP, sw: 0, fix: 1 }) + txt(n > 4 ? valence(z) : `価電子 ${valence(z)}`, cx, 415, { size: 14, fill: MARK, sw: 0, fix: n > 4 || FK < 1.1 }) + '</g>';
+  });
+  svg.innerHTML = g;
+}
+function textPt() {
+  const z = pZ, G = GROUP[z - 1], P = PERIOD(z), v = valence(z);
+  $('pt-pos').textContent = `第${P}周期・${G}族${z === 1 ? '（非金属）' : FAMILY[G] ? `（${FAMILY[G]}）` : ''}`; $('pt-name').textContent = `${SYM[z - 1]}　${NAME[z - 1]}`;
+  $('pt-out').innerHTML = rows([['電子配置', cfgStr(z)], ['最外殻', SH[P - 1] + '殻'], ['価電子の数', v]]);
+  $('pt-h').textContent = pMode ? `第${P}周期を横に見る` : `${G}族を縦に見る`;
+  $('pt-verdict').textContent = pMode ? (P === 1 ? 'K殻だけを使う。2個で満員なので、2元素しかない。' : P === 4 ? '最外殻はどれもN殻。3〜12族の遷移元素では、内側のM殻に電子が入っていく。' : `最外殻はどれも${SH[P - 1]}殻。右へ行くほど電子が1個ずつ増え、貴ガスで8個になる。`)
+    : { 1: '価電子はどれも1個。1個を放して1価の陽イオンになりやすい。Hは非金属なので、アルカリ金属には入れない。', 2: '価電子はどれも2個。2個を放して2価の陽イオンになりやすい。', 13: '価電子はどれも3個。殻が増えても、最外殻の電子の数は同じ。', 14: '価電子はどれも4個。4本の共有結合をつくりやすい。', 15: '価電子はどれも5個。殻が増えても、最外殻の電子の数は同じ。', 16: '価電子はどれも6個。2個を受け取って2価の陰イオンになりやすい。', 17: '価電子はどれも7個。1個を受け取って1価の陰イオンになりやすい。', 18: '最外殻の電子は He が2個、ほかは8個。結合に使われないので、価電子は0とする。' }[G];
+  $('pt-prev').disabled = z === 1; $('pt-next').disabled = z === 20;
+}
+const setPt = z => { pZ = clamp(z, 1, 20); textPt(); drawPt(); };
+
+/* ===== ④ イオン化エネルギー・電子親和力 ===== */
+let iZ = 11, iMode = 0, iIB = false, iChart = null;
+const DENT = [[4, 5], [7, 8], [12, 13], [15, 16]];
+function drawIe() {
+  const svg = $('fig-ie'), D = iMode ? EA_KJ : IE, dent = iIB && !iMode, small = svg.clientWidth > 0 && svg.clientWidth < 520;
+  const c = iChart = Chart2D.chart({ svg, W: 760, H: 480, margin: { l: 84, r: 22, t: 30, b: 60 }, x: { min: 0, max: 21, label: '原子番号', ticks: [1, 5, 10, 15, 20] }, y: { min: 0, max: iMode ? 400 : 2600, label: iMode ? '電子親和力（kJ/mol）' : '第一イオン化エネルギー（kJ/mol）' } });
+  let s = c.axes(); const col = z => (iMode ? (GROUP[z - 1] === 17 ? 'var(--peak)' : '#8fb0df') : noble(z) ? 'var(--peak)' : GROUP[z - 1] === 1 && z > 1 ? 'var(--dip)' : '#5b83c4');
+  s += `<rect x="${n1(c.sx(iZ - .5))}" y="${c.y0}" width="${n1(c.sx(1) - c.sx(0))}" height="${c.ph}" fill="#fff1e6"/>`;
+  if (iMode) D.forEach((v, i) => { const z = i + 1; s += v == null ? c.text(c.sx(z), c.y1 - 8, '×', { fs: 15, fill: '#64748b', weight: 800, anchor: 'middle' }) : c.rect(z - .34, 0, z + .34, v, { fill: col(z) }); });
+  else s += c.path(D.map((v, i) => [i + 1, v]), { color: '#94a3b8', width: 2.4 });
+  if (dent) DENT.forEach(([a, b]) => { s += c.path([[a, D[a - 1]], [b, D[b - 1]]], { color: '#dc2626', width: 5 }); });
+  D.forEach((v, i) => {
+    const z = i + 1; if (!iMode) s += c.dot(z, v, { r: z === iZ ? 9.5 : 6.5, fill: col(z) });
+    const lo = !iMode && v < (D[i - 1] ?? 0) && v < (D[i + 1] ?? 1e9), key = noble(z) || GROUP[z - 1] === 1 || GROUP[z - 1] === 17 || z === iZ || (dent && DENT.flat().includes(z));
+    if (!small || key) s += c.text(c.sx(z), (v == null ? c.y1 - 32 : c.sy(v) + (lo ? 25 : -13)), SYM[i], { fs: 15, fill: z === iZ ? MARK : 'var(--ink)', weight: 800, anchor: 'middle' });
+  });
+  Chart2D.render(svg, s, { chart: c, label: `原子番号1から20の${iMode ? '電子親和力' : '第一イオン化エネルギー'}のグラフ。選択中は${NAME[iZ - 1]}` });
+  const at = $('fig-ie-atom'); FK = 1;
+  at.innerHTML = nucleus(150, 100, 17, iZ) + shells(150, 100, [33, 52, 71, 90], fill(iZ), { er: 6.2, hi: true });
+}
+function textIe() {
+  const z = iZ, G = GROUP[z - 1], v = (iMode ? EA_KJ : IE)[z - 1], nm = NAME[z - 1], P = PERIOD(z);
+  $('ie-h').textContent = `${nm} ${SYM[z - 1]} の${iMode ? '電子親和力' : '第一イオン化エネルギー'}`;
+  $('ie-val').textContent = v == null ? '安定な陰イオンにならない' : `${iMode && v < 10 ? v.toFixed(1) : Math.round(v)} kJ/mol`;
+  let t;
+  if (iMode) t = G === 17 ? '1個受け取ると、貴ガスと同じ電子配置になる。だから大きなエネルギーを放出する。' : G === 18 ? '最外殻が安定しているので、電子を受け取りにくい。' : v == null ? '電子を1個加えても、すぐに離れてしまう。' : z === 1 ? '1個受け取ると He と同じ電子配置になるが、放出するエネルギーはハロゲンよりずっと小さい。' : 'ハロゲンと比べると、放出するエネルギーは小さい。';
+  else if (iIB && [5, 13].includes(z)) t = `${NAME[z - 2]}より小さい。取れるのが、s軌道より少しエネルギーの高いp軌道の電子だから。`;
+  else if (iIB && [8, 16].includes(z)) t = `${NAME[z - 2]}より小さい。p軌道の1つに電子が2個入って反発し合うので、1個が取れやすい。`;
+  else t = z === 1 ? '電子は1個だけ。原子核のすぐ近くにあるので、アルカリ金属よりずっと取れにくい。' : z === 2 ? '20元素の中で最大。電子が原子核に最も近いK殻にあり、陽子2個に引かれている。' : G === 18 ? '山の頂上。同じ周期で陽子が最も多く、最外殻の電子を強く引きつける。' : G === 1 ? `谷の底。電子が1つ外側の${SH[P - 1]}殻に入る。原子核から遠く、内側の電子にもさえぎられるので、取れやすい。` : `第${P}周期の途中。右へ行くほど陽子が増えて電子を強く引くので、おおむね大きくなる。`;
+  $('ie-verdict').textContent = t;
+  $('ie-note').innerHTML = iMode ? '電子を1個受け取るときに<b>放出する</b>エネルギー。大きいほど陰イオンになりやすい。×は安定な陰イオンにならない元素。<br><span class="ib">IB</span>放出を負の値で表す（Cl は −349）。'
+    : iIB ? '<span class="ib">IB</span>赤い線は、右へ進んだのに下がる所。電子殻（K・L・M）だけでは説明できず、殻の中がs軌道とp軌道に分かれている証拠になる。' : '電子を1個取り去って、1価の陽イオンにするのに<b>必要な</b>エネルギー。小さいほど陽イオンになりやすい。';
+  $('ie-ib').hidden = !!iMode; $('ie-ib').setAttribute('aria-pressed', String(iIB)); $('ie-prev').disabled = z === 1; $('ie-next').disabled = z === 20;
+}
+const setIe = z => { iZ = clamp(z, 1, 20); textIe(); drawIe(); };
+
+/* ===== ⑤ 水素の線スペクトル：1/λ = R(1/a² − 1/b²) ===== */
+const RH = 1.0967758e-2;                       // 水素のリュードベリ定数（nm⁻¹）
+const lam = (b, a) => 1 / (RH * (1 / a ** 2 - 1 / b ** 2)), lev = n => -13.6 / n ** 2;
+/* 波長（nm）→ 画面に出す色の目安 */
+function rgb(w) {
+  const m = (a, b) => clamp((w - a) / (b - a)); let r = 0, g = 0, b = 0;
+  if (w < 440) { r = .55 * (1 - m(400, 440)) + .05; b = .95; } else if (w < 490) { g = m(440, 490); b = 1; } else if (w < 510) { g = 1; b = 1 - m(490, 510); } else if (w < 580) { r = m(510, 580); g = 1; } else if (w < 645) { r = 1; g = 1 - m(580, 645); } else r = 1;
+  return '#' + [r, g, b].map(v => Math.round(235 * v).toString(16).padStart(2, '0')).join('');
+}
+let lUp = 3, lLo = 2, lK = 0, lRun = false, lSeen = new Set();
+const lamKind = w => (w < 380 ? '紫外線' : w > 780 ? '赤外線' : w > 600 ? '赤' : w > 470 ? '青緑' : w > 425 ? '青紫' : '紫');
+const lamCol = w => (w < 380 ? '#7c3aed' : w > 780 ? '#7f1d1d' : rgb(w));
+/* 段の高さ：n=2 から上は実際の間隔の比、n=1 はずっと下なので途中を省く */
+const ly = n => (n === 1 ? 312 : 30 + -lev(n) * 62);
+function drawLt() {
+  const svg = $('fig-lt'); fitFont(svg); const x1 = 90, x2 = 400, w = lam(lUp, lLo), col = lamCol(w); let g = '';
+  for (let n = 1; n <= 6; n++) { const y = ly(n), on = n === lUp || n === lLo, yl = { 4: 87, 5: 62, 6: 38 }[n] ?? y; g += `<path d="M${x1} ${n1(y)}H${x2}" stroke="${on ? DEEP : '#9fb0c5'}" stroke-width="${on ? 3.4 : 2}"/>` + (n > 3 ? `<path d="M${x1 - 2} ${n1(y)}L${x1 - 14} ${yl - 5}" stroke="#cbd5e1"/>` : '') + txt(`n = ${n}`, x1 - 17, yl + (n > 3 ? 0 : 5), { a: 'end', size: 14, fill: on ? DEEP : INK2 }); }
+  g += txt('電子のエネルギー準位', 245, 26, { size: 14, fill: INK2 });
+  g += `<path d="M${x1 - 6} 283l12 -7M${x1 - 6} 291l12 -7M${x2 - 6} 283l12 -7M${x2 - 6} 291l12 -7" stroke="#94a3b8" stroke-width="1.6"/>` + txt('途中を省略', (x1 + x2) / 2 + 70, 289, { size: 12, fill: INK2, w: 700 });
+  // 0〜.35 上がる、.35〜.5 待つ、.5〜.62 落ちる、.62〜1 光が飛ぶ
+  const k = lK, ya = ly(lLo), yb = ly(lUp), up = smooth(k / .35), dn = smooth((k - .5) / .12), ex = 230, y = k === 0 || k >= 1 ? ya : lerp(lerp(ya, yb, up), ya, dn);
+  if (k > 0 && k < .5) g += txt('エネルギーを受け取る', ex + 16, lLo === 1 ? 262 : (ya + yb) / 2 + 5, { a: 'start', size: 13, fill: INK2 });
+  if (k >= .5 || k === 0) g += `<path d="M${ex} ${n1(yb + 3)}V${n1(ya - 22)}" stroke="${col}" stroke-width="3.5" stroke-dasharray="${k === 0 ? '5 5' : 'none'}" opacity="${k === 0 ? .55 : 1}"/><path d="M${ex} ${n1(ya - 12)}l-7 -12h14z" fill="${col}" opacity="${k === 0 ? .55 : 1}"/>`;
+  g += elec(ex, y - 1, 9.5, true, k > 0 && k < 1);
+  if (k > .6) { const t = clamp((k - .6) / .4), xs = lerp(ex + 24, 470, t), ym = clamp((ya + yb) / 2, 60, 290), per = clamp(w / 22, 7, 46); let d = ''; for (let q = 0; q <= 110; q += 2) d += `${q ? 'L' : 'M'}${n1(xs + q)} ${n1(ym + 11 * Math.sin(q / per * 2 * Math.PI))}`; g += `<path d="${d}" fill="none" stroke="${col}" stroke-width="3.6" stroke-linecap="round"/><path d="M${n1(xs + 126)} ${n1(ym)}l-13 -7v14z" fill="${col}"/>`; if (t >= 1) g += txt(`${Math.round(w)} nm（${lamKind(w)}）`, 530, ym - 24, { size: 17, fill: DEEP }); }
+  // スペクトル
+  const X = v => 150 + (v - 400) / 300 * 460;
+  g += `<rect x="150" y="346" width="460" height="36" rx="4" fill="#0f172a"/><rect x="150" y="346" width="460" height="36" rx="4" fill="url(#g-spec)" opacity=".16"/>`;
+  [400, 500, 600, 700].forEach(v => { g += `<path d="M${n1(X(v))} 382v6" stroke="#94a3b8"/>` + txt(v, X(v), 402 + (FK - 1) * 8, { size: 12, fill: INK2, w: 700 }); });
+  g += txt('波長（nm）', 380, 423, { size: 12, fill: INK2, w: 700 }) + txt('紫外線', 140, 369, { a: 'end', size: 13, fill: '#7c3aed' }) + txt('赤外線', 620, 369, { a: 'start', size: 13, fill: '#7f1d1d' });
+  let uv = 0, ir = 0; lSeen.forEach(s => { const [b, a] = s.split('-').map(Number), v = lam(b, a); if (v < 380) uv++; else if (v > 780) ir++; else g += `<rect x="${n1(X(v) - 2)}" y="346" width="4" height="36" fill="${rgb(v)}"/>`; });
+  if (uv) g += txt(`${uv}本`, 140, 388 + (FK - 1) * 8, { a: 'end', size: 12, fill: '#7c3aed' }); if (ir) g += txt(`${ir}本`, 620, 388 + (FK - 1) * 8, { a: 'start', size: 12, fill: '#7f1d1d' });
+  svg.innerHTML = g;
+}
+function textLt() {
+  const w = lam(lUp, lLo), seen = lSeen.has(`${lUp}-${lLo}`), vis = ['3-2', '4-2', '5-2', '6-2'].filter(s => lSeen.has(s)).length;
+  $('lt-h').textContent = `水素：n = ${lUp} → n = ${lLo}`; $('lt-val').textContent = seen ? `${Math.round(w)} nm（${lamKind(w)}）` : `段差 ${(lev(lUp) - lev(lLo)).toFixed(2)} eV`;
+  $('lt-verdict').textContent = !seen ? '電子が落ちると、段差の分のエネルギーが光になって出る。何色になる？' : lLo === 1 ? 'n = 1 まで落ちると段差が大きく、目に見えない紫外線になる。' : lLo === 3 ? 'n = 3 までだと段差が小さく、目に見えない赤外線になる。' : vis === 4 ? '見える光は、とびとびの4本。電子がとれるエネルギーが、とびとびに決まっている証拠になる。' : '段差が大きいほど、波長が短く、紫に近い光になる。ほかの段からも落としてみよう。';
+  $('lt-up').querySelectorAll('button').forEach(b => { b.disabled = +b.dataset.i + 2 <= lLo; }); $('lt-play').disabled = lRun;
+}
+const setLt = () => { if (lUp <= lLo) { lUp = lLo + 1; press('lt-up', lUp - 2); } lRun = false; lK = 0; textLt(); drawLt(); };
+$('lt-flames').innerHTML = [['Li', '赤', '#dc2626'], ['Na', '黄', '#facc15'], ['K', '赤紫', '#c026d3'], ['Cu', '青緑', '#14b8a6'], ['Ca', '橙赤', '#f4511e'], ['Sr', '紅', '#be123c'], ['Ba', '黄緑', '#a3e635']].map(([a, b, c]) => `<span><i style="background:${c}"></i>${a} ${b}</span>`).join('');
+
+/* ---- 配線 ---- */
+seg('nuc-mode', ['粒子を数える', '塩素の原子量'], 0, i => { nMode = i; textNuc(); drawNuc(); });
+$('nuc-ex').innerHTML = '<option value="-1">自由</option>' + EX.map((x, i) => `<option value="${i}">${x[0]}</option>`).join('');
+$('nuc-ex').addEventListener('change', e => { const x = EX[+e.target.value]; if (x) N = { p: x[1], n: x[2], e: x[3] }; textNuc(); drawNuc(); });
+$('nuc-build').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const s = { ...N, [b.dataset.k]: N[b.dataset.k] + +b.dataset.d }; if (nOK(s)) { N = s; textNuc(); drawNuc(); } });
+ChemUI.bindRange('cl-mix', { onInput: drawNuc });
+$('cl-nat').addEventListener('click', () => ChemUI.setRange('cl-mix', 76));
+$('cfg-next').addEventListener('click', () => setCfg(cZ + 1, true)); $('cfg-prev').addEventListener('click', () => setCfg(cZ - 1)); $('cfg-reset').addEventListener('click', () => setCfg(1, true));
+seg('pt-mode', ['同じ族', '同じ周期'], 0, i => { pMode = i; textPt(); drawPt(); });
+$('pt-prev').addEventListener('click', () => setPt(pZ - 1)); $('pt-next').addEventListener('click', () => setPt(pZ + 1));
+const pickPt = e => { const t = e.target.closest('[data-z]'); if (!t) return false; const z = +t.dataset.z; setPt(z); $('fig-pt').querySelector(`[data-z="${z}"]`).focus({ preventScroll: true }); return true; };
+$('fig-pt').addEventListener('click', pickPt); $('fig-pt').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && pickPt(e)) e.preventDefault(); });
+seg('ie-mode', ['イオン化エネルギー', '電子親和力'], 0, i => { iMode = i; textIe(); drawIe(); });
+$('ie-prev').addEventListener('click', () => setIe(iZ - 1)); $('ie-next').addEventListener('click', () => setIe(iZ + 1));
+$('ie-ib').addEventListener('click', () => { iIB = !iIB; setIe(iIB && ![5, 8, 13, 16].includes(iZ) ? 5 : iZ); });
+$('fig-ie').addEventListener('click', e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($('fig-ie').getScreenCTM().inverse()); const z = Math.round(iChart.ix(p.x)); if (z >= 1 && z <= 20) setIe(z); });
+seg('lt-up', ['2', '3', '4', '5', '6'], 1, i => { lUp = i + 2; setLt(); });
+seg('lt-lo', ['1', '2', '3'], 1, i => { lLo = i + 1; setLt(); });
+const ltDone = () => { lRun = false; lK = 1; lSeen.add(`${lUp}-${lLo}`); textLt(); drawLt(); };
+$('lt-play').addEventListener('click', () => { if (still()) return ltDone(); lK = .001; lRun = true; textLt(); });
+$('lt-clear').addEventListener('click', () => { lSeen.clear(); setLt(); });
+
+let tab = 'nuc';
+const DRAW = { nuc: drawNuc, cfg: drawCfg, pt: drawPt, ie: drawIe, lt: drawLt };
+const redrawAll = () => Object.values(DRAW).forEach(f => f());
+ChemUI.tabs({ onChange: k => { tab = k; DRAW[k](); } });
+ChemUI.fullscreen({ onChange: () => DRAW[tab]() });
+addEventListener('resize', () => DRAW[tab]());
+let last = performance.now();
+setInterval(() => {                           // 動いている図だけを進める
+  const now = performance.now(), dt = Math.min(.08, (now - last) / 1000); last = now;
+  if (tab === 'cfg' && cK < 1) { cK = Math.min(1, cK + dt / .6); drawCfg(); }
+  if (tab === 'lt' && lRun) { lK = Math.min(1, lK + dt / 2.8); if (lK >= 1) ltDone(); else drawLt(); }
+}, 33);
+textNuc(); textCfg(); textPt(); textIe(); textLt(); redrawAll();
+</script>
+<script src="site-shell.js"></script>
+</body>
+</html>
