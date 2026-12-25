@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>分子間力｜Interactive Lab</title>
+<meta name="description" content="分散力・極性による引力・水素結合のはたらき方と分子の極性を見て、温度を上げたときの融解・沸騰と、沸点・融点の違いに結びつける授業用教材。">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="print.css" media="print">
+<style>
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
+  :root{ --disp:#64748b; --dip:#0f766e; --hb:#7c3aed; }   /* 分散力・極性による引力・水素結合（全タブ共通） */
+  .kind{display:block;color:var(--t-blue-deep);font-size:24px;font-weight:800;line-height:1.35}
+  .kind.disp{color:#475569} .kind.dip{color:var(--dip)} .kind.hb{color:var(--hb)}
+  .tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:6px;background:var(--t-blue-soft);color:var(--t-blue);font-size:11px;font-weight:800}
+  .forces{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:14px;line-height:1.5}
+  .forces b{white-space:nowrap}
+  body.lab #boxes{display:block;flex:1 1 0;width:100%;height:0;min-height:0}
+  body.lab .chart-card > #fig-band{flex:none;height:clamp(110px,21vh,170px)}
+  body.lab .temp{color:var(--t-accent);font-size:18px}
+  .hit{cursor:pointer}
+  .hit:focus{outline:none}
+  .hit:focus-visible .ring{stroke:var(--t-blue);stroke-width:3}
+  @media(max-width:760px){
+    body.lab #boxes{flex:none;height:300px}
+    body.lab .chart-card > #fig-band{height:auto}
+  }
+</style>
+</head>
+<body class="lab">
+<header>
+  <div class="header-row">
+    <div class="title-block">
+      <a class="back-link" href="index.html">← 一覧に戻る</a>
+      <h1>分子間力</h1>
+    </div>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="学習テーマ">
+    <button type="button" role="tab" aria-selected="true"  data-tab="imf">① 分子間力の種類</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="pol">② 分子の極性</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="tmp">③ 温度と状態</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="cmp">④ 沸点・融点を比べる</button>
+  </nav>
+</header>
+
+<!-- 図で使うグラデーション。隠れたタブの中に置くと効かなくなるので、ここにまとめる -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs">
+  <radialGradient id="g-cloud"><stop offset="0" stop-color="#facc15" stop-opacity=".6"/><stop offset=".65" stop-color="#fde047" stop-opacity=".38"/><stop offset="1" stop-color="#fef08a" stop-opacity="0"/></radialGradient>
+</defs></svg>
+
+<main>
+  <!-- ① 分子間力の種類 -->
+  <section class="panel active" id="panel-imf">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-imf" viewBox="0 0 760 430" role="img" aria-label="となり合う分子の間にはたらく引力の模式図"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2 id="imf-name"></h2>
+          <span class="kind" id="imf-kind"></span>
+          <p class="verdict" id="imf-verdict" aria-live="polite"></p>
+          <div class="readout" style="margin-top:10px">
+            <span class="k">分子量</span><span class="v" id="imf-m"></span>
+            <span class="k">沸点</span><span class="v dep" id="imf-bp"></span>
+          </div>
+        </div>
+        <div class="card">
+          <h2>はたらく分子</h2>
+          <div class="forces">
+            <b style="color:#475569">分散力</b><span>すべての分子</span>
+            <b style="color:var(--dip)">極性による引力</b><span>極性分子どうし（見分け方は②）</span>
+            <b style="color:var(--hb)">水素結合</b><span>F・O・N と結合した H と、別の分子の F・O・N</span>
+          </div>
+          <p class="note">分散力と極性による引力を合わせて<b>ファンデルワールス力</b>という。<br><span class="tag" style="margin-left:0">IB</span> 分散力＝London 分散力、極性による引力＝双極子–双極子力</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="imf-pick" role="group" aria-label="分子間力の種類"></div>
+      <button class="btn" type="button" data-motion>一時停止</button>
+    </div>
+  </section>
+
+  <!-- ② 分子の極性 -->
+  <section class="panel" id="panel-pol">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-pol" viewBox="0 0 760 430" role="img" aria-label="結合の極性を矢印で表し、足し合わせて分子全体の極性を調べる図"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2 id="pol-name"></h2>
+          <span class="kind" id="pol-kind" aria-live="polite"></span>
+          <p class="verdict" id="pol-verdict"></p>
+        </div>
+        <div class="card">
+          <h2>数値</h2>
+          <div class="readout">
+            <span class="k">分子の形</span><span class="v" id="pol-shape"></span>
+            <span class="k">結合</span><span class="v" id="pol-bond"></span>
+            <span class="k">電気陰性度の差</span><span class="v" id="pol-dx"></span>
+          </div>
+          <div class="legend"><span><i style="background:var(--dip)"></i>結合の極性（δ− の向き）</span><span><i style="background:#c2410c"></i>合計</span></div>
+          <p class="note">矢印の長さは電気陰性度の差に比例させた。立体の分子は斜めから見た図なので、奥や手前へ向く矢印は短く見える。非共有電子対の影響は省いている。</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="pol-pick" role="group" aria-label="分子"></div>
+      <button class="btn primary" id="pol-play" type="button"></button>
+      <button class="btn" type="button" data-motion>一時停止</button>
+    </div>
+  </section>
+
+  <!-- ③ 温度と状態 -->
+  <section class="panel" id="panel-tmp">
+    <div class="layout">
+      <div class="chart-card">
+        <canvas id="boxes" role="img" aria-label="同じ温度に置いた物質の分子の集まり方。くわしい状態は右の一覧に示す"></canvas>
+        <svg id="fig-band" viewBox="0 0 760 140" role="img" aria-label="物質ごとの固体・液体・気体の温度範囲と、いまの温度"></svg>
+      </div>
+      <div class="side">
+        <div class="card">
+          <h2 id="tmp-title"></h2>
+          <div class="readout" id="tmp-states" aria-live="polite"></div>
+          <p class="verdict" id="tmp-verdict"></p>
+          <p class="note" id="tmp-note"></p>
+        </div>
+        <div class="card">
+          <h2>切れるのは分子の間の力</h2>
+          <p class="note" style="margin-top:0">点線が分子間力。気体になると分子どうしは離れるが、分子の中の<b>共有結合は切れない</b>。</p>
+          <div class="legend"><span><i style="background:var(--disp)"></i>分散力</span><span><i style="background:var(--dip)"></i>＋極性による引力</span><span><i style="background:var(--hb)"></i>＋水素結合</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="tmp-pick" role="group" aria-label="比べる要因"></div>
+      <button class="btn primary" id="tmp-play" type="button">▶ 温度を上げる</button>
+      <div class="ctrl"><label for="tmp-t">温度 <span class="val temp" data-for="tmp-t"></span></label><input type="range" id="tmp-t" min="-230" max="200" step="1" value="-230"></div>
+      <button class="btn" type="button" data-motion>一時停止</button>
+    </div>
+  </section>
+
+  <!-- ④ 沸点・融点を比べる -->
+  <section class="panel" id="panel-cmp">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-cmp" viewBox="0 0 760 450" role="group" aria-label="沸点・融点の比較グラフ"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2 id="cmp-title"></h2>
+          <p class="verdict" id="cmp-verdict" style="margin-top:0" aria-live="polite"></p>
+          <p class="note" id="cmp-note"></p>
+        </div>
+        <div class="card">
+          <h2 id="cmp-name"></h2>
+          <svg id="fig-one" viewBox="0 0 300 120" role="img" aria-label="選んだ分子の模型"></svg>
+          <div class="readout">
+            <span class="k">分子量</span><span class="v" id="cmp-m"></span>
+            <span class="k">沸点</span><span class="v" id="cmp-bp"></span>
+            <span class="k">融点</span><span class="v" id="cmp-mp"></span>
+            <span class="k">分子間力</span><span class="v" id="cmp-f"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="cmp-pick" role="group" aria-label="比べる物質"></div>
+      <div class="seg" id="cmp-key" role="group" aria-label="縦軸"><button type="button" data-k="bp" aria-pressed="true">沸点</button><button type="button" data-k="mp" aria-pressed="false">融点</button></div>
+      <button class="btn" id="cmp-pred" type="button" aria-pressed="false">水素結合がないときの予想</button>
+    </div>
+  </section>
+</main>
+
+<script src="ui.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const lerp = (a, b, k) => a + (b - a) * k;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+const num = (v, d = 1) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const INK = '#172033', INK2 = '#526078', DEEP = '#173b75', POS = '#dc2626', NEG = '#1d4ed8', SUM = '#c2410c';
+const FC = { disp: '#64748b', dip: '#0f766e', hb: '#7c3aed' };
+
+/* ---- 物質のデータ：分子量 M、融点 mp・沸点 bp（℃, 1気圧）、いちばん特徴的な分子間力 f ----
+   融点・沸点は CRC Handbook などを出典とする値（Wikipedia の各物質の項で照合, 2026-12-25） */
+const SUB = {
+  F2:  { t: 'F₂',  n: 'フッ素', M: 38,  mp: -219.7, bp: -188.1, f: 'disp' },
+  Cl2: { t: 'Cl₂', n: '塩素',   M: 71,  mp: -101.5, bp: -34.0,  f: 'disp' },
+  Br2: { t: 'Br₂', n: '臭素',   M: 160, mp: -7.2,   bp: 58.8,   f: 'disp' },
+  I2:  { t: 'I₂',  n: 'ヨウ素', M: 254, mp: 113.7,  bp: 184.3,  f: 'disp' },
+  CH4: { t: 'CH₄', n: 'メタン', M: 16,  mp: -182.5, bp: -161.5, f: 'disp' },
+  SiH4:{ t: 'SiH₄',n: 'シラン', M: 32,  mp: -185,   bp: -111.9, f: 'disp' },
+  GeH4:{ t: 'GeH₄',n: 'ゲルマン', M: 77, mp: -165,  bp: -88,    f: 'disp' },
+  SnH4:{ t: 'SnH₄',n: 'スタンナン', M: 123, mp: -146, bp: -52,  f: 'disp' },
+  NH3: { t: 'NH₃', n: 'アンモニア', M: 17, mp: -77.7, bp: -33.3, f: 'hb' },
+  PH3: { t: 'PH₃', n: 'ホスフィン', M: 34, mp: -132.8, bp: -87.7, f: 'dip' },
+  AsH3:{ t: 'AsH₃',n: 'アルシン', M: 78, mp: -111.2, bp: -62.5, f: 'dip' },
+  SbH3:{ t: 'SbH₃',n: 'スチビン', M: 125, mp: -88,  bp: -17,    f: 'dip' },
+  H2O: { t: 'H₂O', n: '水',     M: 18,  mp: 0,      bp: 100,    f: 'hb' },
+  H2S: { t: 'H₂S', n: '硫化水素', M: 34, mp: -85.5, bp: -59.6,  f: 'dip' },
+  H2Se:{ t: 'H₂Se',n: 'セレン化水素', M: 81, mp: -65.7, bp: -41.3, f: 'dip' },
+  H2Te:{ t: 'H₂Te',n: 'テルル化水素', M: 130, mp: -49, bp: -2.2, f: 'dip' },
+  HF:  { t: 'HF',  n: 'フッ化水素', M: 20, mp: -83.6, bp: 19.5, f: 'hb' },
+  HCl: { t: 'HCl', n: '塩化水素', M: 36.5, mp: -114.2, bp: -85.1, f: 'dip' },
+  HBr: { t: 'HBr', n: '臭化水素', M: 81, mp: -86.9, bp: -66.8,  f: 'dip' },
+  HI:  { t: 'HI',  n: 'ヨウ化水素', M: 128, mp: -50.8, bp: -35.4, f: 'dip' },
+  pen: { t: 'ペンタン', n: 'C₅H₁₂（直鎖）', M: 72, mp: -129.7, bp: 36.1, f: 'disp' },
+  neo: { t: '2,2-ジメチルプロパン', n: 'C₅H₁₂（球に近い形）', M: 72, mp: -16.5, bp: 9.5, f: 'disp' },
+  dme: { t: 'ジメチルエーテル', n: 'C₂H₆O（C–O–C）', M: 46, mp: -141.5, bp: -24.8, f: 'dip' },
+  eth: { t: 'エタノール', n: 'C₂H₆O（–O–H をもつ）', M: 46, mp: -114.1, bp: 78.2, f: 'hb' },
+};
+const FNAME = { disp: '分散力', dip: '分散力＋極性', hb: '分散力＋極性＋水素結合' };
+
+/* ---- 分子の模型（平面）。[元素, x, y]。CHx は炭素と水素をまとめた球 ---- */
+const AT = { H: [11, '#f1f5f9', INK], C: [17, '#64748b', '#fff'], N: [17, '#3b82f6', '#fff'], O: [17, '#ef4444', '#fff'], F: [15, '#a3e635', INK], Cl: [21, '#4ade80', INK], Br: [24, '#c2703d', '#fff'], I: [28, '#9b6fd6', '#fff'],
+  S: [21, '#facc15', INK], P: [22, '#fb923c', INK], Si: [22, '#cbb58f', INK], Ge: [23, '#9db4b4', INK], As: [23, '#c99bd6', INK], Se: [22, '#f0a94b', INK], Sn: [26, '#9aa7b5', INK], Sb: [26, '#b79bc9', INK], Te: [26, '#d9a066', INK],
+  CH3: [18, '#64748b', '#fff'], CH2: [18, '#64748b', '#fff'] };
+const MOLS = {};
+const around = (c, h, angs, k = .8) => { const L = (AT[c][0] + AT[h][0]) * k; return [...angs.map(a => [h, L * Math.cos(a * Math.PI / 180), L * Math.sin(a * Math.PI / 180)]), [c, 0, 0]]; };
+for (const x of ['F', 'Cl', 'Br', 'I']) { const r = AT[x][0] * .76; MOLS[x + '2'] = [[x, -r, 0], [x, r, 0]]; }
+for (const x of ['F', 'Cl', 'Br', 'I']) MOLS['H' + x] = around(x, 'H', [180]).map(p => [p[0], p[1] + 5, p[2]]);
+for (const x of ['O', 'S', 'Se', 'Te']) MOLS['H2' + x] = around(x, 'H', x === 'O' ? [38, 142] : [44, 136]);
+for (const x of ['N', 'P', 'As', 'Sb']) MOLS[x + 'H3'] = around(x, 'H', [30, 90, 150]);
+for (const x of ['C', 'Si', 'Ge', 'Sn']) MOLS[x + 'H4'] = around(x, 'H', [45, 135, 225, 315]);
+MOLS.pen = [-2, -1, 0, 1, 2].map((i, k) => [Math.abs(i) === 2 ? 'CH3' : 'CH2', i * 22, k % 2 ? -8 : 8]);
+MOLS.neo = around('C', 'CH3', [45, 135, 225, 315], .72);
+MOLS.dme = [['CH3', -25, 9], ['CH3', 25, 9], ['O', 0, -7]]; MOLS.eth = [['CH3', -36, 6], ['CH2', -11, -8], ['H', 34, -6], ['O', 15, 5]];
+for (const k in MOLS) MOLS[k].ext = Math.max(...MOLS[k].map(([a, x, y]) => Math.hypot(x, y) + AT[a][0]));
+const sub = s => s.replace('CH3', 'CH₃').replace('CH2', 'CH₂');
+const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(hex.slice(i, i + 2), 16), k > 0 ? 255 : 0, Math.abs(k))).toString(16).padStart(2, '0')).join('');
+
+/* ---- SVG の部品 ---- */
+$('defs').innerHTML += Object.entries(AT).map(([k, a]) => `<radialGradient id="a-${k}" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="${shade(a[1], .75)}"/><stop offset=".5" stop-color="${a[1]}"/><stop offset="1" stop-color="${shade(a[1], -.22)}"/></radialGradient>`).join('');
+let FK = 1;                                   // 小さい画面で文字だけ大きくする倍率
+const fitFont = svg => { const k = svg.clientWidth / svg.viewBox.baseVal.width; FK = k > 0 ? clamp(.72 / k, 1, 1.55) : 1; };
+const n1 = v => (+v).toFixed(1);
+const txt = (s, x, y, o = {}) => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${o.a || 'middle'}" font-size="${n1((o.size || 15) * (o.fix ? 1 : FK))}" font-weight="${o.w || 800}" fill="${o.fill || INK}" stroke="#fff" stroke-width="${o.sw ?? 4}" stroke-linejoin="round" paint-order="stroke" opacity="${o.op ?? 1}" pointer-events="none">${s}</text>`;
+const atom = (a, x, y, r, label = 1) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="url(#a-${a})" stroke="${shade(AT[a][1], -.4)}" stroke-width="1.2"/>` + (label && r > 9 ? txt(sub(a), x, y + r * .3, { size: a.length > 2 ? r * .66 : r * .86, fill: AT[a][2], sw: 0, fix: 1 }) : '');
+const spin = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+const molSvg = (k, cx, cy, ang, s) => MOLS[k].map(([a, x, y]) => { const [u, v] = spin(x, y, ang); return atom(a, cx + u * s, cy + v * s, AT[a][0] * s); }).join('');
+const atomPos = (k, i, cx, cy, ang, s) => { const [, x, y] = MOLS[k][i], [u, v] = spin(x, y, ang); return [cx + u * s, cy + v * s]; };
+function vec(x1, y1, x2, y2, w, col, op = 1) {
+  const L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return '';
+  const ux = (x2 - x1) / L, uy = (y2 - y1) / L, h = Math.min(L * .6, 8 + w * 1.6), b = h * .5;
+  return `<g opacity="${op.toFixed(2)}"><path d="M${n1(x1)} ${n1(y1)}L${n1(x2 - ux * h * .8)} ${n1(y2 - uy * h * .8)}" stroke="${col}" stroke-width="${n1(w)}" stroke-linecap="round"/><path d="M${n1(x2)} ${n1(y2)}L${n1(x2 - ux * h - uy * b)} ${n1(y2 - uy * h + ux * b)}L${n1(x2 - ux * h + uy * b)} ${n1(y2 - uy * h - ux * b)}z" fill="${col}"/></g>`;
+}
+const dash = (p, q, col, w = 4) => `<path d="M${n1(p[0])} ${n1(p[1])}L${n1(q[0])} ${n1(q[1])}" stroke="${col}" stroke-width="${w}" stroke-dasharray="7 6" stroke-linecap="round"/>`;
+
+/* ===== ② 分子の極性：立体の座標のまま矢印を足し、最後に平面へ写す ===== */
+const EN = { H: 2.20, C: 2.55, N: 3.04, O: 3.44, Cl: 3.16 };
+const cone = (deg, n, up = -1) => Array.from({ length: n }, (_, i) => { const t = deg * Math.PI / 180, f = i * 2 * Math.PI / n; return [Math.sin(t) * Math.cos(f), up * Math.cos(t), Math.sin(t) * Math.sin(f)]; });
+const POL = [
+  { f: 'HCl', n: '塩化水素', shape: '直線形', at: [['Cl', [.5, 0, 0]], ['H', [-.5, 0, 0]]], v: '結合が1本だけなので、結合の極性がそのまま分子の極性になる。' },
+  { f: 'CO₂', n: '二酸化炭素', shape: '直線形', at: [['C', [0, 0, 0]], ['O', [1, 0, 0]], ['O', [-1, 0, 0]]], v: '結合には極性があるが、反対向きの2本が打ち消し合う。' },
+  { f: 'H₂O', n: '水', shape: '折れ線形', at: [['O', [0, .3, 0]], ['H', [.79, -.31, 0]], ['H', [-.79, -.31, 0]]], v: '折れ線形なので打ち消し合わず、O の側へ向く合計が残る。' },
+  { f: 'NH₃', n: 'アンモニア', shape: '三角錐形', d3: 1, at: [['N', [0, 0, 0]], ...cone(68, 3).map(p => ['H', p])], v: '三角錐形なので打ち消し合わず、N の側へ向く合計が残る。' },
+  { f: 'CH₄', n: 'メタン', shape: '正四面体形', d3: 1, z: 2, at: [['C', [0, 0, 0]], ['H', [0, 1, 0]], ...cone(70.53, 3).map(p => ['H', p])], v: '4本の矢印が正四面体の中で完全に打ち消し合う。' },
+  { f: 'CH₃Cl', n: 'クロロメタン', shape: '四面体形', d3: 1, at: [['C', [0, 0, 0]], ['Cl', [0, 1, 0]], ...cone(70.53, 3).map(p => ['H', p])], v: 'CH₄ の H を1つ Cl に変えると、つり合いがくずれて合計が残る。' }];
+let polSel = 2, polK = 0, polTo = 0;
+const polVec = m => m.at.slice(1).map(([a, p]) => { const [c, o] = m.at[0], s = EN[a] > EN[c] ? 1 : -1, d = p.map((v, i) => v - o[i]), L = Math.hypot(...d), e = Math.abs(EN[a] - EN[c]); return d.map(v => v / L * s * e); });
+const polSum = m => polVec(m).reduce((s, v) => s.map((x, i) => x + v[i]), [0, 0, 0]);
+const isPolar = m => Math.hypot(...polSum(m)) > .01;
+/* polK: 0 分子の上 → 矢印が1本ずつ平行移動して、前の矢印の先につながる → 最後に始点から終点へ合計を引く → 1
+   足している間は分子の向きを止める。回したままだと、矢印の長さと向きが変わって足し算が読めないため */
+const YAW = { 'NH₃': .5, 'CH₄': .42, 'CH₃Cl': .42 };
+const view = (yaw, pit) => ([x, y, z]) => { const a = x * Math.cos(yaw) + z * Math.sin(yaw), b = -x * Math.sin(yaw) + z * Math.cos(yaw); return [a, -(y * Math.cos(pit) - b * Math.sin(pit)), y * Math.sin(pit) + b * Math.cos(pit)]; };
+function drawPol(t) {
+  const m = POL[polSel], n = m.at.length - 1, R = 122, S = 112 * (m.z || 1), pit = m.d3 ? .28 : 0, y0 = YAW[m.f] || 0;
+  const yaw = y0 + (m.d3 ? .3 * Math.sin(t * .7) * (1 - smooth(0, .08, polK)) : 0), rot = view(yaw, pit), rot0 = view(y0, pit);
+  const at = f => m.at.map(([a, p]) => { const q = f(p); return { a, x: 220 + q[0] * R, y: 205 + q[1] * R, z: q[2] }; }), P = at(rot), P0 = at(rot0), V = polVec(m).map(rot);
+  const cut = (p, q, r) => { const f = r * 1.4 / Math.hypot(p.x - q.x, p.y - q.y, (p.z - q.z) * R); return `${n1(lerp(p.x, q.x, f))} ${n1(lerp(p.y, q.y, f))}`; };
+  let g = P.slice(1).map(p => ({ z: (p.z + P[0].z) / 2 - .01, s: `<path d="M${cut(P[0], p, AT[P[0].a][0])}L${cut(p, P[0], AT[p.a][0])}" stroke="#94a3b8" stroke-width="9" stroke-linecap="round"/>` }))
+    .concat(P.map(p => ({ z: p.z, s: atom(p.a, p.x, p.y, AT[p.a][0] * 1.55 * (1 + p.z * .08)) }))).sort((a, b) => a.z - b.z).map(o => o.s).join('');
+  P.forEach((p, i) => {                          // δ の記号は分子の中心から見て外側へ
+    const o = i ? P[0] : P[1], e = i ? EN[p.a] - EN[o.a] : m.at.slice(1).reduce((q, [a]) => (Math.abs(EN[p.a] - EN[a]) > Math.abs(q) ? EN[p.a] - EN[a] : q), 0);
+    if (Math.abs(e) < .4) return;
+    const r = AT[p.a][0] * 1.55 + 17, [dx, dy] = i ? [p.x - o.x, p.y - o.y] : n === 1 ? [1, 0] : m.f === 'CH₃Cl' ? [1, -.45] : m.f === 'CO₂' ? [0, 1] : [0, -1], L = Math.hypot(dx, dy) || 1;
+    g += txt(e > 0 ? 'δ−' : 'δ＋', p.x + dx / L * r, p.y + dy / L * r + 6, { size: 18, fill: e > 0 ? NEG : POS });
+  });
+  /* つなぐ順番は、平面に写した向きの順。線が交差しない */
+  const ang = v => (Math.atan2(v[1], v[0]) + 2 * Math.PI) % (2 * Math.PI), order = polVec(m).map(rot0).map((v, i) => [ang(v), i]).sort((a, b) => a[0] - b[0]).map(o => o[1]);
+  const tips = [[0, 0]]; order.forEach(i => { const q = tips[tips.length - 1]; tips.push([q[0] + V[i][0] * S, q[1] + V[i][1] * S]); });
+  const mid = k => (Math.min(...tips.map(q => q[k])) + Math.max(...tips.map(q => q[k]))) / 2, OX = 575 - mid(0), OY = 205 - mid(1), end = tips[n], zero = !isPolar(m);
+  g += `<rect x="430" y="40" width="290" height="330" rx="16" fill="#f8fbff" stroke="#d8e1ed"/>` + txt(n === 1 ? '矢印は1本だけ' : (FK > 1.15 ? '矢印をつなぐ' : '矢印の先に次の矢印をつなぐ') + (m.z ? '（2倍に拡大）' : ''), 575, 66, { size: m.z ? 13 : 15, fill: DEEP });
+  const kSum = smooth(.84, .98, polK); let top = '';
+  if (kSum > 0 && !zero) g += vec(OX, OY, OX + end[0] * kSum, OY + end[1] * kSum, n === 1 ? 15 : 9, SUM, n === 1 ? .45 : 1);
+  order.forEach((i, step) => {
+    const p = P[i + 1], q = P0[i + 1], dx = p.x - P[0].x, dy = p.y - P[0].y, L = Math.hypot(dx, dy) || 1;
+    /* 結合のどちら側に置くかは、止めた向きで決めておく（ゆれている間に反対側へ飛ばないように） */
+    const d0 = [q.x - P0[0].x, q.y - P0[0].y], up = m.f === 'H₂O' || Math.abs(d0[1]) < 1 ? -1 : d0[1] < -60 ? 0 : 1, side = up ? Math.sign(d0[0] * up) || up : 1;
+    const nx = -dy / L * side, ny = dx / L * side, hx = (p.x + P[0].x) / 2 + nx * 36 - V[i][0] * S / 2, hy = (p.y + P[0].y) / 2 + ny * 36 - V[i][1] * S / 2;
+    const k = smooth(.04 + step * .76 / n, .04 + (step + .85) * .76 / n, polK), off = m.f === 'CO₂' ? (step ? 10 : -10) : 0;
+    if (k > 0) g += vec(hx, hy, hx + V[i][0] * S, hy + V[i][1] * S, 4.5, FC.dip, .28);
+    const x = lerp(hx, OX + tips[step][0], k), y = lerp(hy, OY + tips[step][1] + off, k);
+    top += vec(x, y, x + V[i][0] * S, y + V[i][1] * S, 4.5, FC.dip);
+  });
+  if (polK > .04) top += `<circle cx="${n1(OX)}" cy="${n1(OY)}" r="${zero && kSum > 0 ? 8 : 5}" fill="${zero && kSum > 0 ? 'none' : INK}" stroke="${zero && kSum > 0 ? SUM : '#fff'}" stroke-width="${zero && kSum > 0 ? 3.5 : 1.5}"/>`;
+  g += top;
+  if (polK > .04 && kSum < 1) g += txt('● 始点', 446, 354, { a: 'start', size: 13, fill: INK2 });
+  if (polK >= 1) g += zero ? txt((FK > 1.15 ? '' : '始点にもどる＝') + '合計 0 → 無極性分子', 575, 350, { size: 15, fill: SUM }) : txt('合計が残る → 極性分子', 575, 350, { size: 18, fill: SUM });
+  g += txt(`${m.n} ${m.f}`, 220, 408, { size: 18, fill: DEEP });
+  $('fig-pol').innerHTML = g;
+}
+function textPol() {
+  const m = POL[polSel], done = polK >= 1, c = m.at[0][0], ds = [...new Set(m.at.slice(1).map(a => a[0]))];
+  $('pol-name').textContent = `${m.n} ${m.f}`; $('pol-kind').textContent = done ? (isPolar(m) ? '極性分子' : '無極性分子') : '極性はある？';
+  $('pol-verdict').textContent = done ? m.v : '結合ごとの矢印を足し合わせると、合計は残るだろうか。';
+  $('pol-shape').textContent = m.shape; $('pol-bond').textContent = ds.map(d => (c === 'C' || d === 'Cl' ? `${c}–${d}` : c === 'Cl' ? `H–Cl` : `${c}–${d}`)).join('、');
+  $('pol-dx').textContent = ds.map(d => Math.abs(EN[d] - EN[c]).toFixed(2)).join('、');
+  $('pol-play').textContent = polTo ? '↺ もどす' : '▶ 矢印を足し合わせる';
+}
+
+/* ===== ① 分子間力の種類 ===== */
+const IMF = [
+  { l: '分散力 F₂', k: 'F2', v: '電子の雲は絶えずゆれていて、一瞬かたよると、となりの分子もつられてかたよる。その間に弱い引力が生じる。' },
+  { l: '分散力 I₂', k: 'I2', v: '電子が多く広がった大きな分子ほど、雲が大きくかたよる。だから分散力が強く、沸点が高い。' },
+  { l: '極性による引力 HCl', k: 'HCl', v: 'δ− の Cl と、となりの分子の δ＋ の H が引き合う。極性分子には、分散力に加えてこの引力もはたらく。' },
+  { l: '水素結合 H₂O', k: 'H2O', v: '電気陰性度の大きい O と結合した H は強い δ＋ になり、別の分子の O と強く引き合う。分子間力の中では特に強い。' }];
+let imfSel = 0, imfT0 = 0;
+function drawImf(t) {
+  const m = IMF[imfSel]; let g = '';
+  if (SUB[m.k].f === 'disp') {
+    const big = m.k === 'I2', s = 2.1, amp = big ? 40 : 15, r = AT[big ? 'I' : 'F'][0] * s, wave = u => { const w = Math.sin(u * 1.1); return Math.sign(w) * Math.pow(Math.abs(w), .7); };
+    const d = [wave(t), wave(t - .45)], pull = clamp(d[0] * d[1] * 1.1), D = r * 2 + (big ? 74 : 64) - pull * 8, X = [380 - D / 2 - r * .4, 380 + D / 2 + r * .4], cy = 170;
+    X.forEach((x, i) => { g += `<ellipse cx="${n1(x + d[i] * amp)}" cy="${cy}" rx="${n1(r + (big ? 46 : 26))}" ry="${n1(r * 1.76 + (big ? 44 : 26))}" fill="url(#g-cloud)"/>`; });
+    X.forEach((x, i) => {
+      g += molSvg(m.k, x, cy, Math.PI / 2, s); const o = Math.abs(d[i]), e = r + (big ? 26 : 20), L = d[i] > 0 ? ['δ＋', 'δ−'] : ['δ−', 'δ＋'];
+      [-1, 1].forEach((sd, q) => { g += txt(L[q], x + sd * e, cy + 7, { size: lerp(12, big ? 23 : 17, o), fill: L[q] === 'δ＋' ? POS : NEG, op: smooth(.35, .8, o).toFixed(2) }); });
+    });
+    const w = (big ? 10 : 4) * pull, L = (big ? 62 : 34) * pull;
+    if (w > .8) g += vec(X[0], 336, X[0] + L, 336, w, FC.disp) + vec(X[1], 336, X[1] - L, 336, w, FC.disp);
+    g += txt('引き合う', 380, 342, { size: 15, fill: '#475569', op: smooth(.2, .7, pull).toFixed(2) });
+    g += txt('黄色は電子の雲。瞬間的なかたよりをくり返す', 380, 398, { size: 16, fill: DEEP });
+  } else if (m.k === 'HCl') {
+    const s = 2.3, X = [150, 380, 610], cy = 175, wob = Math.exp(-(t - imfT0) / 1.1), A = X.map((_, i) => [2.2, -1.7, 2.6][i] * wob + .13 * Math.sin(t * 1.3 + i * 2)), on = 1 - smooth(.12, .5, wob);
+    for (let i = 0; i < 2; i++) g += `<g opacity="${on.toFixed(2)}">${dash(atomPos('HCl', 1, X[i], cy, A[i], s), atomPos('HCl', 0, X[i + 1], cy, A[i + 1], s), FC.dip, 5)}</g>`;
+    X.forEach((x, i) => {
+      g += molSvg('HCl', x, cy, A[i], s); const h = atomPos('HCl', 0, x, cy, A[i], s), c = atomPos('HCl', 1, x, cy, A[i], s);
+      g += txt('δ＋', h[0], h[1] - 38, { size: 19, fill: POS }) + txt('δ−', c[0], c[1] - 58, { size: 19, fill: NEG });
+    });
+    g += vec(205, 300, 255, 300, 6, FC.dip, on) + vec(325, 300, 275, 300, 6, FC.dip, on) + vec(435, 300, 485, 300, 6, FC.dip, on) + vec(555, 300, 505, 300, 6, FC.dip, on);
+    g += txt('δ＋ と δ− が向き合うように並び、引き合う', 380, 398, { size: 16, fill: DEEP });
+  } else {
+    const s = 1.65, c = [380, 185], D = 146, rad = Math.PI / 180, W = i => .07 * Math.sin(t * 1.5 + i * 1.9);
+    const dir = a => [c[0] + D * Math.cos(a * rad), c[1] + D * Math.sin(a * rad)];
+    const mols = [[c[0], c[1], W(0)], [...dir(38), (38 - 90) * rad + W(1)], [...dir(142), (142 - 90) * rad + W(2)], [...dir(218), W(3)], [...dir(322), W(4)]];
+    const line = (p, h, q) => dash(atomPos('H2O', h, ...mols[p], s), mols[q].slice(0, 2), FC.hb, 6);
+    g += line(0, 0, 1) + line(0, 1, 2) + line(3, 0, 0) + line(4, 1, 0);
+    mols.forEach(q => { g += molSvg('H2O', ...q, s); });
+    g += txt('δ−', c[0], c[1] - 40, { size: 19, fill: NEG });
+    [0, 1].forEach(i => { const h = atomPos('H2O', i, ...mols[0], s); g += txt('δ＋', h[0] + (i ? -8 : 8), h[1] + 36, { size: 17, fill: POS }); });
+    g += txt('水素結合', 604, 190, { size: 18, fill: FC.hb }) + `<path d="M562 184L468 218" stroke="${FC.hb}" stroke-width="1.6"/>`;
+    g += txt('O–H の H が、となりの分子の O と引き合う', 380, 398, { size: 16, fill: DEEP });
+  }
+  $('fig-imf').innerHTML = g;
+}
+function textImf() {
+  const m = IMF[imfSel], d = SUB[m.k];
+  $('imf-name').textContent = `${d.n} ${d.t}`; $('imf-kind').textContent = { disp: '分散力', dip: '極性による引力', hb: '水素結合' }[d.f]; $('imf-kind').className = 'kind ' + d.f;
+  $('imf-verdict').textContent = m.v; $('imf-m').textContent = d.M; $('imf-bp').textContent = num(d.bp) + ' ℃';
+}
+
+/* ===== ③ 温度と状態 =====
+   状態（固体・液体・気体）は融点・沸点のデータから決め、分子の動きはそれに合わせた演出。
+   分子の速さだけは √(T/M) に比例させる */
+const SETS = [
+  { l: '分子量', ks: ['F2', 'Cl2', 'Br2', 'I2'], lo: -230, hi: 200, t: 'どれも無極性分子で、分散力だけがはたらく', v: '分子量が大きいほど分散力が強く、高い温度まで固体や液体でいられる。', n: '' },
+  { l: '極性', ks: ['F2', 'HCl'], lo: -230, hi: -40, t: '分子量はほぼ同じ（38 と 36.5）', v: '極性分子の HCl には、極性による引力も加わる。だから沸点が高い。', n: 'HCl は電子の雲もゆれやすく、分散力も F₂ より強い。差のすべてが極性によるわけではない。' },
+  { l: '水素結合', ks: ['CH4', 'NH3', 'H2O'], lo: -200, hi: 120, t: '分子量はほぼ同じ（16〜18）', v: '水素結合をする NH₃ と H₂O は、CH₄ よりずっと高い温度まで離れない。', n: 'H₂O は1分子あたりの水素結合が NH₃ より多く、沸点がさらに高い。' },
+  { l: '分子の形', ks: ['pen', 'neo'], lo: -150, hi: 60, t: '分子式は同じ C₅H₁₂', v: '細長いペンタンは、となりと広く触れ合うので沸点が高い。', n: '融点は逆転する。球に近い 2,2-ジメチルプロパンは、結晶として並びやすく、固体が高い温度まで保たれる。' }];
+const ST = ['固体', '液体', '気体'], stateOf = (d, T) => (T >= d.bp ? 2 : T >= d.mp ? 1 : 0);
+let setSel = 0, TC = -230, tmpPlay = false, boxes = [], geo = { w: 0, h: 0 };
+function initBoxes() {
+  const cv = $('boxes'), w = cv.clientWidth, h = cv.clientHeight, S = SETS[setSel]; if (!w || !h) return;
+  const dpr = Math.min(2, devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr; geo = { w, h, dpr };
+  const n = S.ks.length, gap = 10, bw = (w - gap * (n - 1)) / n, bh = h - 62;
+  const cell = k => (k === 'pen' ? [116, 44, 3] : [MOLS[k].ext * 2 * (SUB[k].f === 'hb' ? 1.12 : 1.02), MOLS[k].ext * 2 * (SUB[k].f === 'hb' ? 1.12 : 1.02), 5]);
+  const rows = c => Math.ceil(20 / c), s = Math.min(1.05, ...S.ks.map(k => { const [a, b, c] = cell(k); return Math.min((bw - 16) / (a * c), bh * .62 / (b * rows(c))); }));
+  boxes = S.ks.map((k, b) => {
+    const [a, c, cols] = cell(k), x0 = b * (bw + gap), d = SUB[k], P = [];
+    for (let i = 0; i < cols * rows(cols); i++) {
+      const col = i % cols, row = Math.floor(i / cols), hx = x0 + bw / 2 + (col - (cols - 1) / 2) * a * s, hy = 62 + bh - 7 - c * s * (row + .5);
+      P.push({ hx, hy, x: hx, y: hy, vx: 0, vy: 0, a: 0, w: Math.random() * 2 - 1, u: .6 + Math.random() * .8, ph: Math.random() * 9, st: 0 });
+    }
+    return { k, d, x0, y0: 62, w: bw, h: bh, s, dia: k === 'pen' ? 62 * s : a * s * .97, ext: MOLS[k].ext * s, P, wait: 0 };
+  });
+  settle();
+}
+function settle() { boxes.forEach(b => { const s = stateOf(b.d, TC); b.P.forEach(p => change(b, p, s)); if (s === 2) b.P.forEach(p => { p.x = b.x0 + b.ext + Math.random() * (b.w - 2 * b.ext); p.y = b.y0 + b.ext + Math.random() * (b.h - 2 * b.ext); }); }); for (let i = 0; i < 60; i++) stepBoxes(.03, true); }
+function change(b, p, s) { if (p.st === s) return; p.st = s; if (s === 2) { const a = -Math.PI * (.15 + .7 * Math.random()); p.vx = Math.cos(a) * 100; p.vy = Math.sin(a) * 100; } }
+function stepBoxes(dt) {
+  const K = TC + 273.15;
+  boxes.forEach(b => {
+    const want = stateOf(b.d, TC), v0 = clamp(150 * Math.sqrt(K / 200 * 30 / b.d.M), 28, 260), jig = Math.sqrt(K / 250), e = Math.min(b.ext, b.w / 2 - 2);
+    b.wait -= dt;                                // 表面（上）の分子から1個ずつ状態を変える
+    if (b.wait <= 0) { const q = b.P.filter(p => p.st !== want); if (q.length) { q.sort((p, r) => (want > p.st ? p.y - r.y : r.y - p.y)); change(b, q[0], want); b.wait = .07; } }
+    b.P.forEach(p => {
+      p.ph += dt * (3 + 5 * jig);
+      if (p.st === 0) {
+        const amp = b.dia * .05 * clamp(K / (b.d.mp + 273.15), .15, 1), f = Math.min(1, 7 * dt);
+        p.x += (p.hx + amp * Math.sin(p.ph * 1.3) - p.x) * f; p.y += (p.hy + amp * Math.cos(p.ph * 1.7) - p.y) * f; p.vx = p.vy = 0;
+        p.a += (.09 * Math.sin(p.ph) - p.a) * f;
+      } else if (p.st === 1) {
+        const c = Math.exp(-3 * dt), N = 640 * jig * Math.sqrt(dt) * .55;
+        p.vx = p.vx * c + (Math.random() - .5) * N; p.vy = p.vy * c + (Math.random() - .5) * N + 520 * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.w = clamp(p.w + (Math.random() - .5) * 6 * Math.sqrt(dt), -2, 2); p.a += p.w * dt * jig; if (b.k === 'pen') p.a *= 1 - .5 * dt;
+      } else {
+        const v = Math.hypot(p.vx, p.vy) || 1, g = v0 * p.u / v; p.vx *= g; p.vy *= g; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * 2.4 * dt;
+      }
+    });
+    for (let it = 0; it < 3; it++) for (let i = 0; i < b.P.length; i++) for (let j = i + 1; j < b.P.length; j++) {
+      const p = b.P[i], q = b.P[j]; if (p.st === 2 || q.st === 2 || (p.st === 0 && q.st === 0)) continue;
+      const dx = q.x - p.x, dy = q.y - p.y, r = Math.hypot(dx, dy) || .01; if (r >= b.dia) continue;
+      const m = (b.dia - r) / r * .42; if (p.st) { p.x -= dx * m; p.y -= dy * m; } if (q.st) { q.x += dx * m; q.y += dy * m; }
+    }
+    b.P.forEach(p => {
+      if (!p.st) return; const ex = p.st === 1 && b.k !== 'pen' ? Math.min(e, b.dia / 2 + 2) : e, x1 = b.x0 + ex + 2, x2 = b.x0 + b.w - ex - 2, y1 = b.y0 + e + 2, y2 = b.y0 + b.h - Math.min(e, b.dia / 2 + 2) - 3;
+      if (p.x < x1) { p.x = x1; p.vx = Math.abs(p.vx); } if (p.x > x2) { p.x = x2; p.vx = -Math.abs(p.vx); }
+      if (p.y < y1) { p.y = y1; p.vy = Math.abs(p.vy); } if (p.y > y2) { p.y = y2; p.vy = p.st === 2 ? -Math.abs(p.vy) : 0; }
+    });
+  });
+}
+const SPR = {};                                 // 原子の球は1度だけ描いて使い回す
+function sprite(a, r) {
+  const k = a + Math.round(r * 2); if (SPR[k]) return SPR[k];
+  const z = 3, c = document.createElement('canvas'), R = r * z; c.width = c.height = Math.ceil(R * 2 + 6); const x = c.getContext('2d'), m = c.width / 2, g = x.createRadialGradient(m - R * .28, m - R * .4, 0, m, m, R * 1.1);
+  g.addColorStop(0, shade(AT[a][1], .75)); g.addColorStop(.5, AT[a][1]); g.addColorStop(1, shade(AT[a][1], -.22));
+  x.beginPath(); x.arc(m, m, R, 0, 7); x.fillStyle = g; x.fill(); x.lineWidth = z * .9; x.strokeStyle = shade(AT[a][1], -.4); x.stroke();
+  return (SPR[k] = { c, d: c.width / z });
+}
+const SC = ['#475569', '#1d4ed8', '#c2410c'], BG = ['#eef2f7', '#e6f0ff', '#fff4ea'];
+function drawTmp() {
+  if (!boxes.length) return; const c = $('boxes').getContext('2d'); c.setTransform(geo.dpr, 0, 0, geo.dpr, 0, 0); c.clearRect(0, 0, geo.w, geo.h);
+  boxes.forEach(b => {
+    const s = stateOf(b.d, TC), name = b.d.t, fs = Math.min(21, b.w / (name.length > 6 ? 11.5 : 6));
+    c.textAlign = 'center'; c.fillStyle = DEEP; c.font = `800 ${fs}px Inter,"Yu Gothic UI",Meiryo,sans-serif`; c.fillText(name, b.x0 + b.w / 2, 23);
+    c.fillStyle = SC[s]; c.font = `800 ${Math.min(20, b.w / 5)}px Inter,"Yu Gothic UI",Meiryo,sans-serif`; c.fillText(ST[s], b.x0 + b.w / 2, 50);
+    c.fillStyle = BG[s]; c.strokeStyle = '#94a3b8'; c.lineWidth = 2; c.beginPath(); c.roundRect(b.x0 + 1, b.y0, b.w - 2, b.h - 1, 12); c.fill(); c.stroke();
+    c.save(); c.clip(); c.strokeStyle = FC[b.d.f]; c.lineWidth = Math.max(2, b.dia * .085); c.setLineDash([4, 4]); c.globalAlpha = .75; c.beginPath();
+    for (let i = 0; i < b.P.length; i++) for (let j = i + 1; j < b.P.length; j++) { const p = b.P[i], q = b.P[j]; if (p.st < 2 && q.st < 2 && Math.hypot(p.x - q.x, p.y - q.y) < b.dia * 1.28) { c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); } }
+    c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    b.P.forEach(p => MOLS[b.k].forEach(([a, x, y]) => { const [u, v] = spin(x, y, p.a), k = sprite(a, AT[a][0] * b.s); c.drawImage(k.c, p.x + u * b.s - k.d / 2, p.y + v * b.s - k.d / 2, k.d, k.d); }));
+    c.restore();
+  });
+}
+function drawBand() {
+  fitFont($('fig-band')); const S = SETS[setSel], n = S.ks.length, X = v => 118 + (v - S.lo) / (S.hi - S.lo) * 622, rh = Math.min(30, 104 / n), y0 = 24; let g = '';
+  S.ks.forEach((k, i) => {
+    const d = SUB[k], y = y0 + i * rh, h = rh - 7, pts = [S.lo, clamp(d.mp, S.lo, S.hi), clamp(d.bp, S.lo, S.hi), S.hi];
+    [['#dbe3ed'], ['#a9c8fb'], ['#fbd9b8']].forEach(([c], j) => { const w = X(pts[j + 1]) - X(pts[j]); if (w > 0) { g += `<rect x="${n1(X(pts[j]))}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" fill="${c}"/>`; if (w > 42 * FK) g += txt(ST[j], (X(pts[j]) + X(pts[j + 1])) / 2, y + h / 2 + 4.5 * FK, { size: 12, fill: SC[j], sw: 0 }); } });
+    g += txt(d.t, 112, y + h / 2 + 5, { a: 'end', size: d.t.length > 6 ? 10.8 : 15, fill: DEEP, sw: 0, fix: d.t.length > 6 });
+  });
+  const x = X(TC), y1 = y0 + n * rh - 5;
+  g += `<path d="M${n1(x)} 18V${n1(y1)}" stroke="${SUM}" stroke-width="3.5"/>` + txt(`${num(TC, 0)} ℃`, clamp(x, 146, 712), 13, { size: 14, fill: SUM });
+  const st = S.hi - S.lo > 250 ? 50 : 25; for (let v = Math.ceil(S.lo / st) * st; v <= S.hi; v += st) g += txt(num(v, 0), X(v), y1 + 14, { size: 11.5, fill: INK2, sw: 0, w: 600 });
+  $('fig-band').innerHTML = g;
+}
+let tmpKey = '';
+function textTmp() {
+  const S = SETS[setSel], key = setSel + S.ks.map(k => stateOf(SUB[k], TC)).join(''); if (key === tmpKey) return; tmpKey = key;
+  $('tmp-title').textContent = S.t; $('tmp-states').innerHTML = S.ks.map(k => { const s = stateOf(SUB[k], TC); return `<span class="k">${SUB[k].t}</span><span class="v" style="color:${SC[s]}">${ST[s]}</span>`; }).join('');
+  $('tmp-verdict').textContent = S.v; $('tmp-note').textContent = S.n; $('tmp-note').hidden = !S.n;
+}
+const tmpBtn = () => { $('tmp-play').textContent = tmpPlay ? '❚❚ 温度を止める' : TC >= SETS[setSel].hi ? '↺ 冷やして最初から' : '▶ 温度を上げる'; };
+function pickSet(i) {
+  setSel = i; const S = SETS[i], el = $('tmp-t'); tmpPlay = false; el.min = S.lo; el.max = S.hi; ChemUI.setRange('tmp-t', S.lo); initBoxes(); textTmp(); tmpBtn();
+}
+
+/* ===== ④ 沸点・融点を比べる ===== */
+const CMP = [
+  { l: '水素化物', t: '14〜17族の水素化物', s: [['14族', '#64748b', ['CH4', 'SiH4', 'GeH4', 'SnH4'], 0, 20], ['15族', '#0f766e', ['NH3', 'PH3', 'AsH3', 'SbH3'], -10, 5, 'end'], ['16族', '#dc2626', ['H2O', 'H2S', 'H2Se', 'H2Te'], 0, -12], ['17族', '#7c3aed', ['HF', 'HCl', 'HBr', 'HI'], 11, 5, 'start']], xm: 150,
+    v: { bp: '分子量が大きいほど沸点は高い。ところが NH₃・H₂O・HF だけは飛びぬけて高い。水素結合があるため。', mp: '融点でも NH₃・H₂O・HF は、すぐ下の周期の PH₃・H₂S・HCl より高い。ただし全体の並び方は沸点ほど規則的ではない。' },
+    n: { bp: '点を押すと、その分子の模型と値が出る。', mp: '融点には、分子間力の強さだけでなく、結晶での分子の並びやすさも効く。' }, d: 'H2O' },
+  { l: 'ハロゲン', t: 'ハロゲンの単体', s: [['17族', '#64748b', ['F2', 'Cl2', 'Br2', 'I2'], 0, -14]], xm: 280,
+    v: { bp: 'どれも無極性分子。分子量が大きいほど分散力が強く、沸点が高い。', mp: '融点も、分子量が大きいほど高い。' }, n: { bp: '室温（25 ℃）で、F₂ と Cl₂ は気体、Br₂ は液体、I₂ は固体。', mp: '室温（25 ℃）で、F₂ と Cl₂ は気体、Br₂ は液体、I₂ は固体。' }, d: 'Br2' },
+  { l: '同じ C₂H₆O', t: '分子式も分子量も同じ', bar: ['dme', 'eth'], lo: -160, hi: 100, v: { bp: '–O–H をもつエタノールは水素結合をする。分子量が同じでも、沸点は約100 ℃ 高い。', mp: '融点もエタノールの方が高い。' }, n: { bp: '', mp: '' }, d: 'eth' },
+  { l: '同じ C₅H₁₂', t: '分子式は同じで、形が違う', ib: 1, bar: ['pen', 'neo'], lo: -160, hi: 60, v: { bp: '細長いペンタンは、となりの分子と広く触れ合う。分散力が強くはたらき、沸点が高い。', mp: '沸点とは逆に、2,2-ジメチルプロパンの方が約110 ℃ 高い。球に近い形で、結晶として並びやすいため。' },
+    n: { bp: '融点に切りかえると、順番はどうなる？', mp: '沸点は分子間力の強さで比べやすいが、融点は結晶の並びやすさにも左右される。' }, d: 'neo' }];
+let cmpSel = 0, cmpKey = 'bp', cmpPred = false, cmpOne = 'H2O';
+const predict = ks => { const [a, b, c] = ks.map(k => SUB[k]); return b[cmpKey] + (c[cmpKey] - b[cmpKey]) / (c.M - b.M) * (a.M - b.M); };   // 第3・第4周期の傾きを第2周期へ延ばす
+function drawCmp() {
+  fitFont($('fig-cmp')); const C = CMP[cmpSel], lab = { bp: '沸点', mp: '融点' }[cmpKey]; let g = '';
+  const lo = C.bar ? C.lo : cmpSel ? -250 : cmpKey === 'mp' ? -220 : -200, hi = C.bar ? C.hi : cmpSel ? 220 : 120, Y = v => 395 - (v - lo) / (hi - lo) * 345, X = m => 80 + m / (C.xm || 1) * 640;
+  for (let v = Math.ceil(lo / 50) * 50; v <= hi; v += 50) g += `<path d="M80 ${n1(Y(v))}H730" stroke="${v ? '#e8eef6' : '#b6c4d6'}" stroke-width="${v ? 1.2 : 1.8}"/>` + txt(num(v, 0), 71, Y(v) + 5, { a: 'end', size: 14, fill: INK2, sw: 0, w: 700 });
+  g += txt(`${lab} [℃]`, 24, 26, { a: 'start', size: 16, fill: DEEP });
+  const dot = (k, x, col, dx, dy, a) => { const d = SUB[k], y = Y(d[cmpKey]), on = k === cmpOne; return `<g class="hit" data-k="${k}" role="button" tabindex="0" aria-label="${d.n} ${lab} ${num(d[cmpKey])} ℃" aria-pressed="${on}"><circle cx="${n1(x)}" cy="${n1(y)}" r="16" fill="transparent"/><circle class="ring" cx="${n1(x)}" cy="${n1(y)}" r="${on ? 9 : 6.5}" fill="${col}" stroke="${on ? SUM : '#fff'}" stroke-width="${on ? 4 : 2}"/>${txt(d.t, x + dx, y + dy, { size: 15, fill: col, a })}</g>`; };
+  if (C.bar) {
+    C.bar.forEach((k, i) => {
+      const d = SUB[k], x = 260 + i * 300, on = k === cmpOne, col = FC[d.f], v = d[cmpKey];
+      g += `<g class="hit" data-k="${k}" role="button" tabindex="0" aria-label="${d.t} ${lab} ${num(v)} ℃" aria-pressed="${on}"><rect class="ring" x="${x - 62}" y="${n1(Y(v))}" width="124" height="${n1(Y(lo) - Y(v))}" rx="8" fill="${col}" opacity=".82" stroke="${on ? SUM : 'none'}" stroke-width="4"/></g>`;
+      g += txt(`${num(v)} ℃`, x, Y(v) - 12, { size: 19, fill: col }) + txt(d.t, x, 424, { size: 16, fill: DEEP });
+    });
+    const [p, q] = C.bar.map(k => SUB[k][cmpKey]); g += txt(`差 ${Math.abs(p - q).toFixed(0)} ℃`, 410, 36, { size: 18, fill: SUM });
+  } else {
+    for (let v = 0; v <= C.xm; v += 50) g += txt(v, X(v), 416, { size: 14, fill: INK2, sw: 0, w: 700 }); g += txt('分子量', 405, 442, { size: 16, fill: DEEP });
+    const room = cmpSel === 1; if (room) g += `<path d="M80 ${n1(Y(25))}H730" stroke="${SUM}" stroke-width="2" stroke-dasharray="7 6"/>` + txt('室温 25 ℃', 722, Y(25) + 20, { a: 'end', size: 14, fill: SUM });
+    C.s.forEach(([n, col, ks]) => { g += `<path d="${ks.map((k, i) => (i ? 'L' : 'M') + n1(X(SUB[k].M)) + ' ' + n1(Y(SUB[k][cmpKey]))).join('')}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round"/>`; if (!room) { const e = SUB[ks[3]]; g += txt(n, 728, Y(e[cmpKey]) + 5, { size: 14, fill: col, a: 'end' }); } });
+    if (cmpPred && !cmpSel) C.s.slice(1).forEach(([, col, ks], i) => {
+      const p = predict(ks), a = SUB[ks[0]], b = SUB[ks[1]], x = X(a.M);
+      g += `<path d="M${n1(X(b.M))} ${n1(Y(b[cmpKey]))}L${n1(x)} ${n1(Y(p))}" stroke="${col}" stroke-width="2" stroke-dasharray="5 5"/><circle cx="${n1(x)}" cy="${n1(Y(p))}" r="6" fill="#fff" stroke="${col}" stroke-width="2.4"/>`;
+      if (a === SUB[cmpOne]) g += vec(x + 32, Y(p), x + 32, Y(a[cmpKey]) + 8, 4, SUM) + txt(`予想より約${Math.round((a[cmpKey] - p) / 10) * 10} ℃ 高い`, x + 44, (Y(p) + Y(a[cmpKey])) / 2 - 20, { a: 'start', size: 15, fill: SUM });
+    });
+    C.s.forEach(([, col, ks, dx, dy, a]) => ks.forEach((k, i) => { g += k === 'HF' || (k === 'NH3') ? dot(k, X(SUB[k].M), col, 11, 5, 'start') : k === 'SbH3' ? dot(k, X(SUB[k].M), col, -9, 20, 'end') : dot(k, X(SUB[k].M), col, dx, dy, a); }));
+  }
+  $('fig-cmp').innerHTML = g;
+  const d = SUB[cmpOne], M = MOLS[cmpOne];
+  $('cmp-title').innerHTML = C.t + (C.ib ? '<span class="tag">発展</span>' : ''); $('cmp-verdict').textContent = C.v[cmpKey]; $('cmp-note').textContent = C.n[cmpKey]; $('cmp-note').hidden = !C.n[cmpKey];
+  $('cmp-name').textContent = /[ァ-ヶ]/.test(d.t) ? `${d.t} ${d.n}` : `${d.n} ${d.t}`; $('cmp-m').textContent = d.M; $('cmp-bp').textContent = num(d.bp) + ' ℃'; $('cmp-mp').textContent = num(d.mp) + ' ℃'; $('cmp-f').textContent = FNAME[d.f];
+  $('fig-one').innerHTML = molSvg(cmpOne, 150, 60, 0, Math.min(1.7, 54 / M.ext * (cmpOne === 'pen' || cmpOne === 'eth' || cmpOne === 'dme' ? 1.6 : 1)));
+  $('cmp-pred').hidden = cmpSel !== 0; $('cmp-pred').setAttribute('aria-pressed', cmpPred);
+  document.querySelectorAll('#cmp-key button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === cmpKey));
+}
+
+/* ---- 組み立て ---- */
+let tab = 'imf', T = 0, run = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = performance.now();
+const paint = () => {
+  if (tab === 'pol') { fitFont($('fig-pol')); drawPol(T); } else if (tab === 'imf') { fitFont($('fig-imf')); drawImf(T); } else if (tab === 'tmp') drawTmp();
+};
+const redraw = () => { if (tab === 'tmp') { initBoxes(); drawBand(); } if (tab === 'cmp') drawCmp(); paint(); };
+const seg = (id, labels, sel, set) => {
+  $(id).innerHTML = labels.map((s, i) => `<button type="button" aria-pressed="${i === sel}">${s}</button>`).join('');
+  [...$(id).children].forEach((el, i) => el.addEventListener('click', () => { [...$(id).children].forEach((o, k) => o.setAttribute('aria-pressed', k === i)); set(i); redraw(); }));
+};
+const still = () => !run || document.hidden;      // 動きを止めているときは、結果だけを見せる
+seg('pol-pick', POL.map(m => m.f), polSel, i => { polSel = i; polK = polTo = 0; textPol(); });
+$('pol-play').addEventListener('click', () => { polTo = 1 - polTo; if (still()) polK = polTo; textPol(); paint(); });
+seg('imf-pick', IMF.map(m => m.l), 0, i => { imfSel = i; imfT0 = still() ? T - 20 : T; if (still() && i < 2) T = 1.65; textImf(); });
+seg('tmp-pick', SETS.map(s => s.l), 0, pickSet);
+ChemUI.bindRange('tmp-t', { format: v => `${num(v, 0)} ℃（${Math.round(v + 273.15)} K）`, onInput: v => { TC = v; textTmp(); if (tab !== 'tmp') return; drawBand(); if (still()) { settle(); drawTmp(); } } });
+$('tmp-t').addEventListener('pointerdown', () => { tmpPlay = false; tmpBtn(); });
+$('tmp-t').addEventListener('change', tmpBtn);
+$('tmp-play').addEventListener('click', () => {
+  const S = SETS[setSel]; if (TC >= S.hi) { ChemUI.setRange('tmp-t', S.lo); tmpPlay = false; } else { tmpPlay = !tmpPlay; if (tmpPlay && !run) { run = true; motionLabel(); } } tmpBtn();
+});
+seg('cmp-pick', CMP.map(c => c.l), 0, i => { cmpSel = i; cmpOne = CMP[i].d; });
+document.querySelectorAll('#cmp-key button').forEach(b => b.addEventListener('click', () => { cmpKey = b.dataset.k; drawCmp(); }));
+$('cmp-pred').addEventListener('click', () => { cmpPred = !cmpPred; drawCmp(); });
+const choose = ev => { const p = ev.target.closest('.hit'); if (!p) return false; cmpOne = p.dataset.k; drawCmp(); return true; };
+$('fig-cmp').addEventListener('click', choose);
+$('fig-cmp').addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; if (choose(ev)) { ev.preventDefault(); $('fig-cmp').querySelector(`[data-k="${cmpOne}"]`).focus(); } });
+const motionLabel = () => document.querySelectorAll('[data-motion]').forEach(el => { el.textContent = run ? '一時停止' : '動かす'; });
+document.querySelectorAll('[data-motion]').forEach(el => el.addEventListener('click', () => { run = !run; if (!run) { tmpPlay = false; polK = polTo; textPol(); tmpBtn(); } motionLabel(); paint(); }));
+ChemUI.tabs({ onChange: k => { tab = k; tmpPlay = false; tmpBtn(); redraw(); } });
+ChemUI.fullscreen({ onChange: redraw });
+addEventListener('resize', redraw);
+let tmpAcc = 0;
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(.08, (now - last) / 1000); last = now;
+  if (still() || tab === 'cmp') return;
+  T += dt;
+  if (tab === 'pol' && polK !== polTo) { const n = POL[polSel].at.length - 1; polK = polTo ? Math.min(1, polK + dt / (1.2 + n * .9)) : Math.max(0, polK - dt / .6); textPol(); }   // もどすときは速く
+  if (tab === 'tmp') {
+    if (tmpPlay) { const S = SETS[setSel]; tmpAcc += dt * (S.hi - S.lo) / 24; const d = Math.floor(tmpAcc); tmpAcc -= d; if (d) ChemUI.setRange('tmp-t', Math.min(S.hi, TC + d)); if (TC >= S.hi) { tmpPlay = false; tmpBtn(); } }
+    stepBoxes(dt);
+  }
+  paint();
+}, 33);
+motionLabel(); textPol(); textImf(); tmpBtn(); paint();
+</script>
+<script src="site-shell.js"></script>
+</body>
+</html>
