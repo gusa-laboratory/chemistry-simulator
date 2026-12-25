@@ -8,66 +8,33 @@
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="tokens.css">
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
 <style>
-  /* ページ側の :root は tokens.css への別名だけを持つ。
-     色そのものをここで決めない（値の一次情報源は tokens.css）。 */
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
   :root{
     --blue:var(--t-blue); --deep:var(--t-blue-deep); --ink:var(--t-ink); --ink2:var(--t-ink2); --ink3:var(--t-ink3);
     --bg:var(--t-bg); --card:var(--t-card); --line:var(--t-line); --accent:var(--t-accent);
-    --grid:var(--t-grid); --axis:var(--t-axis);
+    --grid:var(--t-grid); --axis:var(--t-axis); --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
+
     /* 量的関係の役割色。この教材固有の意味づけなのでトークンには上げない */
     --react:var(--t-cyan); --prod:var(--t-orange); --limit:var(--t-red);
     /* 余り。--t-mute（#94a3b8）は白地でコントラストが足りないので副次テキストの色にする */
     --leftover:var(--t-ink2);
-    --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
   }
-
-  .layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(292px,.88fr);gap:14px;align-items:start}
-  /* 操作カードが1枚だけのパネルは、図をより広く使う */
-  .panel.wide .layout{grid-template-columns:minmax(0,2.7fr) minmax(268px,.72fr)}
+  body.lab .layout{grid-template-columns:minmax(0,1fr) clamp(240px,21vw,300px)}
   .chart-card svg.clickable{cursor:pointer}
-  .chart-card{position:relative;min-width:0;padding:10px 14px 14px;overflow:hidden;border-top:4px solid var(--react)}
-  .card h2{margin:0 0 9px;color:var(--deep);font-size:13px;font-weight:850}
-  .law-copy{color:var(--ink2);font-size:12.5px;font-weight:700;line-height:1.7}
-  .law-copy b{color:var(--deep);font-size:14px}
-  .law-copy .eq{display:inline-block;margin-top:3px;color:var(--deep);font-weight:850}
-
-  .ctrl{margin-bottom:10px}
-  .row.tight{margin-top:0}
-  .stepper{display:flex;align-items:center;gap:10px;margin-top:5px}
-  .stepper .btn{width:44px;height:38px;padding:0;font-size:18px;line-height:1}
-  .stepper .btn:disabled{opacity:.35;cursor:default;color:var(--ink3);border-color:#e2e8f0}
-  .stepper-val{flex:1;text-align:center;color:var(--deep);font-size:21px;font-weight:850;font-variant-numeric:tabular-nums}
-  .btn{padding:7px 12px;border:1px solid var(--t-line-strong);border-radius:10px;background:#fff;color:var(--ink2);font-size:11.5px;font-weight:850;cursor:pointer}
-  .btn:hover{color:var(--blue);border-color:var(--t-blue-hover)}
-  select{flex:1 1 auto;min-width:0;padding:6px 9px;border:1px solid var(--t-line-strong);border-radius:9px;background:#fff;color:var(--ink2);font-size:11.5px;font-weight:800}
-  .note{margin:9px 0 0;color:var(--ink2);font-size:11px;font-weight:700;line-height:1.6}
-  .verdict.warn{border-left-color:var(--limit);background:#fef2f2;color:#7f1d1d}
-  .verdict.ok{border-left-color:var(--t-green);background:#f0fdf4;color:#14532d}
-
-  /* align-items:stretch と行の指定が無いと、カードが内容の高さのままで
-     図が伸びない（.layout の base が align-items:start のため）。 */
-  body.is-fullscreen .layout{flex:1;min-height:0;align-items:stretch;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1.85fr) minmax(292px,.8fr)}
-  body.is-fullscreen .panel.wide .layout{grid-template-columns:minmax(0,3fr) minmax(258px,.65fr)}
-  body.is-fullscreen .law-copy{font-size:13.5px}
-
-  @media(max-width:1000px){
-    .layout{grid-template-columns:1fr}
-    body.is-fullscreen{height:auto;overflow:auto;display:block}
-    body.is-fullscreen .layout{grid-template-columns:1fr}
-  }
+  @media(max-width:760px){ body.lab .layout{grid-template-columns:minmax(0,1fr)} }
 </style>
-<link rel="stylesheet" href="site-shell.css">
 </head>
-<body>
+<body class="lab">
 <header>
   <div class="header-row">
     <div class="title-block">
       <a class="back-link" href="index.html">← 一覧に戻る</a>
       <h1>化学反応の量的関係</h1>
     </div>
-    <button class="outline-btn site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
   </div>
   <nav class="tabs" id="tabs" role="tablist" aria-label="学習テーマ">
     <button type="button" role="tab" aria-selected="true"  data-tab="mol">① mol という数え方</button>
@@ -80,50 +47,51 @@
 
   <!-- ① mol という数え方 -->
   <section class="panel active wide" id="panel-mol">
-    <div class="panel-tools">
-      <button class="btn primary" id="m-next" type="button">▶ 粒子を増やす</button>
-      <button class="btn" id="m-back" type="button">最初から</button>
-    </div>
     <div class="layout">
-      <div class="chart-card" data-label="HOW BIG IS A MOLE" id="chartwrap-mol">
+      <div class="chart-card" id="chartwrap-mol">
         <svg id="chart-mol" class="clickable" viewBox="0 0 760 416" role="img" aria-label="粒子を増やしていくと、はかりの表示がいつ動くかを見る図"></svg>
       </div>
       <div class="side">
         <div class="card">
-          <h2>物質</h2>
-          <div class="row tight"><select id="m-sub" aria-label="物質を選ぶ"></select></div>
+          <h2>ポイント</h2>
           <p class="note">クリックすると粒子の数がけた違いに増える。はかりの表示がいつ動くかを見る。</p>
           <p class="note">1 mol は粒子 6.02×10²³ 個の集まり。1 mol あたりの粒子の数を<strong>アボガドロ定数 N<sub>A</sub> ＝ 6.02×10²³ /mol</strong> という。</p>
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <button class="btn primary" id="m-next" type="button">▶ 粒子を増やす</button>
+        <button class="btn" id="m-back" type="button">最初から</button>
+      </div>
+      <div class="row"><select id="m-sub" aria-label="物質を選ぶ"></select></div>
+    </div>
   </section>
 
   <!-- ② 分子の中の原子 -->
   <section class="panel wide" id="panel-atoms">
-    <div class="panel-tools">
-      <button class="btn primary" id="a-focus" type="button">▶ 分子を1つずつ追う</button>
-      <button class="btn" id="a-all" type="button">すべて表示</button>
-    </div>
     <div class="layout">
-      <div class="chart-card" data-label="MOLECULES AND THE ATOMS INSIDE" id="chartwrap-atoms">
+      <div class="chart-card" id="chartwrap-atoms">
         <svg id="chart-atoms" class="clickable" viewBox="0 0 760 382" role="img" aria-label="左に分子（CaCO₃ は組成式の単位）、右にばらした原子を並べ、元素ごとの物質量を数える図"></svg>
       </div>
       <div class="side">
         <div class="card">
-          <h2>物質と量</h2>
-          <div class="row tight"><select id="a-sub" aria-label="物質を選ぶ"></select></div>
-          <div class="ctrl" style="margin-top:11px">
-            <label>物質量</label>
-            <div class="stepper">
-              <button class="btn" id="a-minus" type="button" aria-label="1 mol 減らす">−</button>
-              <span class="stepper-val"><span id="a-n-val">1</span> mol</span>
-              <button class="btn" id="a-plus" type="button" aria-label="1 mol 増やす">＋</button>
-            </div>
-          </div>
+          <h2>ポイント</h2>
           <p class="note">左の粒子（分子。CaCO₃ では組成式の単位）を、右にすべての原子に分けて並べてある。絵の1つは 1 mol（6.02×10²³ 個）を表す。クリックすると粒子を1つずつ選び、その原子がどれかを追える。</p>
           <p class="note">CaCO₃ はイオンからなる物質で、分子をつくらない。そのため組成式 CaCO₃ を1つの単位として数える。</p>
         </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <button class="btn primary" id="a-focus" type="button">▶ 分子を1つずつ追う</button>
+        <button class="btn" id="a-all" type="button">すべて表示</button>
+      </div>
+      <div class="row"><select id="a-sub" aria-label="物質を選ぶ"></select></div>
+      <div class="stepper"><span class="stepper-label">物質量</span>
+        <button class="btn" id="a-minus" type="button" aria-label="1 mol 減らす">−</button>
+        <span class="stepper-val"><span id="a-n-val">1</span> mol</span>
+        <button class="btn" id="a-plus" type="button" aria-label="1 mol 増やす">＋</button>
       </div>
     </div>
   </section>
@@ -131,61 +99,61 @@
   <!-- ③ 係数と粒子の個数 -->
   <section class="panel wide" id="panel-ratio">
     <div class="layout">
-      <div class="chart-card" data-label="PARTICLE MODEL OF THE EQUATION" id="chartwrap-ratio">
+      <div class="chart-card" id="chartwrap-ratio">
         <svg id="chart-ratio" viewBox="0 0 760 400" role="img" aria-label="反応式の係数を粒子の個数で表した図"></svg>
       </div>
       <div class="side">
         <div class="card">
-          <h2>反応と回数</h2>
-          <div class="row tight"><select id="t1-rx" aria-label="反応を選ぶ"></select></div>
-          <div class="ctrl" style="margin-top:11px">
-            <label>反応の回数</label>
-            <div class="stepper">
-              <button class="btn" id="t1-minus" type="button" aria-label="回数を1減らす">−</button>
-              <span class="stepper-val">×<span id="t1-n-val">1</span></span>
-              <button class="btn" id="t1-plus" type="button" aria-label="回数を1増やす">＋</button>
-            </div>
-          </div>
+          <h2>ポイント</h2>
           <p class="note">回数を増やしても、粒子の個数の比は変わらない。増えるのは「組」の数だけ。</p>
         </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="row"><select id="t1-rx" aria-label="反応を選ぶ"></select></div>
+      <div class="stepper"><span class="stepper-label">反応の回数</span>
+        <button class="btn" id="t1-minus" type="button" aria-label="回数を1減らす">−</button>
+        <span class="stepper-val">×<span id="t1-n-val">1</span></span>
+        <button class="btn" id="t1-plus" type="button" aria-label="回数を1増やす">＋</button>
       </div>
     </div>
   </section>
 
   <!-- ④ 過不足がある反応 -->
   <section class="panel wide" id="panel-limit">
-    <div class="panel-tools">
-      <button class="btn primary" id="t2-step" type="button">▶ 1組ずつ反応させる</button>
-      <button class="btn" id="t2-all" type="button">最後まで反応</button>
-      <button class="btn" id="t2-back" type="button">反応前に戻す</button>
-    </div>
     <div class="layout">
-      <div class="chart-card" data-label="STEP BY STEP REACTION" id="chartwrap-limit">
+      <div class="chart-card" id="chartwrap-limit">
         <svg id="chart-limit" class="clickable" viewBox="0 0 760 500" role="img" aria-label="反応が1組ずつ進む様子。クリックで次の組が反応する"></svg>
       </div>
       <div class="side">
         <div class="card">
-          <h2>反応と仕込み量</h2>
-          <div class="row tight"><select id="t2-rx" aria-label="反応を選ぶ"></select></div>
-          <div class="ctrl" style="margin-top:11px">
-            <label><span id="t2-a-label">物質A</span> <span class="val"><span id="t2-a-val">2</span> mol</span></label>
-            <input type="range" id="t2-a" min="0" max="12" step="2" value="2">
-          </div>
-          <div class="ctrl">
-            <label><span id="t2-b-label">物質B</span> <span class="val"><span id="t2-b-val">1</span> mol</span></label>
-            <input type="range" id="t2-b" min="0" max="6" step="1" value="1">
-          </div>
-          <div class="row">
-            <button class="btn" id="t2-reset" type="button">初期値</button>
-          </div>
+          <h2>ポイント</h2>
           <p class="note">仕込み量は係数の倍数で動く。粒子の絵と mol の計算がずれないようにするため。</p>
         </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <button class="btn primary" id="t2-step" type="button">▶ 1組ずつ反応させる</button>
+        <button class="btn" id="t2-all" type="button">最後まで反応</button>
+        <button class="btn" id="t2-back" type="button">反応前に戻す</button>
+      </div>
+      <div class="row"><select id="t2-rx" aria-label="反応を選ぶ"></select></div>
+      <div class="ctrl">
+        <label><span id="t2-a-label">物質A</span> <span class="val"><span id="t2-a-val">2</span> mol</span></label>
+        <input type="range" id="t2-a" min="0" max="12" step="2" value="2">
+      </div>
+      <div class="ctrl">
+        <label><span id="t2-b-label">物質B</span> <span class="val"><span id="t2-b-val">1</span> mol</span></label>
+        <input type="range" id="t2-b" min="0" max="6" step="1" value="1">
+      </div>
+      <div class="row">
+        <button class="btn" id="t2-reset" type="button">初期値</button>
       </div>
     </div>
   </section>
 
 </main>
-<footer>大阪女学院中学校・高等学校　Yuto Yamaguchi</footer>
 <script>
 'use strict';
 

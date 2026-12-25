@@ -20,7 +20,7 @@
 | [`substitution.html`](substitution.html) | **求核置換と求電子置換**（5タブ・IB）: S<sub>N</sub>2 の背面攻撃と立体反転／S<sub>N</sub>1 のカルボカチオンとラセミ化／第一級・第二級・第三級の比較／エネルギー図／ベンゼンの求電子置換。3Dは共通部品 `chem3d.js` で描く。反応の進行は原子座標を反応座標 t の関数として補間し、クリックで1段階ずつ進める |
 | [`analytical-spectroscopy.html`](analytical-spectroscopy.html) | **機器分析（IR・MS・NMR）**（5タブ）: IRスペクトルと結合振動／質量スペクトルとフラグメント／¹H NMR／¹³C NMR（発展）／未知試料の構造決定（分子式と不飽和度から IR→MS→¹H NMR の順に小問で進める IB 形式。並び番号つきの URL で端末間の並びをそろえられる。①〜④の物質名を隠す「授業モード」つき）。エタノール・プロパノン・エタン酸・トルエン・酢酸エチルなどのスペクトルを読み解き、構造決定まで練習できる（※模式データ） |
 
-分子系の4ページ（分子の形・配位化合物・有機化合物・置換）の3Dは `chem3d.js` が受け持つ。`three-r128.min.js` と `chem3d-gl.js` を一緒に置くと WebGL で描き、どちらかが読めない端末や WebGL が使えない端末では canvas 2D で描く。気体の法則の動く粒子は `particles.js` が計算する。
+分子系の4ページ（分子の形・配位化合物・有機化合物・置換）の3Dは `chem3d.js` が受け持つ。`three-r128.min.js` と `chem3d-gl.js` を一緒に置くと WebGL で描き、どちらかが読めない端末や WebGL が使えない端末では canvas 2D で描く。気体の法則の動く粒子は `particles.js` が計算する。反応速度と希薄溶液の動く粒子は `motion.js` が動かす。結晶格子の3Dは three.js を直接使い、色・映り込み・影だけ `chem3d-gl.js` とそろえている。
 
 表の並びはハブ `index.html` のカード順に合わせている。ハブでは 化学基礎（原子半径〜酸・塩基と中和滴定）／化学（気体の法則〜有機化合物の立体構造）／IB（求核置換と求電子置換・機器分析）の3区分に分けている。
 
@@ -70,6 +70,7 @@ python -m http.server 8137
 | `ui.js` | 定型スクリプト（`ChemUI.tabs` / `.fullscreen` / `.bindRange` / `.setRange`） |
 | `print.css` | 授業プリントとして印刷するための指定（`media="print"`。画面表示には影響しない） |
 | `site-shell.css` / `site-shell.js` | 最後に効かせる調整とタブのキーボード操作 |
+| `lab.css` | 図を画面いっぱいに使う配置（上の細い帯・図・下の操作帯）。`<body class="lab">` のページで `site-shell.css` の後に読む。今は分子の形と気体の法則 |
 
 読み込み順は `tokens.css` → `ui.css` → ページ固有の `<style>` → `site-shell.css`。
 **この順を変えないこと。**

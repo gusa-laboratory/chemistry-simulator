@@ -8,14 +8,15 @@
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="tokens.css">
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
 <link rel="stylesheet" href="print.css" media="print">
 <style>
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
   :root{
-    --blue:var(--t-blue); --deep:var(--t-blue-deep); --ink:var(--t-ink); --ink2:var(--t-ink2);
-    --ink3:var(--t-ink3); --bg:var(--t-bg); --card:var(--t-card); --line:var(--t-line);
-    --accent:var(--t-accent); --grid:var(--t-grid); --axis:var(--t-axis);
-    --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
+    --blue:var(--t-blue); --deep:var(--t-blue-deep); --ink:var(--t-ink); --ink2:var(--t-ink2); --ink3:var(--t-ink3);
+    --bg:var(--t-bg); --card:var(--t-card); --line:var(--t-line); --accent:var(--t-accent);
+    --grid:var(--t-grid); --axis:var(--t-axis); --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
 
     /* この教材固有の役割色 */
     --nu:#16a34a;        /* 求核剤 */
@@ -23,117 +24,35 @@
     --elec:#dc2626;      /* 求電子剤・正電荷 */
     --ts:#f97316;        /* 遷移状態 */
   }
-
-  .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.92fr);gap:14px;align-items:start}
-  .chart-card{position:relative;min-width:0;padding:10px 14px 14px;overflow:hidden;border-top:4px solid var(--t-cyan)}
-  .card h2{margin:0 0 9px;color:var(--deep);font-size:13px;font-weight:850;letter-spacing:.01em}
-  .btn{padding:7px 12px;border:1px solid var(--t-line-strong);border-radius:10px;background:var(--card);color:var(--ink2);font-size:11.5px;font-weight:850;cursor:pointer}
-  .btn:hover:not(:disabled){color:var(--blue);border-color:var(--t-blue-hover)}
-  .btn.primary{border-color:var(--t-blue-hover);background:var(--t-blue-tint);color:var(--blue)}
-  .btn:disabled{opacity:.42;cursor:not-allowed}
-  .eqline{color:var(--deep);font-size:15px;font-weight:850;letter-spacing:.01em;line-height:1.5}
-  .note{margin:9px 0 0;color:var(--ink2);font-size:11.5px;font-weight:700;line-height:1.65}
-  .pick{display:flex;gap:6px;flex-wrap:wrap}
-  .pick button{padding:6px 10px;border:1px solid var(--t-line-strong);border-radius:999px;background:var(--card);color:var(--ink2);font-size:11px;font-weight:850;cursor:pointer}
-  .pick button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:#fff}
-
-  /* 3D の入れ物。canvas は自前の球棒レンダラで描く（three.js は使わない） */
-  .stage{position:relative;width:100%;height:clamp(330px,52vh,560px);border-radius:14px;overflow:hidden;
-    background:radial-gradient(circle at 50% 38%,#fff,#eaf1f8);touch-action:none;cursor:grab}
-  .stage:active{cursor:grabbing}
-  .stage canvas{display:block;width:100%;height:100%}
-  .stage-hint{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);color:var(--ink3);
-    font-size:10.5px;font-weight:800;background:rgba(255,255,255,.86);border-radius:7px;padding:3px 8px;pointer-events:none}
-  .reset-view{position:absolute;right:8px;top:8px;width:30px;height:30px;border:1px solid var(--line);
-    border-radius:9px;background:rgba(255,255,255,.92);color:var(--deep);font-size:15px;font-weight:900;cursor:pointer}
-  .axes-view{position:absolute;right:44px;top:8px;height:30px;padding:0 7px;border:1px solid var(--line);
-    border-radius:9px;background:rgba(255,255,255,.92);color:var(--ink3);font-size:11px;font-weight:850;cursor:pointer}
-  .axes-view[aria-pressed="true"]{color:var(--deep);border-color:var(--t-blue-hover)}
-
+  .chart-card > .stage{flex:1;border-radius:11px}
   /* 反応の段階を示す帯 */
-  .stage-bar{display:flex;gap:6px;margin-bottom:10px}
-  .stage-bar div{flex:1;padding:7px 4px;border:1px solid var(--line);border-radius:10px;background:var(--card);
-    color:var(--ink3);font-size:11px;font-weight:850;text-align:center}
-  .stage-bar div.on{border-color:var(--blue);background:var(--t-blue-tint);color:var(--blue)}
-  .stage-bar div.ts.on{border-color:var(--ts);background:#fff7ed;color:#c2410c}
-
-  .now{display:block;margin-top:2px;color:var(--deep);font-size:19px;font-weight:850;line-height:1.35}
-  .rate{padding:10px 12px;border-left:4px solid var(--blue);border-radius:9px;background:var(--t-blue-wash);
-    color:var(--deep);font-size:14px;font-weight:850}
-  .rate small{display:block;margin-top:4px;color:var(--ink2);font-size:11px;font-weight:800}
-
-  /* ③④ は図を主役にする。説明カードは下に横並びで置き、
-     図の高さを画面いっぱいまで使えるようにする。 */
-  .stack{display:flex;flex-direction:column;gap:14px;min-width:0}
-  .below{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
-  .below.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .stack .chart-card{min-width:0}
-
+  .stage-bar{flex:none;display:flex;gap:4px;margin-bottom:8px}
+  .stage-bar div{flex:1;padding:8px 4px;border-radius:9px;background:var(--t-panel);color:var(--t-ink2);font-size:15px;font-weight:800;text-align:center}
+  .stage-bar div.on{background:var(--t-blue-soft);color:var(--t-blue)}
+  .stage-bar div.ts.on{background:#fff1e6;color:#c2410c}
+  .now{display:block;color:var(--t-blue-deep);font-size:21px;font-weight:800;line-height:1.35}
+  .rate{color:var(--t-blue-deep);font-size:18px;font-weight:800;line-height:1.5}
+  .rate small{display:block;margin-top:6px;color:var(--t-ink2);font-size:14px;font-weight:500;line-height:1.65}
   /* ③ 3つ並べる */
-  .three-up{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .three-up{align-items:stretch}
-  .three-up > div{display:flex;flex-direction:column;min-width:0}
-  /* 通常表示では height で決める。flex:1 を付けると flex-basis:0 が
-     効いて height が無視され、親の余りが0なので潰れる。
-     伸ばすのは全画面のときだけ。 */
-  .three-up .stage{height:clamp(300px,42vh,520px)}
-  .three-up h3{margin:0 0 6px;color:var(--deep);font-size:13px;font-weight:850;text-align:center}
-  .three-up .cap{margin-top:7px;color:var(--ink2);font-size:11px;font-weight:800;line-height:1.55;text-align:center}
-
-  /* ⑤ 共鳴構造 */
-  .reso svg{display:block;width:100%;height:auto;max-width:560px;margin:0 auto;border:1px solid var(--line);border-radius:12px;background:var(--t-panel)}
-
-  /* グラフの部品 */
-  .axis{stroke:var(--axis);stroke-width:1.3}
-  .grid-line{stroke:var(--grid);stroke-width:1}
-  .tick{fill:var(--ink3);font-size:11px}
-  .axis-label{fill:#35465e;font-size:12px;font-weight:800}
-
-  body.is-fullscreen .layout{flex:1;min-height:0;align-items:stretch;grid-template-columns:minmax(0,1.75fr) minmax(300px,.8fr)}
-  body.is-fullscreen .stage{height:100%;min-height:0}
-  body.is-fullscreen .chart-card{min-height:0}
-  body.is-fullscreen .three-up{height:100%}
-  body.is-fullscreen .stack{flex:1;min-height:0}
-  body.is-fullscreen .stack .chart-card{flex:1;min-height:0;display:flex;flex-direction:column}
-  body.is-fullscreen .stack .chart-card > .three-up{flex:1;min-height:0}
-  body.is-fullscreen .three-up .stage{flex:1;min-height:0;height:auto}
-  body.is-fullscreen .stack .chart-card > svg{flex:1;min-height:0;height:100%}
-  body.is-fullscreen .below{flex:0 0 auto}
-  body.is-fullscreen .below .card{padding:8px 11px 9px}
-  body.is-fullscreen .below .note{font-size:11px;line-height:1.5}
-  body.is-fullscreen .below h2{margin-bottom:4px;font-size:12px}
-  body.is-fullscreen .below .rate{padding:7px 10px;font-size:12.5px}
-  body.is-fullscreen .below .rate small{margin-top:2px;font-size:10.5px}
-  /* 投影面積を図へ回す。全画面ではヘッダー・タブ・操作列を詰める */
-  body.is-fullscreen header{padding-top:6px}
-  body.is-fullscreen .head-row{margin-bottom:4px}
-  body.is-fullscreen h1{font-size:20px}
-  body.is-fullscreen .site-fullscreen-btn{min-height:32px;padding:5px 10px}
-  body.is-fullscreen .tabs button{padding-top:5px;padding-bottom:7px;font-size:12.5px}
-  body.is-fullscreen .panel-tools{margin-bottom:6px}
-  body.is-fullscreen .stage-bar{margin-bottom:7px}
-  body.is-fullscreen .stage-bar div{padding:5px 4px;font-size:10.5px}
-  body.is-fullscreen .now{font-size:17px}
-
-  @media(max-width:1000px){
-    .layout{grid-template-columns:1fr}
+  .three-up{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .three-up > div{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .three-up .stage{flex:1;border-radius:11px}
+  body.lab .three-up h3{margin:4px 0 8px;color:var(--t-blue-deep);font-size:18px;text-align:center}
+  .three-up .model-note{min-height:4.6em;margin:8px 4px 2px;color:var(--t-ink);font-size:14px;font-weight:600;line-height:1.55;text-align:center}
+  @media(max-width:760px){
     .three-up{grid-template-columns:1fr}
-    .below,.below.three{grid-template-columns:1fr}
-    body.is-fullscreen{height:auto;overflow:auto;display:block}
-    body.is-fullscreen .layout{grid-template-columns:1fr}
-    body.is-fullscreen .stage{height:clamp(330px,52vh,560px)}
+    .stage-bar div{font-size:12.5px}
   }
 </style>
-<link rel="stylesheet" href="site-shell.css">
 </head>
-<body>
+<body class="lab tabs-below">
 <header>
   <div class="header-row">
     <div class="title-block">
       <a class="back-link" href="index.html">← 一覧に戻る</a>
       <h1>求核置換と求電子置換</h1>
     </div>
-    <button class="outline-btn site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
   </div>
   <nav class="tabs" id="tabs" role="tablist" aria-label="学習テーマ">
     <button type="button" role="tab" aria-selected="true"  data-tab="sn2">① S<sub>N</sub>2：背面から攻める</button>
@@ -148,19 +67,13 @@
 
   <!-- ① SN2 ----------------------------------------------------- -->
   <section class="panel active" id="panel-sn2">
-    <div class="panel-tools">
-      <button class="btn" id="s2-back" type="button">◀ 戻す</button>
-      <button class="btn primary" id="s2-fwd" type="button">▶ 進める</button>
-      <button class="btn" id="s2-reset" type="button">最初から</button>
-      <button class="btn" id="s2-end" type="button">最後まで</button>
-    </div>
     <div class="layout">
       <div class="chart-card" data-label="3D BALL AND STICK">
         <div class="stage-bar" id="s2-bar"></div>
         <div class="stage">
           <canvas id="cv-sn2" tabindex="0" aria-label="臭化メチルに水酸化物イオンが背面から近づき、五配位の遷移状態を経て、水素3個の傘が反転する3Dモデル。ドラッグで回転"></canvas>
           <button class="reset-view" type="button" data-reset="cv-sn2" aria-label="視点をリセット">↺</button>
-          <span class="stage-hint">ドラッグ：回転　ホイール・2本指：拡大</span>
+          <span class="hint">ドラッグ：回転　ホイール・2本指：拡大</span>
         </div>
       </div>
       <div class="side">
@@ -185,23 +98,25 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <button class="btn" id="s2-back" type="button">◀ 戻す</button>
+        <button class="btn primary" id="s2-fwd" type="button">▶ 進める</button>
+        <button class="btn" id="s2-reset" type="button">最初から</button>
+        <button class="btn" id="s2-end" type="button">最後まで</button>
+      </div>
+    </div>
   </section>
 
   <!-- ② SN1 ----------------------------------------------------- -->
   <section class="panel" id="panel-sn1">
-    <div class="panel-tools">
-      <button class="btn" id="s1-back" type="button">◀ 戻す</button>
-      <button class="btn primary" id="s1-fwd" type="button">▶ 進める</button>
-      <button class="btn" id="s1-reset" type="button">最初から</button>
-      <button class="btn" id="s1-end" type="button">最後まで</button>
-    </div>
     <div class="layout">
       <div class="chart-card" data-label="3D BALL AND STICK">
         <div class="stage-bar" id="s1-bar"></div>
         <div class="stage">
           <canvas id="cv-sn1" tabindex="0" aria-label="第三級ハロゲン化アルキルから臭化物イオンが外れて平面のカルボカチオンができ、水酸化物イオンが平面のどちらの面からも攻撃できる様子の3Dモデル。ドラッグで回転"></canvas>
           <button class="reset-view" type="button" data-reset="cv-sn1" aria-label="視点をリセット">↺</button>
-          <span class="stage-hint">ドラッグ：回転　ホイール・2本指：拡大</span>
+          <span class="hint">ドラッグ：回転　ホイール・2本指：拡大</span>
         </div>
       </div>
       <div class="side">
@@ -217,10 +132,6 @@
         </div>
         <div class="card">
           <h2>どちらの面から攻めるか</h2>
-          <div class="pick">
-            <button type="button" id="s1-face-a" aria-pressed="true">Br が抜けた側の反対から</button>
-            <button type="button" id="s1-face-b" aria-pressed="false">Br が抜けた側から</button>
-          </div>
           <p class="note">カルボカチオンは平面なので、どちらの面からも同じ確率で攻撃できる。できる2つは<b>鏡像の関係</b>＝ラセミ体。</p>
         </div>
         <div class="card">
@@ -230,21 +141,27 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <button class="btn" id="s1-back" type="button">◀ 戻す</button>
+        <button class="btn primary" id="s1-fwd" type="button">▶ 進める</button>
+        <button class="btn" id="s1-reset" type="button">最初から</button>
+        <button class="btn" id="s1-end" type="button">最後まで</button>
+      </div>
+      <div class="seg">
+        <button type="button" id="s1-face-a" aria-pressed="true">Br が抜けた側の反対から</button>
+        <button type="button" id="s1-face-b" aria-pressed="false">Br が抜けた側から</button>
+      </div>
+    </div>
   </section>
 
   <!-- ③ どちらで進むか ------------------------------------------- -->
   <section class="panel" id="panel-which">
-    <div class="panel-tools">
-      <div class="switch" role="group" aria-label="見るもの">
-        <button type="button" id="w-steric" aria-pressed="true">背面の空き具合</button>
-        <button type="button" id="w-cation" aria-pressed="false">カルボカチオンの安定性</button>
-      </div>
-    </div>
-    <div class="stack">
+    <div class="layout">
       <div class="chart-card" data-label="PRIMARY / SECONDARY / TERTIARY">
         <div class="three-up" id="w-grid"></div>
       </div>
-      <div class="below three">
+      <div class="side">
         <div class="card law">
           <h2>見どころ</h2>
           <p class="note" id="w-lead"></p>
@@ -265,22 +182,23 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <div class="seg" role="group" aria-label="見るもの">
+          <button type="button" id="w-steric" aria-pressed="true">背面の空き具合</button>
+          <button type="button" id="w-cation" aria-pressed="false">カルボカチオンの安定性</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ④ エネルギー図 --------------------------------------------- -->
   <section class="panel" id="panel-energy">
-    <div class="panel-tools">
-      <div class="switch" role="group" aria-label="表示する経路">
-        <button type="button" id="e-both" aria-pressed="true">両方</button>
-        <button type="button" id="e-sn2" aria-pressed="false">S<sub>N</sub>2 だけ</button>
-        <button type="button" id="e-sn1" aria-pressed="false">S<sub>N</sub>1 だけ</button>
-      </div>
-    </div>
-    <div class="stack">
+    <div class="layout">
       <div class="chart-card" data-label="ENERGY PROFILE">
         <svg id="chart-energy" viewBox="0 0 1000 430" preserveAspectRatio="xMidYMid meet" role="img" aria-label="SN2とSN1のエネルギー図。SN2は山が1つ、SN1は山が2つでその間にカルボカチオンの中間体がある"></svg>
       </div>
-      <div class="below three">
+      <div class="side">
         <div class="card law">
           <h2>読み方</h2>
           <p class="note">山の数＝段階の数。いちばん高い山を越えるところが<b>律速段階</b>で、そこに関わる分子が速さの式に出てくる。</p>
@@ -295,28 +213,26 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <div class="seg" role="group" aria-label="表示する経路">
+          <button type="button" id="e-both" aria-pressed="true">両方</button>
+          <button type="button" id="e-sn2" aria-pressed="false">S<sub>N</sub>2 だけ</button>
+          <button type="button" id="e-sn1" aria-pressed="false">S<sub>N</sub>1 だけ</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ⑤ ベンゼンの求電子置換 -------------------------------------- -->
   <section class="panel" id="panel-eas">
-    <div class="panel-tools">
-      <button class="btn" id="ea-back" type="button">◀ 戻す</button>
-      <button class="btn primary" id="ea-fwd" type="button">▶ 進める</button>
-      <button class="btn" id="ea-reset" type="button">最初から</button>
-      <button class="btn" id="ea-end" type="button">最後まで</button>
-      <div class="switch" role="group" aria-label="求電子剤">
-        <button type="button" data-e="no2" aria-pressed="true">ニトロ化 NO₂⁺</button>
-        <button type="button" data-e="br" aria-pressed="false">臭素化 Br⁺</button>
-        <button type="button" data-e="me" aria-pressed="false">アルキル化 CH₃⁺</button>
-      </div>
-    </div>
     <div class="layout">
       <div class="chart-card" data-label="3D BALL AND STICK">
         <div class="stage-bar" id="ea-bar"></div>
         <div class="stage">
           <canvas id="cv-eas" tabindex="0" aria-label="ベンゼンに求電子剤が面の上から近づいて結合し、その炭素がsp3になって面から浮き、水素が外れて芳香族性が戻る3Dモデル。ドラッグで回転"></canvas>
           <button class="reset-view" type="button" data-reset="cv-eas" aria-label="視点をリセット">↺</button>
-          <span class="stage-hint">ドラッグ：回転　ホイール・2本指：拡大</span>
+          <span class="hint">ドラッグ：回転　ホイール・2本指：拡大</span>
         </div>
       </div>
       <div class="side">
@@ -343,11 +259,22 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <button class="btn" id="ea-back" type="button">◀ 戻す</button>
+        <button class="btn primary" id="ea-fwd" type="button">▶ 進める</button>
+        <button class="btn" id="ea-reset" type="button">最初から</button>
+        <button class="btn" id="ea-end" type="button">最後まで</button>
+        <div class="seg" role="group" aria-label="求電子剤">
+          <button type="button" data-e="no2" aria-pressed="true">ニトロ化 NO₂⁺</button>
+          <button type="button" data-e="br" aria-pressed="false">臭素化 Br⁺</button>
+          <button type="button" data-e="me" aria-pressed="false">アルキル化 CH₃⁺</button>
+        </div>
+      </div>
+    </div>
   </section>
 
 </main>
-
-<footer>大阪女学院中学校・高等学校　Yuto Yamaguchi</footer>
 
 <script src="ui.js"></script>
 <script src="three-r128.min.js"></script>
@@ -643,7 +570,7 @@ function buildWhich() {
       <h3>${w.name}</h3>
       <div class="stage"><canvas id="cv-w-${w.key}" tabindex="0" aria-label="${w.name}の3Dモデル"></canvas>
       <button class="reset-view" type="button" data-reset="cv-w-${w.key}" aria-label="視点をリセット">↺</button></div>
-      <p class="cap" id="cap-${w.key}"></p>
+      <p class="model-note" id="cap-${w.key}"></p>
     </div>`).join('');
   WHICH.forEach(w => { wViews[w.key] = new Mol3D($('cv-w-' + w.key), { yaw: -0.95, pitch: 0.30 }); });
 }
@@ -683,7 +610,7 @@ function drawEnergy() {
   const fs = n => {
     if (!pxW) return n;
     // 全画面では高さで頭打ちになることがあるので、縦横の小さいほうの倍率を使う
-    const k = box.height > 0 && document.body.classList.contains('is-fullscreen')
+    const k = box.height > 0 && innerWidth > 760
       ? Math.min(pxW / W, box.height / 430) : pxW / W;
     return Math.round(Math.max(n, 12 / k) * 10) / 10;
   };
@@ -691,7 +618,8 @@ function drawEnergy() {
   // 描画域を含む本体の高さ。狭い画面（W=600）は文字が viewBox 上で大きくなるので、
   // 文字の大きさに合わせて縦を伸ばし、ラベルどうしの縦の間をとる
   // （19.5F＋60 は、出発物2行と生成物2行が縦に重ならない高さ）
-  const PH = W === 600 ? Math.max(430, Math.round(280 + F * 11), Math.round(60 + F * 19.5)) : 430;
+  const PH = W === 600 ? Math.max(430, Math.round(280 + F * 11), Math.round(60 + F * 19.5))
+    : innerWidth > 760 && box.height > 0 ? Math.round(Math.min(640, Math.max(430, W * box.height / pxW))) : 430;
   const x0 = Math.round(F * 1.6 + 26), x1 = W - Math.round(F * 2.2 + 30);
   const y1 = Math.round(F * 1.7 + 18), y0 = PH - Math.round(F * 2.6 + 14);
   const X = u => x0 + u * (x1 - x0);

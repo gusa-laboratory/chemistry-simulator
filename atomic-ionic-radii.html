@@ -8,136 +8,66 @@
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
 <style>
-  /* ページ側の :root は tokens.css への別名を持つ。
-     `統一候補:` が付いた値は他ページとズレているもの。移行段階では
-     見た目を変えないため literal のまま残してある。 */
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
   :root{
-    --blue:var(--t-blue); --deep:var(--t-blue-deep); --ink:var(--t-ink); --ink2:var(--t-ink2);
+    --blue:var(--t-blue); --deep:var(--t-blue-deep); --ink:var(--t-ink); --ink2:var(--t-ink2); --ink3:var(--t-ink3);
     --bg:var(--t-bg); --line:var(--t-line); --cyan:var(--t-sky);
     --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
-
     --red:#d91636;   /* この教材固有（陽イオン／陰イオンの対比）*/
-    --ink3:#8190a6;  /* 統一候補: var(--t-ink3) #8290a5 */
   }
-  *{box-sizing:border-box}
-  html{min-width:320px;background:var(--bg)}
-  body{margin:0;min-height:100vh;color:var(--ink);font-family:Inter,'Yu Gothic UI','Yu Gothic',Meiryo,sans-serif;-webkit-font-smoothing:antialiased;background:radial-gradient(circle at 5% -4%,rgba(37,99,235,.13),transparent 27rem),radial-gradient(circle at 97% 2%,rgba(14,165,233,.09),transparent 25rem),linear-gradient(180deg,#f6f9fd 0,var(--bg) 30rem)}
-  button{font:inherit}
-  button:focus-visible{outline:3px solid rgba(37,99,235,.32);outline-offset:2px}
-  header{padding:20px clamp(16px,4vw,54px) 0;background:rgba(250,252,255,.94);border-bottom:1px solid rgba(203,215,230,.92);box-shadow:0 4px 18px rgba(31,55,89,.05);position:sticky;top:0;z-index:20}
-  .head-row{display:flex;max-width:1500px;margin:0 auto 14px;gap:20px;align-items:flex-start;justify-content:space-between}
-  .title-block{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-  .back-link{height:35px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid #cdd9ea;border-radius:11px;background:#fff;color:#3a4d6b;text-decoration:none;font-size:13.5px;font-weight:800;box-shadow:0 2px 8px rgba(31,55,89,.06)}
-  .back-link:hover{color:var(--blue);border-color:#8fb0df}
-  h1{margin:0;color:var(--deep);font-size:clamp(23px,2.6vw,33px);line-height:1.25;font-weight:850;letter-spacing:-.035em}
-  .outline-btn{height:35px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 13px;border:1px solid #bfd0e7;border-radius:11px;background:#fff;color:var(--deep);box-shadow:var(--shadow-sm);font-size:13px;font-weight:800;cursor:pointer}
-  .outline-btn:hover{color:var(--blue);border-color:#8fb0df}
-  .tabs{display:flex;gap:6px;max-width:1500px;margin:0 auto;overflow-x:auto;scrollbar-width:thin}
-  .tabs button{appearance:none;flex:0 0 auto;border:1px solid transparent;border-bottom:0;border-radius:11px 11px 0 0;background:transparent;cursor:pointer;padding:10px 16px 12px;font-size:13px;font-weight:800;color:#59677c}
-  .tabs button:hover{color:var(--blue);background:rgba(237,244,255,.82)}
-  .tabs button[aria-selected="true"]{border-color:#cfd9e6;background:var(--bg);color:var(--blue);box-shadow:inset 0 3px 0 var(--blue)}
-  main{max-width:1600px;margin:0 auto;padding:20px clamp(14px,3vw,46px) 42px}
-  .toolbar{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-  .toggle{height:35px;padding:0 13px;border:1px solid #c7d5e7;border-radius:11px;background:rgba(255,255,255,.86);color:var(--ink2);font-size:12px;font-weight:800;cursor:pointer}
-  .toggle[aria-pressed="true"]{border-color:#8fb0df;background:#edf4ff;color:var(--blue)}
-  .pair-picker{display:none;align-items:center;justify-content:center;gap:6px;margin:-2px 0 12px;flex-wrap:wrap}
-  .pair-picker.is-visible{display:flex}
-  .pair-picker span{margin-right:2px;color:var(--ink2);font-size:11px;font-weight:800}
-  .pair-picker button{padding:6px 11px;border:1px solid #cdd9e8;border-radius:999px;background:#fff;color:var(--ink2);font-size:11px;font-weight:800;cursor:pointer}
-  .pair-picker button[aria-pressed="true"]{border-color:#8fb0df;background:#edf4ff;color:var(--blue)}
-  .period-picker{display:none;align-items:center;justify-content:center;gap:6px;margin:-2px 0 12px;flex-wrap:wrap}
-  .period-picker.is-visible{display:flex}
-  .period-picker span{color:var(--ink2);font-size:11px;font-weight:800}
-  .period-picker strong{color:var(--blue)}
-  .period-option{min-width:42px;padding:6px 9px;border:1px solid #cdd9e8;border-radius:9px;background:#fff;color:var(--ink2);font-size:11px;font-weight:850;cursor:pointer}
-  .period-option[aria-pressed="true"]{border-color:#2563eb;background:#2563eb;color:#fff}
-  .period-message{min-height:17px;color:#c2410c}
-  .free-picker{display:none;margin:-2px auto 12px;max-width:1180px;text-align:center}
-  .free-picker.is-visible{display:block}
-  .free-status{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:7px;color:var(--ink2);font-size:11px;font-weight:800;flex-wrap:wrap}
-  .free-status strong{color:var(--blue);font-size:12px}
-  .sort-btn{padding:5px 10px;border:1px solid #cdd9e8;border-radius:999px;background:#fff;color:var(--ink2);font-size:10.5px;font-weight:800;cursor:pointer}
-  .sort-btn[aria-pressed="true"]{border-color:#8fb0df;background:#edf4ff;color:var(--blue)}
-  .free-message{min-height:17px;color:#c2410c}
-  .option-groups{display:flex;align-items:flex-start;justify-content:center;gap:8px;flex-wrap:wrap}
-  .option-group{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center}
-  .option-label{color:var(--ink3);font-size:10px;font-weight:850}
-  .species-option{min-width:42px;padding:6px 9px;border:1px solid #cdd9e8;border-radius:9px;background:#fff;color:var(--ink2);font-size:11px;font-weight:850;cursor:pointer}
-  .species-option[aria-pressed="true"]{border-color:#2563eb;background:#2563eb;color:#fff;box-shadow:0 2px 7px rgba(37,99,235,.2)}
-  .stage{border:1px solid #d6e0ed;border-top:4px solid #0891b2;border-radius:20px;background:rgba(255,255,255,.94);box-shadow:var(--shadow);padding:14px;overflow:hidden}
-  .scale-note{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px 12px;margin:0 4px 8px;color:var(--ink3);font-size:10.5px;font-weight:750;flex-wrap:wrap}
-  .scale-note span:first-child{min-width:0;overflow-wrap:anywhere}
-  .scale-note span:last-child{flex:0 0 auto}
-  .species-grid{width:100%;min-width:0;display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:8px;align-items:stretch}
-  .species{min-width:0;display:flex;flex-direction:column;align-items:center;border:1px solid #e0e7f0;border-radius:14px;background:radial-gradient(circle at 50% 42%,#fff,#f1f6fb);overflow:hidden;padding:9px 5px 8px}
-  .species-name{display:flex;align-items:baseline;gap:6px;min-height:27px;color:var(--deep)}
-  .species-head{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;position:relative}
-  .order-controls{position:absolute;right:3px;top:0;display:flex;gap:3px}
-  .order-controls button{width:25px;height:25px;padding:0;border:1px solid #cbd7e6;border-radius:7px;background:#fff;color:var(--blue);font-size:13px;font-weight:900;cursor:pointer}
-  .order-controls button:disabled{opacity:.3;cursor:default}
-  .species-symbol{font-size:clamp(19px,1.8vw,26px);font-weight:850}
-  .species-jp{font-size:10.5px;font-weight:750;color:var(--ink2)}
-  .atom-svg{width:100%;height:clamp(300px,47vh,540px);display:block;overflow:visible}
-  .radius-value{min-height:26px;display:flex;align-items:center;padding:4px 9px;border-radius:999px;background:#eaf2ff;color:var(--deep);font-size:11px;font-weight:850;font-variant-numeric:tabular-nums}
+  /* 図のカード。粒子を横に並べ、残りの高さをすべて図に使う */
+  body.lab .radii-card{display:flex;flex-direction:column;height:100%;padding:10px 12px}
+  .scale-note{flex:none;display:flex;align-items:center;justify-content:space-between;gap:4px 14px;flex-wrap:wrap;margin:0 4px 8px;color:var(--ink2);font-size:13px;font-weight:600}
+  .species-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px}
+  .species{display:flex;flex-direction:column;align-items:center;min-width:0;min-height:0;padding:6px 5px 8px;border-radius:12px;background:var(--t-panel);overflow:hidden}
+  .species-head{flex:none;position:relative;display:flex;align-items:center;justify-content:center;width:100%}
+  .species-name{display:flex;align-items:baseline;gap:6px;color:var(--deep)}
+  .species-symbol{font-size:24px;font-weight:800}
+  .species-jp{color:var(--ink2);font-size:13px;font-weight:700}
+  .order-controls{position:absolute;right:3px;top:2px;display:flex;gap:4px}
+  .order-controls button{width:32px;height:32px;padding:0;border:1px solid var(--t-line-strong);border-radius:8px;background:#fff;color:var(--blue);font-size:15px;font-weight:800;cursor:pointer}
+  .order-controls button:disabled{opacity:.35;cursor:default}
+  .atom-svg{display:block;flex:1 1 0;width:100%;height:0;min-height:0;overflow:visible}
+  .radius-value{color:var(--deep);font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
   .radius-value sup{font-size:.76em;line-height:0}
-  .radius-value[hidden]{visibility:hidden}
-  .config{margin-top:5px;color:var(--ink2);font-size:10px;font-weight:750}
-  .rtype{margin-top:4px;color:var(--ink2);font-size:10.5px;font-weight:800}
-  .takeaway{margin:11px 0 0;padding:10px 13px;border-left:4px solid #2563eb;border-radius:9px;background:#eef4ff;color:#31445f;font-size:12.5px;font-weight:700;line-height:1.65}
-  .takeaway-lead{display:block;color:var(--deep);font-weight:850}
-  .empty-state{grid-column:1/-1;min-height:390px;display:grid;place-items:center;border:1px dashed #cbd7e6;border-radius:14px;color:var(--ink3);font-size:14px;font-weight:800;background:#f8fbff}
-  .attraction-legend{display:inline-flex;align-items:center;gap:5px;color:#c2410c}
-  .attraction-legend[hidden]{display:none}
-  .arrow-sample{display:inline-block;width:25px;height:0;border-top:4px solid #ea580c;position:relative}
+  body.lab .radius-value[hidden]{display:block!important;visibility:hidden}
+  body.lab .config,.rtype{color:var(--ink2);font-size:13px;font-weight:600;line-height:1.5;text-align:center}
+  .takeaway{flex:none;margin:8px 4px 0;color:var(--ink);font-size:14px;font-weight:600;line-height:1.55}
+  .takeaway-lead{display:block;color:var(--deep);font-size:16px;font-weight:800}
+  .empty-state{grid-column:1/-1;display:grid;place-items:center;min-height:200px;border-radius:12px;background:var(--t-panel);color:var(--ink2);font-size:16px;font-weight:700}
+  .attraction-legend{display:inline-flex;align-items:center;gap:7px;color:#c2410c;font-weight:700}
+  .arrow-sample{display:inline-block;position:relative;width:25px;height:0;border-top:4px solid #ea580c}
   .arrow-sample::after{content:'';position:absolute;right:-1px;top:-6px;border-left:8px solid #ea580c;border-top:4px solid transparent;border-bottom:4px solid transparent}
-  footer{padding:0 20px 24px;text-align:center;color:#aab4c3;font-size:10px;font-weight:600}
-  body.is-fullscreen{height:100vh;overflow:hidden;display:flex;flex-direction:column}
-  body.is-fullscreen header{position:static;padding:8px 24px 0;flex:0 0 auto}
-  body.is-fullscreen .head-row{margin-bottom:5px}
-  body.is-fullscreen .back-link{display:none}
-  body.is-fullscreen h1{font-size:23px}
-  body.is-fullscreen .tabs button{padding-top:7px;padding-bottom:9px}
-  body.is-fullscreen main{padding:7px 22px 8px;max-width:none;width:100%;flex:1;min-height:0;display:flex;flex-direction:column}
-  body.is-fullscreen .toolbar{margin-bottom:5px}
-  body.is-fullscreen .pair-picker{margin-bottom:5px}
-  body.is-fullscreen .period-picker{margin-bottom:5px}
-  body.is-fullscreen .free-picker{margin-bottom:5px}
-  body.is-fullscreen .free-status{margin-bottom:3px}
-  body.is-fullscreen .species-option{padding-top:4px;padding-bottom:4px}
-  body.is-fullscreen .stage{flex:1;min-height:0;display:flex;flex-direction:column;padding:9px}
-  body.is-fullscreen .species-grid{flex:1;min-height:0}
-  body.is-fullscreen .atom-svg{height:100%;min-height:0}
-  body.is-fullscreen .takeaway{margin-top:6px;padding-top:6px;padding-bottom:6px}
-  /* 原子の図を大きくするため、図の上下に付く文字（元素名・半径・電子配置）と
-     ヘッダーまわりを詰める。詰めた分がそのまま .atom-svg の高さになる。 */
-  body.is-fullscreen h1{font-size:20px}
-  body.is-fullscreen header{padding-top:6px}
-  body.is-fullscreen .head-row{margin-bottom:3px}
-  body.is-fullscreen .site-fullscreen-btn{min-height:32px;padding:5px 10px}
-  body.is-fullscreen .tabs button{padding-top:5px;padding-bottom:7px}
-  body.is-fullscreen .scale-note{margin-bottom:4px}
-  body.is-fullscreen .species-head{min-height:0;margin-bottom:2px}
-  body.is-fullscreen .species-name{min-height:0}
-  body.is-fullscreen .species-jp{font-size:10px}
-  body.is-fullscreen .radius-value{min-height:0;padding-top:2px;padding-bottom:2px}
-  body.is-fullscreen .config{margin-top:2px;font-size:9.5px}
-  body.is-fullscreen footer{display:none}
-  @media(max-width:900px){.species-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.species-grid.free-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.atom-svg{height:330px}}
-  @media(max-width:620px){body{overflow-x:hidden}header{position:static;padding:14px 12px 0}.head-row{gap:10px}.subtitle{font-size:11px}.btn-text{display:none}.outline-btn{width:38px;padding:0}.tabs{max-width:100%}.tabs button{padding:8px 11px 10px;font-size:12px}main{width:100%;min-width:0;padding:14px 10px 30px;overflow:hidden}.toolbar{gap:6px}.toggle{min-width:0;padding:0 9px;font-size:11.5px}.stage{width:100%;min-width:0}.species-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.atom-svg{height:285px}.species-jp{display:none}.takeaway{font-size:11.5px}}
-  @media(max-width:480px){.species-grid{grid-template-columns:1fr}.atom-svg{height:300px}}
-  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  /* 粒子を選ぶ帯。タブに合うものだけ出す */
+  .pair-picker,.period-picker,.free-picker{display:none;flex:1 0 100%;align-items:center;gap:6px 10px;flex-wrap:wrap}
+  .pair-picker.is-visible,.period-picker.is-visible,.free-picker.is-visible{display:flex}
+  .pick-label{color:var(--ink);font-size:15px;font-weight:800}
+  .pick-label strong{color:var(--blue);font-variant-numeric:tabular-nums}
+  .period-message,.free-message{color:#c2410c;font-size:14px;font-weight:700}
+  #periodOptions,.option-group{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .option-label{color:var(--ink2);font-size:14px;font-weight:700}
+  .period-option,.species-option{min-width:42px;min-height:38px;padding:0 8px;border:1px solid var(--t-line-strong);border-radius:9px;background:#fff;color:var(--ink2);font-size:15px;font-weight:800;cursor:pointer}
+  .period-option[aria-pressed="true"],.species-option[aria-pressed="true"]{border-color:var(--blue);background:var(--t-blue-soft);color:var(--blue)}
+  @media(max-width:760px){
+    body.lab .radii-card{height:auto}
+    .species-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto}
+    .species-grid.free-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .atom-svg{flex:none;height:285px}
+  }
+  @media(max-width:480px){.species-grid{grid-template-columns:repeat(2,minmax(0,1fr))} .atom-svg{height:240px} .species-head{flex-wrap:wrap} .order-controls{position:static}}
 </style>
-<link rel="stylesheet" href="site-shell.css">
 </head>
-<body>
+<body class="lab">
 <header>
   <div class="head-row">
     <div class="title-block">
       <a class="back-link" href="index.html">← 一覧に戻る</a>
       <h1>原子半径・イオン半径</h1>
     </div>
-    <button class="outline-btn site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
   </div>
   <nav class="tabs" id="tabs" role="tablist" aria-label="比較テーマ">
     <button type="button" role="tab" aria-selected="false" data-mode="period2">周期2の原子</button>
@@ -148,46 +78,41 @@
   </nav>
 </header>
 <main>
-  <div class="toolbar" role="group" aria-label="表示設定">
-    <button class="toggle" type="button" id="electronToggle" aria-pressed="true">電子表示 ON</button>
-    <button class="toggle" type="button" id="nucleusToggle" aria-pressed="true">核電荷表示 ON</button>
-    <button class="toggle" type="button" id="attractionToggle" aria-pressed="true">引力矢印 ON</button>
-    <button class="toggle" type="button" id="valueToggle" aria-pressed="true">半径数値 ON</button>
-    <button class="toggle" type="button" id="scaleToggle" aria-pressed="false">縮尺 全タブ共通 OFF</button>
-  </div>
-  <div class="period-picker" id="periodPicker" role="group" aria-label="表示する原子">
-    <span>表示：<strong id="periodCount">8 / 8</strong></span>
-    <span id="periodOptions"></span>
-    <button class="sort-btn" id="clearPeriodButton" type="button">全選択解除</button>
-    <span class="period-message" id="periodMessage" aria-live="polite"></span>
-  </div>
-  <div class="pair-picker" id="pairPicker" role="group" aria-label="比較する元素">
-    <span>元素：</span>
-    <button type="button" data-pair="Na" aria-pressed="true">Na</button>
-    <button type="button" data-pair="Mg" aria-pressed="false">Mg</button>
-    <button type="button" data-pair="Al" aria-pressed="false">Al</button>
-    <button type="button" data-pair="Cl" aria-pressed="false">Cl</button>
-  </div>
-  <div class="free-picker" id="freePicker">
-    <div class="free-status">
-      <span>比較する粒子：<strong id="selectedCount">4 / 4</strong></span>
-      <button class="sort-btn" id="sortButton" type="button" aria-pressed="false">選択順</button>
-      <button class="sort-btn" id="clearSelectionButton" type="button">全選択解除</button>
-      <span class="free-message" id="freeMessage" aria-live="polite"></span>
-    </div>
-    <div class="option-groups" role="group" aria-label="比較する原子とイオンを選択">
-      <div class="option-group"><span class="option-label">原子</span><button class="species-option" type="button" data-species="Na">Na</button><button class="species-option" type="button" data-species="Mg">Mg</button><button class="species-option" type="button" data-species="Al">Al</button><button class="species-option" type="button" data-species="Si">Si</button><button class="species-option" type="button" data-species="P">P</button><button class="species-option" type="button" data-species="S">S</button><button class="species-option" type="button" data-species="Cl">Cl</button></div>
-      <div class="option-group"><span class="option-label">陽イオン</span><button class="species-option" type="button" data-species="Lip">Li⁺</button><button class="species-option" type="button" data-species="Nap">Na⁺</button><button class="species-option" type="button" data-species="Mg2p">Mg²⁺</button><button class="species-option" type="button" data-species="Al3p">Al³⁺</button><button class="species-option" type="button" data-species="Kp">K⁺</button></div>
-      <div class="option-group"><span class="option-label">陰イオン</span><button class="species-option" type="button" data-species="O2m">O²⁻</button><button class="species-option" type="button" data-species="Fm">F⁻</button><button class="species-option" type="button" data-species="S2m">S²⁻</button><button class="species-option" type="button" data-species="Clm">Cl⁻</button><button class="species-option" type="button" data-species="Brm">Br⁻</button></div>
-    </div>
-  </div>
-  <section class="stage" aria-label="原子とイオンの半径比較図">
+  <section class="card radii-card" aria-label="原子とイオンの半径比較図">
     <div class="scale-note"><span class="attraction-legend" id="attractionLegend"><i class="arrow-sample" aria-hidden="true"></i>太いほど引力が強い</span><span id="scaleText">単位：m</span></div>
     <div class="species-grid" id="speciesGrid"></div>
     <p class="takeaway" id="takeaway"></p>
   </section>
 </main>
-<footer>大阪女学院中学校・高等学校　Yuto Yamaguchi</footer>
+<div class="controls">
+  <div class="period-picker" id="periodPicker" role="group" aria-label="表示する原子">
+    <span class="pick-label">表示 <strong id="periodCount">8 / 8</strong></span>
+    <span id="periodOptions"></span>
+    <button class="btn" id="clearPeriodButton" type="button">全選択解除</button>
+    <span class="period-message" id="periodMessage" aria-live="polite"></span>
+  </div>
+  <div class="pair-picker" id="pairPicker" role="group" aria-label="比較する元素">
+    <span class="pick-label">元素</span>
+    <div class="seg"><button type="button" data-pair="Na" aria-pressed="true">Na</button>
+    <button type="button" data-pair="Mg" aria-pressed="false">Mg</button>
+    <button type="button" data-pair="Al" aria-pressed="false">Al</button>
+    <button type="button" data-pair="Cl" aria-pressed="false">Cl</button></div>
+  </div>
+  <div class="free-picker" id="freePicker">
+      <span class="pick-label">比較する粒子 <strong id="selectedCount">4 / 4</strong></span>
+      <button class="btn" id="sortButton" type="button" aria-pressed="false">半径順に並べる</button>
+      <button class="btn" id="clearSelectionButton" type="button">全選択解除</button>
+      <span class="free-message" id="freeMessage" aria-live="polite"></span>
+      <div class="option-group"><span class="option-label">原子</span><button class="species-option" type="button" data-species="Na">Na</button><button class="species-option" type="button" data-species="Mg">Mg</button><button class="species-option" type="button" data-species="Al">Al</button><button class="species-option" type="button" data-species="Si">Si</button><button class="species-option" type="button" data-species="P">P</button><button class="species-option" type="button" data-species="S">S</button><button class="species-option" type="button" data-species="Cl">Cl</button></div>
+      <div class="option-group"><span class="option-label">陽イオン</span><button class="species-option" type="button" data-species="Lip">Li⁺</button><button class="species-option" type="button" data-species="Nap">Na⁺</button><button class="species-option" type="button" data-species="Mg2p">Mg²⁺</button><button class="species-option" type="button" data-species="Al3p">Al³⁺</button><button class="species-option" type="button" data-species="Kp">K⁺</button></div>
+      <div class="option-group"><span class="option-label">陰イオン</span><button class="species-option" type="button" data-species="O2m">O²⁻</button><button class="species-option" type="button" data-species="Fm">F⁻</button><button class="species-option" type="button" data-species="S2m">S²⁻</button><button class="species-option" type="button" data-species="Clm">Cl⁻</button><button class="species-option" type="button" data-species="Brm">Br⁻</button></div>
+  </div>
+    <button class="btn" type="button" id="electronToggle" aria-pressed="true">電子</button>
+    <button class="btn" type="button" id="nucleusToggle" aria-pressed="true">核電荷</button>
+    <button class="btn" type="button" id="attractionToggle" aria-pressed="true">引力の矢印</button>
+    <button class="btn" type="button" id="valueToggle" aria-pressed="true">半径の値</button>
+    <button class="btn" type="button" id="scaleToggle" aria-pressed="false">縮尺を全タブで共通にする</button>
+</div>
 <script>
 const species={
   Li:{symbol:'Li',name:'リチウム原子',z:3,shells:[2,1],radius:152,kind:'原子'},
@@ -222,7 +147,7 @@ const modes={
   period3:{available:['Na','Mg','Al','Si','P','S','Cl','Ar'],takeaway:'第3周期では電子殻の数が同じまま核電荷が増えるため、右へ行くほど原子半径が小さくなる。'},
   iso10:{lead:'5種類はすべて電子配置 2, 8（10個の電子）。違うのは陽子数です。',keys:['O2m','Fm','Nap','Mg2p','Al3p'],takeaway:'等電子配置では、陽子数 8 → 13 と増えるにつれて、同じ10個の電子がより強く核へ引かれる。'},
   atomIon:{lead:'元素を切り替えて、中性原子とその代表的なイオンを比較します。',keys:['Na','Nap'],takeaway:'陽イオンは最外殻を失って電子殻が減るため大きく収縮する。陰イオンは電子間反発が増えるため膨張する。'},
-  free:{lead:'上の選択肢から最大4個を選び、同じ縮尺で大きさと電子配置を比べます。',keys:[],takeaway:'半径だけでなく、電子殻の数・電子数・核電荷の違いを一緒に見ると、大小の理由を説明できる。'}
+  free:{lead:'下の選択肢から最大4個を選び、同じ縮尺で大きさと電子配置を比べます。',keys:[],takeaway:'半径だけでなく、電子殻の数・電子数・核電荷の違いを一緒に見ると、大小の理由を説明できる。'}
 };
 const pairs={Na:['Na','Nap'],Mg:['Mg','Mg2p'],Al:['Al','Al3p'],Cl:['Cl','Clm']};
 const state={mode:'period3',pair:'Na',period2Selected:['Li','Be','B','C','N','O','F','Ne'],period3Selected:['Na','Mg','Al','Si','P','S','Cl','Ar'],selected:['O2m','Nap','Mg2p','Al3p'],sortRadius:false,fixedScale:false,electrons:true,nucleus:true,attraction:true,values:true};
@@ -240,15 +165,15 @@ function scaleBar(maxRadius,sc){const unit=112/maxRadius,pm=100*unit>150?50:100,
 const METALLIC=['Li','Be','Na','Mg','Al'];
 function radiusType(key,item){return item.kind==='イオン'?'イオン半径':item.noble?'貴ガス（参考値）':METALLIC.includes(key)?'金属結合半径':'共有結合半径'}
 const GLOBAL_MAX_RADIUS=Math.max(...Object.values(species).map(item=>item.radius));
-/* 1列の幅から sc（viewBox 1 あたりの px）を見積もる。高さで頭打ちになる場合も考える。図がすでにあればその実際の高さを使う（狭い画面では CSS で 285〜330px に固定され、全画面では残りの高さいっぱいになるため） */
-function svgScale(count,shrink=0){grid.style.setProperty('--count',count);const cs=getComputedStyle(grid),cols=(cs.gridTemplateColumns||'').split(' ').filter(Boolean).length||count,w=grid.clientWidth-shrink;if(!w)return 1;const gap=parseFloat(cs.columnGap)||8,probe=grid.querySelector('.atom-svg'),colW=(w-gap*(cols-1))/cols-12,h=probe&&probe.clientHeight?probe.clientHeight:document.body.classList.contains('is-fullscreen')?Infinity:Math.min(540,Math.max(300,innerHeight*.47)),s=Math.min(colW/260,h/290);return s>0&&isFinite(s)?s:1}
+/* 1列の幅から sc（viewBox 1 あたりの px）を見積もる。高さで頭打ちになる場合も考える。図がすでにあればその実際の高さを使う。なければ、広い画面ではグリッドの高さから記号や値の行のぶん（約125px）を引いて見積もる（狭い画面では CSS で高さが決まっている） */
+function svgScale(count,shrink=0){grid.style.setProperty('--count',count);const cs=getComputedStyle(grid),cols=(cs.gridTemplateColumns||'').split(' ').filter(Boolean).length||count,w=grid.clientWidth-shrink;if(!w)return 1;const gap=parseFloat(cs.columnGap)||8,probe=grid.querySelector('.atom-svg'),colW=(w-gap*(cols-1))/cols-12,h=probe&&probe.clientHeight?probe.clientHeight:innerWidth>760?Math.max(120,grid.clientHeight-125):285,s=Math.min(colW/260,h/290);return s>0&&isFinite(s)?s:1}
 /* 縮尺 全タブ共通 ON のときの基準 sc。1〜8個のどの並びでも最大の粒子が収まるよう、各個数の sc の最小（ふつうは8個並び）を取る。自由比較（free-grid、最大4個）は狭い画面で列数が変わるので、その並びも含めて測る。縦スクロールバーはタブによって出たり消えたりするので、基準は常にスクロールバーが出ている幅で測る。
    各タブでは maxRadius を GLOBAL_MAX_RADIUS×(sc/基準) に広げ、画面上の 1 pm あたりの px を全タブでそろえる。render のたびに測り直すので resize にも追従する */
 let scrollbarW=-1;function fixedRefScale(){if(scrollbarW<0){const d=document.createElement('div');d.style.cssText='position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll';document.body.appendChild(d);scrollbarW=d.offsetWidth-d.clientWidth;d.remove()}const shrink=Math.max(0,scrollbarW-(innerWidth-document.documentElement.clientWidth)),free=grid.classList.contains('free-grid');let s=Infinity;grid.classList.remove('free-grid');for(let n=1;n<=8;n++)s=Math.min(s,svgScale(n,shrink));grid.classList.add('free-grid');for(let n=1;n<=4;n++)s=Math.min(s,svgScale(n,shrink));grid.classList.toggle('free-grid',free);return s}
 function activePeriodSelection(){return state.mode==='period2'?state.period2Selected:state.period3Selected}
 function renderPeriodPicker(){const active=state.mode==='period2'||state.mode==='period3';periodPicker.classList.toggle('is-visible',active);if(!active)return;const selected=activePeriodSelection(),available=modes[state.mode].available;periodCount.textContent=`${selected.length} / 8`;clearPeriodButton.disabled=selected.length===0;periodOptions.replaceChildren();available.forEach(key=>{const button=document.createElement('button');button.type='button';button.className='period-option';button.dataset.periodSpecies=key;button.setAttribute('aria-pressed',selected.includes(key));button.textContent=species[key].symbol;periodOptions.appendChild(button)})}
 function moveFreeItem(key,delta){const ordered=currentKeys();state.selected=[...ordered];state.sortRadius=false;const index=state.selected.indexOf(key),next=index+delta;if(next<0||next>=state.selected.length)return;[state.selected[index],state.selected[next]]=[state.selected[next],state.selected[index]];render()}
-function render(){const mode=modes[state.mode],keys=currentKeys(),items=keys.map(key=>species[key]);takeaway.replaceChildren();if(mode.lead){const lead=document.createElement('span');lead.className='takeaway-lead';lead.textContent=mode.lead;takeaway.appendChild(lead)}takeaway.append(mode.takeaway);if(items.some(item=>item.noble)){const note=document.createElement('span');note.className='noble-note';note.style.cssText='display:block;margin-top:4px;font-size:.88em;opacity:.85';note.textContent='※ 貴ガス（Ne・Ar）は結合をつくらないので、半径の決め方が他と異なる。ここでは共有結合半径にならって推定した値を使っている（ファンデルワールス半径で示す本もあり、その場合はずっと大きい値になる）。比べるときは参考値。';takeaway.appendChild(note)}{const def=document.createElement('span');def.className='def-note';def.style.cssText='display:block;margin-top:4px;font-size:.88em;opacity:.85';def.textContent='※ 半径の決め方：金属元素の原子は金属結合半径、非金属元素の原子は共有結合半径、イオンは結晶中のイオン半径。各図の下にどの半径かを書いてある。';takeaway.appendChild(def)}pairPicker.classList.toggle('is-visible',state.mode==='atomIon');freePicker.classList.toggle('is-visible',state.mode==='free');renderPeriodPicker();selectedCount.textContent=`${state.selected.length} / 4`;clearSelectionButton.disabled=state.selected.length===0;freePicker.querySelectorAll('[data-species]').forEach(button=>button.setAttribute('aria-pressed',state.selected.includes(button.dataset.species)));sortButton.setAttribute('aria-pressed',state.sortRadius);sortButton.textContent=state.sortRadius?'半径順':'選択順';grid.classList.toggle('free-grid',state.mode==='free');grid.replaceChildren();if(items.length===0){attractionLegend.hidden=true;grid.style.setProperty('--count',1);grid.innerHTML='<div class="empty-state">上のボタンから表示する粒子を選んでください</div>';return}attractionLegend.hidden=!state.attraction;/* sc はグリッドの幅から見積もる。空のグリッドで測ると縦スクロールバーの有無で幅がずれ、狭い画面では図の高さの見積もりもずれる。縮尺 全タブ共通 ON のときは、描いたあとにグリッドの幅が変わったか、図の実際の倍率が見積もりと違えば、図が入った状態で測り直して描き直す（OFF は従来どおり1回） */const draw=()=>{const ref=state.fixedScale?fixedRefScale():0,sc=svgScale(items.length),maxRadius=state.fixedScale?GLOBAL_MAX_RADIUS*Math.max(1,sc/ref):Math.max(...items.map(item=>item.radius)),barPm=112/maxRadius*100>150?50:100;document.getElementById('scaleText').textContent=state.fixedScale?`縮尺：全タブ共通（最大の ${GLOBAL_MAX_RADIUS} pm に合わせる）。図の下の棒＝${barPm} pm（1 pm＝10⁻¹² m）`:`縮尺：この画面の粒子どうしで共通（タブを替えると変わる）。図の下の棒＝${barPm} pm（1 pm＝10⁻¹² m）`;const strengths=items.map(effectiveAttraction),minStrength=Math.min(...strengths),maxStrength=Math.max(...strengths);grid.style.setProperty('--count',items.length);const cards=keys.map((key,index)=>{const item=species[key],card=document.createElement('article'),notation=radiusNotation(item.radius),orderControls=state.mode==='free'?`<div class="order-controls"><button type="button" data-move="-1" data-key="${key}" aria-label="${item.symbol}を左へ移動" ${index===0?'disabled':''}>←</button><button type="button" data-move="1" data-key="${key}" aria-label="${item.symbol}を右へ移動" ${index===keys.length-1?'disabled':''}>→</button></div>`:'';card.className='species';card.innerHTML=`<div class="species-head"><div class="species-name"><span class="species-symbol">${item.symbol}</span><span class="species-jp">${item.name}</span></div>${orderControls}</div>${atomSVG(item,maxRadius,minStrength,maxStrength,sc,key)}<div class="radius-value" aria-label="${notation.aria}" ${state.values?'':'hidden'}>${notation.html}</div><div class="rtype">${radiusType(key,item)}</div><div class="config">電子配置：${item.shells.join(', ')}</div>`;return card});grid.replaceChildren(...cards);return sc};const emptyW=grid.clientWidth,used=draw();if(state.fixedScale){const box=grid.querySelector('.atom-svg').getBoundingClientRect(),real=Math.min(box.width/260,box.height/290);if(grid.clientWidth!==emptyW||Math.abs(real/used-1)>.002)draw()}}
+function render(){const mode=modes[state.mode],keys=currentKeys(),items=keys.map(key=>species[key]);takeaway.replaceChildren();if(mode.lead){const lead=document.createElement('span');lead.className='takeaway-lead';lead.textContent=mode.lead;takeaway.appendChild(lead)}takeaway.append(mode.takeaway);if(items.some(item=>item.noble)){const note=document.createElement('span');note.className='noble-note';note.style.cssText='display:block;margin-top:4px;font-size:.88em;opacity:.85';note.textContent='※ 貴ガス（Ne・Ar）は結合をつくらないので、半径の決め方が他と異なる。ここでは共有結合半径にならって推定した値を使っている（ファンデルワールス半径で示す本もあり、その場合はずっと大きい値になる）。比べるときは参考値。';takeaway.appendChild(note)}{const def=document.createElement('span');def.className='def-note';def.style.cssText='display:block;margin-top:4px;font-size:.88em;opacity:.85';def.textContent='※ 半径の決め方：金属元素の原子は金属結合半径、非金属元素の原子は共有結合半径、イオンは結晶中のイオン半径。各図の下にどの半径かを書いてある。';takeaway.appendChild(def)}pairPicker.classList.toggle('is-visible',state.mode==='atomIon');freePicker.classList.toggle('is-visible',state.mode==='free');renderPeriodPicker();selectedCount.textContent=`${state.selected.length} / 4`;clearSelectionButton.disabled=state.selected.length===0;freePicker.querySelectorAll('[data-species]').forEach(button=>button.setAttribute('aria-pressed',state.selected.includes(button.dataset.species)));sortButton.setAttribute('aria-pressed',state.sortRadius);grid.classList.toggle('free-grid',state.mode==='free');grid.replaceChildren();if(items.length===0){attractionLegend.hidden=true;grid.style.setProperty('--count',1);grid.innerHTML='<div class="empty-state">下のボタンから表示する粒子を選んでください</div>';return}attractionLegend.hidden=!state.attraction;/* sc はグリッドの幅から見積もる。空のグリッドで測ると縦スクロールバーの有無で幅がずれ、狭い画面では図の高さの見積もりもずれる。縮尺 全タブ共通 ON のときは、描いたあとにグリッドの幅が変わったか、図の実際の倍率が見積もりと違えば、図が入った状態で測り直して描き直す（OFF は従来どおり1回） */const draw=()=>{const ref=state.fixedScale?fixedRefScale():0,sc=svgScale(items.length),maxRadius=state.fixedScale?GLOBAL_MAX_RADIUS*Math.max(1,sc/ref):Math.max(...items.map(item=>item.radius)),barPm=112/maxRadius*100>150?50:100;document.getElementById('scaleText').textContent=state.fixedScale?`縮尺：全タブ共通（最大の ${GLOBAL_MAX_RADIUS} pm に合わせる）。図の下の棒＝${barPm} pm（1 pm＝10⁻¹² m）`:`縮尺：この画面の粒子どうしで共通（タブを替えると変わる）。図の下の棒＝${barPm} pm（1 pm＝10⁻¹² m）`;const strengths=items.map(effectiveAttraction),minStrength=Math.min(...strengths),maxStrength=Math.max(...strengths);grid.style.setProperty('--count',items.length);const cards=keys.map((key,index)=>{const item=species[key],card=document.createElement('article'),notation=radiusNotation(item.radius),orderControls=state.mode==='free'?`<div class="order-controls"><button type="button" data-move="-1" data-key="${key}" aria-label="${item.symbol}を左へ移動" ${index===0?'disabled':''}>←</button><button type="button" data-move="1" data-key="${key}" aria-label="${item.symbol}を右へ移動" ${index===keys.length-1?'disabled':''}>→</button></div>`:'';card.className='species';card.innerHTML=`<div class="species-head"><div class="species-name"><span class="species-symbol">${item.symbol}</span><span class="species-jp">${item.name}</span></div>${orderControls}</div>${atomSVG(item,maxRadius,minStrength,maxStrength,sc,key)}<div class="radius-value" aria-label="${notation.aria}" ${state.values?'':'hidden'}>${notation.html}</div><div class="rtype">${radiusType(key,item)}</div><div class="config">電子配置：${item.shells.join(', ')}</div>`;return card});grid.replaceChildren(...cards);return sc};const emptyW=grid.clientWidth,used=draw();if(state.fixedScale){const box=grid.querySelector('.atom-svg').getBoundingClientRect(),real=Math.min(box.width/260,box.height/290);if(grid.clientWidth!==emptyW||Math.abs(real/used-1)>.002)draw()}}
 document.getElementById('tabs').querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{state.mode=button.dataset.mode;periodMessage.textContent='';freeMessage.textContent='';document.querySelectorAll('[data-mode]').forEach(tab=>tab.setAttribute('aria-selected',tab===button));render()}));
 periodOptions.addEventListener('click',event=>{const button=event.target.closest('[data-period-species]');if(!button)return;const selected=activePeriodSelection(),key=button.dataset.periodSpecies,index=selected.indexOf(key);periodMessage.textContent='';if(index>=0)selected.splice(index,1);else if(selected.length>=8){periodMessage.textContent='表示できるのは最大8個です';return}else selected.push(key);render()});
 clearPeriodButton.addEventListener('click',()=>{activePeriodSelection().length=0;periodMessage.textContent='';render()});
@@ -257,8 +182,8 @@ freePicker.querySelectorAll('[data-species]').forEach(button=>button.addEventLis
 grid.addEventListener('click',event=>{const button=event.target.closest('[data-move]');if(button)moveFreeItem(button.dataset.key,Number(button.dataset.move))});
 sortButton.addEventListener('click',()=>{state.sortRadius=!state.sortRadius;freeMessage.textContent='';render()});
 clearSelectionButton.addEventListener('click',()=>{state.selected.length=0;freeMessage.textContent='';render()});
-function bindToggle(id,key,label){document.getElementById(id).addEventListener('click',event=>{state[key]=!state[key];event.currentTarget.setAttribute('aria-pressed',state[key]);event.currentTarget.textContent=`${label} ${state[key]?'ON':'OFF'}`;render()})}
-bindToggle('electronToggle','electrons','電子表示');bindToggle('nucleusToggle','nucleus','核電荷表示');bindToggle('attractionToggle','attraction','引力矢印');bindToggle('valueToggle','values','半径数値');bindToggle('scaleToggle','fixedScale','縮尺 全タブ共通');
+function bindToggle(id,key){document.getElementById(id).addEventListener('click',event=>{state[key]=!state[key];event.currentTarget.setAttribute('aria-pressed',state[key]);render()})}
+bindToggle('electronToggle','electrons');bindToggle('nucleusToggle','nucleus');bindToggle('attractionToggle','attraction');bindToggle('valueToggle','values');bindToggle('scaleToggle','fixedScale');
 const fs=document.getElementById('fullscreenBtn');fs.addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(error){}});document.addEventListener('fullscreenchange',()=>{const active=!!document.fullscreenElement;document.body.classList.toggle('is-fullscreen',active);fs.querySelector('.btn-text').textContent=active?'全画面を終了':'全画面表示';fs.setAttribute('aria-label',active?'全画面を終了':'全画面表示')});
 let resizeTimer=0;addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(render,120)});
 render();

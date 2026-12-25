@@ -8,14 +8,15 @@
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="tokens.css">
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
 <link rel="stylesheet" href="print.css" media="print">
 <style>
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
   :root{
-    --blue:var(--t-blue); --deep:var(--t-blue-deep); --ink:var(--t-ink); --ink2:var(--t-ink2);
-    --ink3:var(--t-ink3); --bg:var(--t-bg); --card:var(--t-card); --line:var(--t-line);
-    --accent:var(--t-accent); --grid:var(--t-grid); --axis:var(--t-axis);
-    --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
+    --blue:var(--t-blue); --deep:var(--t-blue-deep); --ink:var(--t-ink); --ink2:var(--t-ink2); --ink3:var(--t-ink3);
+    --bg:var(--t-bg); --card:var(--t-card); --line:var(--t-line); --accent:var(--t-accent);
+    --grid:var(--t-grid); --axis:var(--t-axis); --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
 
     /* この教材固有の役割色 */
     --acid:var(--t-red);       /* 酸性・H⁺ */
@@ -36,113 +37,45 @@
     --ind-pink:#e0559a;    /* フェノールフタレインの赤（赤紫）。⑤のビーカーの色と同じ */
     --ind-clear:var(--t-panel); /* 無色 */
   }
-
-  .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.92fr);gap:14px;align-items:start}
-  .chart-card{position:relative;min-width:0;padding:10px 14px 14px;overflow:hidden;border-top:4px solid var(--t-cyan)}
-  .card h2{margin:0 0 9px;color:var(--deep);font-size:13px;font-weight:850;letter-spacing:.01em}
-  .btn{padding:7px 12px;border:1px solid var(--t-line-strong);border-radius:10px;background:var(--card);color:var(--ink2);font-size:11.5px;font-weight:850;cursor:pointer}
-  .btn:hover:not(:disabled){color:var(--blue);border-color:var(--t-blue-hover)}
-  .btn.primary{border-color:var(--t-blue-hover);background:var(--t-blue-tint);color:var(--blue)}
-  .btn:disabled{opacity:.42;cursor:not-allowed}
-  .ctrl{margin-bottom:9px}
-  .eqline{color:var(--deep);font-size:16px;font-weight:850;letter-spacing:.02em}
-
-  /* ①は粒子モデルと pH のグラフを別のカードに分ける。
-     pH のグラフは既定で隠しておき、ボタンで出す。出したときは
-     右の「中和」「数」を消して、図2枚に幅をすべて渡す。 */
-  .mix-main{min-width:0;display:flex;flex-direction:column;gap:11px}
-  .mix-split{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
-  /* 隠す指定は #panel-mix を付けて詳細度を上げる。ui.css の
-     body.is-fullscreen .chart-card{display:flex} に負けると、
-     全画面のときだけ隠したカードが復活してグリッドに行ができる。 */
-  #panel-mix .mix-split .ph-card{display:none;border-top-color:var(--blue)}
-  .mix-verdict-line{margin:0}
-  .mix-verdict-line:empty{display:none}
-
-  /* ①の図はほぼ正方形なので、列の幅に合わせて伸ばすと縦に巨大化する
-     （特に pH を隠して1枚だけになったとき）。高さに上限を付ける。
-     全画面では ui.css が高さを持たせるので対象外にする。 */
-  body:not(.is-fullscreen) .mix-split svg{max-height:58vh}
-
+  /* ① 粒子の図と pH のグラフ。グラフを出したら右の列を消して、図2枚に幅をすべて渡す */
+  .mix-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .mix-split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}
+  #panel-mix .ph-card{display:none}
+  #panel-mix.show-ph .ph-card{display:flex}
   #panel-mix.show-ph .mix-split{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
-  #panel-mix.show-ph .mix-split .ph-card{display:block}
-  /* 全画面では ui.css がカードを flex にして中の svg を伸ばすので、それに合わせる */
-  body.is-fullscreen #panel-mix.show-ph .mix-split .ph-card{display:flex}
-  #panel-mix.show-ph .layout{grid-template-columns:1fr}
+  #panel-mix.show-ph .layout{grid-template-columns:minmax(0,1fr)}
   #panel-mix.show-ph .side{display:none}
-
-  /* 紙に刷るときは画面の切り替え状態に関わらず両方出す
-     （.side は print.css が !important で出す） */
-  @media print{
-    #panel-mix .mix-split .ph-card{display:block}
-    #panel-mix .mix-split{grid-template-columns:1fr}
-  }
-
-  body.is-fullscreen .mix-split{align-items:stretch}
-
-  /* pH の大きな表示（後ろの席から読める） */
-  .ph-big{display:block;margin-top:2px;font-size:30px;font-weight:850;font-variant-numeric:tabular-nums;line-height:1.1}
+  .side .beaker-card svg{max-height:34vh}
+  /* pH や滴下量の大きな表示（後ろの席から読める） */
+  .ph-big{display:block;color:var(--deep);font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
   .ph-big.acid{color:var(--acid)}
   .ph-big.base{color:var(--base)}
   .ph-big.neutral{color:var(--neutral)}
-
-  .tally{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-  .tally div{padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--t-panel);text-align:center}
-  .tally .t-k{display:block;color:var(--ink3);font-size:10px;font-weight:850;letter-spacing:.05em}
-  .tally .t-v{display:block;margin-top:2px;color:var(--deep);font-size:23px;font-weight:850;font-variant-numeric:tabular-nums;line-height:1.15}
-
-  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;color:var(--ink2);font-size:10.5px;font-weight:800}
-  .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
-
-  .pick{display:flex;gap:6px;flex-wrap:wrap}
-  .pick button{padding:6px 10px;border:1px solid var(--t-line-strong);border-radius:999px;background:var(--card);color:var(--ink2);font-size:11px;font-weight:850;cursor:pointer}
-  .pick button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:#fff}
-
-  .note{margin:9px 0 0;color:var(--ink2);font-size:11px;font-weight:700;line-height:1.6}
-
-  /* ⑤の問題文。授業では最初にここを読ませるので、一番上に大きく出す */
-  .q-head{margin:0 0 13px;padding:14px 20px;border:1px solid var(--line);border-top:4px solid var(--blue);
-    border-radius:18px;background:var(--card);box-shadow:var(--shadow-sm);
-    color:var(--deep);font-size:17px;font-weight:800;line-height:1.65}
+  /* ⑤の問題文。最初に読ませるので図の上に置く */
+  .q-head{flex:none;margin:0;padding:12px 18px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);font-size:18px;font-weight:700;line-height:1.6}
   .q-head b{color:var(--blue);font-size:20px}
-  body.is-fullscreen .q-head{flex:0 0 auto;margin-bottom:8px;padding:9px 14px;font-size:15px}
-  body.is-fullscreen .q-head b{font-size:17px}
-  @media(max-width:560px){ .q-head{font-size:14px;padding:11px 14px} .q-head b{font-size:16px} }
-
-  /* グラフの枠・目盛り・ホバーは chart2d.js。ここはホバーの値の表示だけ */
-  .tooltip{position:absolute;z-index:5;display:none;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);box-shadow:var(--shadow-sm);color:var(--ink);font-size:14px;font-weight:750;line-height:1.5;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .chart-card svg:focus-visible{outline:3px solid var(--t-focus);outline-offset:2px;border-radius:8px}
-
-  /* 全画面（授業投影）では図を縦いっぱいに使う。
-     .layout を伸ばさないとカードが内容の高さのままで、
-     画面の下半分が空いてしまう。 */
-  body.is-fullscreen .layout{flex:1;min-height:0;align-items:stretch;grid-template-columns:minmax(0,1.75fr) minmax(300px,.8fr)}
-  /* .mix-main → .mix-split → .chart-card → svg と縦に伸ばす鎖をつなぐ。
-     どこか1つでも min-height:0 と flex:1 が欠けると、そこで高さが
-     内容基準に戻って図が伸びない（または画面からあふれる）。 */
-  body.is-fullscreen .mix-main{min-height:0}
-  body.is-fullscreen .mix-split{flex:1;min-height:0}
-  body.is-fullscreen .mix-split .chart-card{min-height:0}
-  body.is-fullscreen .ph-big{font-size:34px}
-  body.is-fullscreen .tally .t-v{font-size:27px}
-
-  @media(max-width:1000px){
-    .layout{grid-template-columns:1fr}
-    #panel-mix.show-ph .mix-split{grid-template-columns:1fr}
-    body.is-fullscreen{height:auto;overflow:auto;display:block}
-    body.is-fullscreen .layout{grid-template-columns:1fr}
+  .q-btns{display:flex;flex-wrap:wrap;gap:8px}
+  .chart-card svg:focus-visible{outline:3px solid var(--t-focus);outline-offset:-3px;border-radius:12px}
+  @media(max-width:760px){
+    #panel-mix.show-ph .mix-split{grid-template-columns:minmax(0,1fr)}
+    .mix-split{grid-template-rows:none}
+    .q-head{font-size:15px;padding:10px 13px} .q-head b{font-size:17px}
+  }
+  /* 紙に刷るときは画面の切り替え状態に関わらず両方出す（.side は print.css が出す） */
+  @media print{
+    #panel-mix .ph-card{display:block}
+    #panel-mix .mix-split{display:block}
   }
 </style>
-<link rel="stylesheet" href="site-shell.css">
 </head>
-<body>
+<body class="lab">
 <header>
   <div class="header-row">
     <div class="title-block">
       <a class="back-link" href="index.html">← 一覧に戻る</a>
       <h1>酸・塩基と中和滴定</h1>
     </div>
-    <button class="outline-btn site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
   </div>
   <nav class="tabs" id="tabs" role="tablist" aria-label="学習テーマ">
     <button type="button" role="tab" aria-selected="true"  data-tab="mix">① 中和とは</button>
@@ -157,19 +90,13 @@
 
   <!-- ① 中和とは ------------------------------------------------ -->
   <section class="panel active" id="panel-mix">
-    <div class="panel-tools">
-      <button class="btn primary" id="mix-drop" type="button">▼ OH⁻ を1個加える</button>
-      <button class="btn" id="mix-all" type="button">中和点まで</button>
-      <button class="btn" id="mix-reset" type="button">最初から</button>
-      <button class="btn" id="mix-ph-toggle" type="button" aria-pressed="false">pH の変化を出す</button>
-    </div>
     <div class="layout">
       <div class="mix-main">
       <div class="mix-split">
-        <div class="chart-card" data-label="PARTICLE MODEL">
+        <div class="chart-card">
           <svg id="chart-mix" viewBox="0 0 420 430" role="img" aria-label="ビュレットから水酸化ナトリウム水溶液を1滴ずつ落とし、塩酸の中の水素イオンが1組ずつ水に変わっていく粒子モデル"></svg>
         </div>
-        <div class="chart-card ph-card" data-label="pH">
+        <div class="chart-card ph-card">
           <svg id="chart-mix-ph" viewBox="0 0 380 430" role="img" aria-label="加えた水酸化物イオンの個数に対する pH の変化を示すグラフ"></svg>
         </div>
       </div>
@@ -205,18 +132,20 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <button class="btn primary" id="mix-drop" type="button">▼ OH⁻ を1個加える</button>
+        <button class="btn" id="mix-all" type="button">中和点まで</button>
+        <button class="btn" id="mix-reset" type="button">最初から</button>
+        <button class="btn" id="mix-ph-toggle" type="button" aria-pressed="false">pH のグラフ</button>
+      </div>
+    </div>
   </section>
 
   <!-- ② 強酸を滴定する ------------------------------------------- -->
   <section class="panel" id="panel-strong">
-    <div class="panel-tools">
-      <button class="btn primary" id="st-drop" type="button">▼ 0.5 mL 加える</button>
-      <button class="btn" id="st-ten" type="button">5 mL まとめて</button>
-      <button class="btn" id="st-all" type="button">最後まで</button>
-      <button class="btn" id="st-reset" type="button">最初から</button>
-    </div>
     <div class="layout">
-      <div class="chart-card" data-label="TITRATION CURVE">
+      <div class="chart-card">
         <svg id="chart-strong" viewBox="0 0 760 430" role="img" aria-label="0.100 mol/L 塩酸 10 mL に 0.100 mol/L 水酸化ナトリウム水溶液を加えたときの滴定曲線"></svg>
         <div class="tooltip" id="tip-strong"></div>
       </div>
@@ -238,18 +167,20 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <button class="btn primary" id="st-drop" type="button">▼ 0.5 mL 加える</button>
+        <button class="btn" id="st-ten" type="button">5 mL まとめて</button>
+        <button class="btn" id="st-all" type="button">最後まで</button>
+        <button class="btn" id="st-reset" type="button">最初から</button>
+      </div>
+    </div>
   </section>
 
   <!-- ③ 弱酸を滴定する ------------------------------------------- -->
   <section class="panel" id="panel-weak">
-    <div class="panel-tools">
-      <button class="btn primary" id="wk-drop" type="button">▼ 0.5 mL 加える</button>
-      <button class="btn" id="wk-ten" type="button">5 mL まとめて</button>
-      <button class="btn" id="wk-all" type="button">最後まで</button>
-      <button class="btn" id="wk-reset" type="button">最初から</button>
-    </div>
     <div class="layout">
-      <div class="chart-card" data-label="TITRATION CURVE">
+      <div class="chart-card">
         <svg id="chart-weak" viewBox="0 0 760 430" role="img" aria-label="0.100 mol/L 酢酸 10 mL に 0.100 mol/L 水酸化ナトリウム水溶液を加えたときの滴定曲線"></svg>
         <div class="tooltip" id="tip-weak"></div>
       </div>
@@ -264,34 +195,32 @@
           <svg id="beaker-weak" viewBox="0 0 320 300" role="img" aria-label="ビーカーの中の酢酸分子・電離して出た水素イオン・酢酸イオン・水酸化物イオンの数を表した模式図"></svg>
           <p class="note" id="beaker-weak-note"></p>
         </div>
-        <div class="card">
-          <h2>表示</h2>
-          <div class="pick">
-            <button type="button" id="wk-ghost" aria-pressed="false">塩酸の曲線を重ねる</button>
-            <button type="button" id="wk-pka" aria-pressed="true">半分入れた点の目印</button>
-          </div>
-        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <button class="btn primary" id="wk-drop" type="button">▼ 0.5 mL 加える</button>
+        <button class="btn" id="wk-ten" type="button">5 mL まとめて</button>
+        <button class="btn" id="wk-all" type="button">最後まで</button>
+        <button class="btn" id="wk-reset" type="button">最初から</button>
+      </div>
+      <div class="row">
+        <button class="btn" type="button" id="wk-ghost" aria-pressed="false">塩酸の曲線を重ねる</button>
+        <button class="btn" type="button" id="wk-pka" aria-pressed="true">半分入れた点の目印</button>
       </div>
     </div>
   </section>
 
   <!-- ④ 指示薬の選び方 ------------------------------------------- -->
   <section class="panel" id="panel-indicator">
-    <div class="panel-tools">
-      <div class="switch" role="group" aria-label="滴定する酸">
-        <button type="button" id="in-acid-strong" aria-pressed="true">塩酸（強酸）</button>
-        <button type="button" id="in-acid-weak" aria-pressed="false">酢酸（弱酸）</button>
-      </div>
-    </div>
     <div class="layout">
-      <div class="chart-card" data-label="INDICATOR RANGE ON THE CURVE">
+      <div class="chart-card">
         <svg id="chart-indicator" viewBox="0 0 760 430" role="img" aria-label="滴定曲線に指示薬の変色域を帯で重ねた図"></svg>
         <div class="tooltip" id="tip-indicator"></div>
       </div>
       <div class="side">
         <div class="card">
           <h2>指示薬</h2>
-          <div class="pick" id="in-pick"></div>
           <p class="note" id="in-range"></p>
         </div>
         <div class="card">
@@ -310,20 +239,23 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <div class="seg" role="group" aria-label="滴定する酸">
+          <button type="button" id="in-acid-strong" aria-pressed="true">塩酸（強酸）</button>
+          <button type="button" id="in-acid-weak" aria-pressed="false">酢酸（弱酸）</button>
+        </div>
+      </div>
+      <div class="seg" id="in-pick" role="group" aria-label="指示薬"></div>
+    </div>
   </section>
 
 
   <!-- ⑤ 濃度を求める --------------------------------------------- -->
   <section class="panel" id="panel-quant">
-    <div class="panel-tools">
-      <button class="btn primary" id="q-1" type="button">▼ 1 mL 加える</button>
-      <button class="btn primary" id="q-01" type="button">▼ 0.1 mL 加える</button>
-      <button class="btn" id="q-reset" type="button">最初から</button>
-      <button class="btn" id="q-next" type="button">次の問題</button>
-    </div>
     <p class="q-head" id="q-question"></p>
     <div class="layout">
-      <div class="chart-card" data-label="TITRATION CURVE">
+      <div class="chart-card">
         <svg id="chart-quant" viewBox="0 0 760 430" role="img" aria-label="濃度のわからない酸に水酸化ナトリウム水溶液を加えたときの滴定曲線"></svg>
         <div class="tooltip" id="tip-quant"></div>
       </div>
@@ -336,9 +268,9 @@
         </div>
         <div class="card">
           <h2>求める</h2>
-          <div class="pick">
-            <button type="button" id="q-step" aria-pressed="false">次へ</button>
-            <button type="button" id="q-hide" aria-pressed="false">最初から求め直す</button>
+          <div class="q-btns">
+            <button class="btn primary" type="button" id="q-step" aria-pressed="false">次へ</button>
+            <button class="btn" type="button" id="q-hide" aria-pressed="false">最初から求め直す</button>
           </div>
           <div id="q-steps"></div>
         </div>
@@ -349,11 +281,17 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <button class="btn primary" id="q-1" type="button">▼ 1 mL 加える</button>
+        <button class="btn primary" id="q-01" type="button">▼ 0.1 mL 加える</button>
+        <button class="btn" id="q-reset" type="button">最初から</button>
+        <button class="btn" id="q-next" type="button">次の問題</button>
+      </div>
+    </div>
   </section>
 
 </main>
-
-<footer>大阪女学院中学校・高等学校　Yuto Yamaguchi</footer>
 
 <script src="ui.js"></script>
 <script src="chart2d.js"></script>
@@ -698,7 +636,7 @@ function drawBeakerCard(svgId, vb, Ka) {
       + (nH === 0 && nOH === 0 ? '。H⁺ をちょうど使いきった。' : '');
   }
 
-  let s = `<text x="${BX}" y="16" fill="var(--ink3)" font-size="10" font-weight="850" letter-spacing=".08em">IN THE BEAKER</text>`;
+  let s = '';
   s += beakerFill(BX, BY, BW, BH);
   s += `<path d="M ${BX + 2} ${BY + 12} L ${BX + 2} ${BY + BH - 12} Q ${BX + 2} ${BY + BH - 2} ${BX + 14} ${BY + BH - 2}
           L ${BX + BW - 14} ${BY + BH - 2} Q ${BX + BW - 2} ${BY + BH - 2} ${BX + BW - 2} ${BY + BH - 12}
@@ -1110,7 +1048,6 @@ $('mix-ph-toggle').addEventListener('click', e => {
   const on = !$('panel-mix').classList.contains('show-ph');
   $('panel-mix').classList.toggle('show-ph', on);
   e.currentTarget.setAttribute('aria-pressed', String(on));
-  e.currentTarget.textContent = on ? 'pH の変化を隠す' : 'pH の変化を出す';
   drawMix();                       // 幅が変わるので描き直す
 });
 

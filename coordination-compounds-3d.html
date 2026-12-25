@@ -7,89 +7,51 @@
 <meta name="description" content="錯イオン・錯塩の2D構造式と3D立体構造を並べて比較できる、授業用インタラクティブ教材。">
 <meta name="theme-color" content="#2563eb">
 <link rel="stylesheet" href="tokens.css">
-<style>html,body{margin:0;min-width:320px;background:var(--t-bg)}</style>
 <link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
+  :root{
+    --metal:#60a5fa;--nh3:#f5b84b;--cl:#4ade80;--cn:#22d3ee;--oxygen:#ef4444;--water:#818cf8;--lig-b:#818cf8;--en:#c084fc;  /* 配位子の色 */
+  }
+  /* 3Dで配位子を原子まで描く間は、2Dの円も配位原子の色（N 青・O 赤・C 灰）にそろえる */
+  body:not(.atoms-off) .formula-2d{--nh3:#8fb0f5;--en:#8fb0f5;--water:#fb8f8f;--oxygen:#fb8f8f;--cn:#a3aec0}
+  .model-set{flex:1;min-height:0;display:flex}
+  /* 4つ並べるときは2行2列。題と要点の行を詰めて図に高さを渡す */
+  body.lab .molecules[style*="--cols:4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.lab .molecules[style*="--cols:4"] .molecule-title{padding:6px 12px}
+  body.lab .molecules[style*="--cols:4"] .molecule-title h3{font-size:17px}
+  body.lab .molecules[style*="--cols:4"] .mol-facts{padding:5px 12px;font-size:13px}
+  body.lab .only-3d-display{grid-template-columns:minmax(0,1fr)!important}
+  body.lab .only-3d-display .three-d{border-left:0}
+  body[data-tab="bidentate"] .view-switch{display:none!important}
+  .sol-swatch{display:inline-block;width:.95em;height:.95em;margin-right:5px;border:1px solid #94a3b8;border-radius:50%;vertical-align:-.12em}
+</style>
 </head>
-<body data-view="both" data-tab="cn2">
+<body class="lab tabs-below" data-view="both" data-tab="cn2">
   <header>
     <div class="head-row">
       <div class="title-block">
         <a class="back-link" href="index.html">← 一覧に戻る</a>
         <h1>錯イオン・錯塩の立体構造</h1>
       </div>
-      <div class="head-actions"><button class="outline-btn site-fullscreen-btn" id="coord-fullscreen" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button></div>
+      <div class="bar-tools">
+        <div class="seg view-switch" role="group" aria-label="表示方法">
+          <button type="button" data-view-choice="2d" aria-pressed="false">2D</button>
+          <button type="button" data-view-choice="both" aria-pressed="true">2D＋3D</button>
+          <button type="button" data-view-choice="3d" aria-pressed="false">3D</button>
+        </div>
+        <button class="btn" id="coord-guide" type="button" aria-pressed="true">補助図形</button>
+        <button class="btn" id="coord-atoms" type="button" aria-pressed="true">配位子の原子</button>
+      </div>
+      <button class="site-fullscreen-btn" id="coord-fullscreen" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
     </div>
     <nav class="tabs" id="coord-tabs" role="tablist" aria-label="錯体の単元"></nav>
   </header>
   <main>
-    <div class="toolbar">
-      <div class="view-switch" role="group" aria-label="表示方法">
-        <button type="button" data-view-choice="2d" aria-pressed="false">2Dのみ</button>
-        <button type="button" data-view-choice="both" aria-pressed="true">2D＋3D</button>
-        <button type="button" data-view-choice="3d" aria-pressed="false">3Dのみ</button>
-      </div>
-      <button class="outline-btn guide-toggle" id="coord-guide" type="button" aria-pressed="true">補助図形 ON</button>
-    </div>
-    <div id="coord-panels"></div>
+    <div id="coord-panels" style="height:100%"></div>
     <div class="sr-only" id="coord-live" aria-live="polite"></div>
   </main>
-  <footer>大阪女学院中学校・高等学校　Yuto Yamaguchi</footer>
-<style>
-/* 注意: このページだけ変数を :root ではなく body に定義している。
-   末尾の @media(prefers-contrast:more) は :root を書き換えているため、
-   body の定義に勝てず効いていない（既存の不具合。挙動を変えないため
-   ここでは直さない）。 */
-body{
-  --blue:var(--t-blue);--blue-deep:var(--t-blue-deep);--blue-soft:var(--t-blue-soft);
-  --orange:var(--t-orange);--ink3:var(--t-ink3);--bg:var(--t-bg);--card:var(--t-card);--line:var(--t-line);
-  --shadow:var(--t-shadow);--shadow-sm:var(--t-shadow-sm);
-  --teal:#0f766e;  /* この教材固有 */
-  --ink:#162033;   /* 統一候補: var(--t-ink) #172033 */
-  --ink2:#526079;  /* 統一候補: var(--t-ink2) #526078 */
-  /* 配位子の色（この教材固有）*/
-  --metal:#60a5fa;--nh3:#f5b84b;--cl:#4ade80;--cn:#22d3ee;--oxygen:#ef4444;--water:#818cf8;
-  min-width:320px;min-height:100vh;color:var(--ink);font-family:var(--t-font);-webkit-font-smoothing:antialiased;background:radial-gradient(circle at 5% -4%,rgba(37,99,235,.13),transparent 27rem),radial-gradient(circle at 97% 2%,rgba(14,165,233,.09),transparent 25rem),linear-gradient(180deg,#f6f9fd 0,var(--bg) 30rem)
-}
-*{box-sizing:border-box}
-button{font:inherit}
-button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(37,99,235,.34);outline-offset:3px}
-header{padding:20px clamp(16px,4vw,54px) 0;background:rgba(250,252,255,.94);border-bottom:1px solid rgba(203,215,230,.92);box-shadow:0 4px 18px rgba(31,55,89,.05);position:sticky;top:0;z-index:20}
-.head-row{display:flex;max-width:1480px;margin:0 auto 14px;gap:22px;align-items:center;justify-content:space-between}
-h1{margin:0;color:var(--blue-deep);font-size:clamp(22px,2.5vw,32px);line-height:1.25;font-weight:850;letter-spacing:-.035em}
-.head-actions{display:flex;gap:8px;flex:0 0 auto}
-.outline-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid #bfd0e7;border-radius:12px;background:#fff;color:var(--blue-deep);box-shadow:var(--shadow-sm);font-size:13px;font-weight:800;cursor:pointer;transition:transform .16s ease,border-color .16s ease,color .16s ease}
-.outline-btn:hover{color:var(--blue);border-color:#8fb0df;transform:translateY(-1px)}
-.tabs{display:flex;gap:6px;max-width:1480px;margin:0 auto;overflow-x:auto;scrollbar-width:thin}.tabs button{appearance:none;flex:0 0 auto;border:1px solid transparent;border-bottom:0;border-radius:11px 11px 0 0;background:transparent;cursor:pointer;padding:10px 14px 12px;font-size:13px;font-weight:760;color:#59677c;transition:background .16s ease,color .16s ease}.tabs button:hover{color:var(--blue);background:rgba(237,244,255,.82)}.tabs button[aria-selected="true"]{border-color:#cfd9e6;background:var(--bg);color:var(--blue);box-shadow:inset 0 3px 0 var(--blue)}
-main{max-width:1560px;margin:0 auto;padding:22px clamp(16px,4vw,54px) 50px}.toolbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}.view-switch{display:inline-grid;grid-template-columns:repeat(3,auto);padding:4px;border:1px solid #cfdae8;border-radius:14px;background:#e4ebf4;box-shadow:inset 0 1px 2px rgba(31,55,89,.06)}.view-switch button{border:0;border-radius:10px;background:transparent;color:var(--ink2);padding:8px 14px;cursor:pointer;font-size:12.5px;font-weight:800;transition:background .16s ease,color .16s ease,box-shadow .16s ease}.view-switch button[aria-pressed="true"]{background:#fff;color:var(--blue-deep);box-shadow:0 2px 8px rgba(31,55,89,.14)}.guide-toggle{min-width:118px;justify-content:center;box-shadow:none;background:rgba(255,255,255,.82)}.guide-toggle[aria-pressed="true"]{border-color:#ef9a9a;background:#fff1f2;color:#b91c1c}
-.panel{display:none}.panel.active{display:block}.lesson-head{margin-bottom:12px;text-align:center}.lesson-head h2{margin:0;color:var(--blue-deep);font-size:clamp(21px,2.4vw,29px);letter-spacing:-.025em}
-.compare-tools{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 14px;flex-wrap:wrap}.compare-tools button{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink2);padding:7px 11px;font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:var(--shadow-sm);transition:.16s ease}.compare-tools button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}.compare-tools button:hover{border-color:#9db9df;color:var(--blue)}.compare-tools button[aria-pressed="true"]:hover{color:#fff}
-.molecules{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:15px;align-items:stretch}.molecule-card{min-width:0;border:1px solid rgba(210,221,236,.95);border-top:4px solid var(--teal);border-radius:20px;background:linear-gradient(145deg,#fff 0%,#fbfdff 100%);box-shadow:var(--shadow);padding:12px}.molecule-title{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin:0 2px 7px}.molecule-title h3{min-width:0;margin:0;color:var(--blue-deep);font-size:15px;line-height:1.35;overflow-wrap:anywhere}.config{flex:0 0 auto;color:var(--orange);font:850 11px/1.4 Inter,Arial,sans-serif;white-space:nowrap}.vsepr-facts{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin:-1px 2px 7px}.vsepr-fact{max-width:100%;padding:3px 7px;border:1px solid #cfe0ee;border-radius:999px;background:#f7fbff;color:#526079;font-size:10px;line-height:1.35;font-weight:800;white-space:normal;text-align:center;overflow-wrap:anywhere}.molecule-display{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0}.view-block{min-width:0;position:relative;border:1px solid #e0e7f0;border-radius:14px;background:radial-gradient(circle at 50% 40%,#fff,#edf3fa);overflow:hidden}.view-label{position:absolute;z-index:2;top:8px;left:9px;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.88);color:var(--ink3);font:850 9px/1.2 Inter,Arial,sans-serif;letter-spacing:.09em;pointer-events:none}.two-d{height:clamp(350px,calc(100vh - 340px),620px);min-height:350px;display:grid;place-items:center;padding:28px 5px 5px;background:#fff}.two-d svg{width:100%;height:100%;display:block}.three-d{height:clamp(350px,calc(100vh - 340px),620px);min-height:350px}.mol-canvas{display:block;width:100%;height:100%;min-height:350px;cursor:grab;touch-action:none}.mol-canvas:active{cursor:grabbing}.canvas-help{position:absolute;bottom:7px;left:50%;max-width:calc(100% - 18px);transform:translateX(-50%);color:#526079;background:rgba(255,255,255,.9);border-radius:7px;padding:3px 7px;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}.reset-view{position:absolute;z-index:3;right:7px;top:7px;width:30px;height:30px;border:1px solid #d8e1ed;border-radius:9px;background:rgba(255,255,255,.9);color:var(--blue-deep);cursor:pointer;font-size:15px;font-weight:900}.reset-view:hover{color:var(--blue);border-color:#9db9df}
-.axes-view{position:absolute;z-index:3;right:43px;top:7px;height:30px;padding:0 7px;border:1px solid #d8e1ed;border-radius:9px;background:rgba(255,255,255,.9);color:var(--ink3);cursor:pointer;font-size:11px;font-weight:850}
-.axes-view[aria-pressed="true"]{color:var(--blue-deep);border-color:#9db9df}
-body[data-view="2d"] .three-d{display:none}body[data-view="2d"] .molecule-display{grid-template-columns:1fr}body[data-view="3d"] .two-d{display:none}body[data-view="3d"] .molecule-display{grid-template-columns:1fr}.only-3d-display{grid-template-columns:minmax(0,1fr)!important}body[data-tab="bidentate"] .view-switch{display:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}footer{padding:0 20px 28px;text-align:center;color:#a3adbc;font-size:10px;font-weight:600;letter-spacing:.04em}
-body.is-fullscreen{height:100vh;overflow:hidden;display:flex;flex-direction:column}body.is-fullscreen header{position:static;padding:9px clamp(14px,2.5vw,34px) 0;flex:0 0 auto}body.is-fullscreen .head-row{margin-bottom:7px}body.is-fullscreen h1{font-size:clamp(20px,2vw,27px)}body.is-fullscreen .tabs button{padding-top:7px;padding-bottom:9px}body.is-fullscreen main{padding:8px clamp(12px,2vw,30px) 10px;max-width:none;width:100%;flex:1;min-height:0;display:flex;flex-direction:column}body.is-fullscreen footer{display:none}body.is-fullscreen .toolbar{flex:0 0 auto;margin-bottom:8px}body.is-fullscreen #coord-panels{display:flex;flex:1;min-height:0;flex-direction:column}body.is-fullscreen .panel.active{display:flex;flex:1;min-height:0;flex-direction:column;overflow:hidden}body.is-fullscreen .lesson-head{flex:0 0 auto;margin-bottom:7px}body.is-fullscreen .lesson-head h2{font-size:clamp(19px,1.8vw,25px)}body.is-fullscreen .compare-tools{flex:0 0 auto;margin-bottom:7px}body.is-fullscreen .model-set:not([hidden]){display:flex;flex:1;min-height:0}body.is-fullscreen .molecules{flex:1;min-height:0;height:100%;grid-auto-rows:minmax(0,1fr)}
-  /* 投影面積を図へ回す。全画面ではヘッダー・タブ・見出し・バッジを詰める。
-     ここで詰めた分がそのまま立体モデルの高さになる。 */
-  body.is-fullscreen header{padding-top:6px}
-  body.is-fullscreen .head-row{margin-bottom:4px}
-  body.is-fullscreen h1{font-size:20px}
-  body.is-fullscreen .tabs button{padding-top:5px;padding-bottom:7px;font-size:12.5px}
-  body.is-fullscreen .toolbar{margin-bottom:5px}
-  body.is-fullscreen .view-switch button,
-  body.is-fullscreen .toolbar .outline-btn{padding-top:6px;padding-bottom:6px}
-  body.is-fullscreen .lesson-head{margin-bottom:4px}
-  body.is-fullscreen .lesson-head h2{font-size:20px}
-  body.is-fullscreen .facts{gap:5px}
-  body.is-fullscreen .fact{padding:2px 7px;font-size:10px}
-  body.is-fullscreen .site-fullscreen-btn{min-height:32px;padding:5px 10px}
-  body.is-fullscreen .vsepr-facts{margin-bottom:4px}
-  body.is-fullscreen .vsepr-fact{padding:2px 6px;font-size:9.5px}
-  body.is-fullscreen .compare-tools{margin-bottom:5px}body.is-fullscreen .molecule-card{height:100%;min-height:0;display:flex;flex-direction:column;padding:10px;overflow:hidden}body.is-fullscreen .molecule-title,body.is-fullscreen .vsepr-facts{flex:0 0 auto;margin-bottom:7px}body.is-fullscreen .molecule-display{flex:1;height:100%;min-height:0;overflow:hidden;grid-auto-rows:minmax(0,1fr)}body.is-fullscreen[data-view="both"] .molecule-display{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}body.is-fullscreen[data-view="2d"] .molecule-display,body.is-fullscreen[data-view="3d"] .molecule-display{grid-template-columns:minmax(0,1fr)}body.is-fullscreen .view-block{height:100%;min-height:0}body.is-fullscreen .three-d,body.is-fullscreen .mol-canvas{height:100%;min-height:0}body.is-fullscreen .two-d{height:100%;min-height:0;padding-top:26px}body.is-fullscreen .two-d svg{height:100%;min-height:0}
-@media(max-width:1400px){.molecules[style*="--cols:4"]{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:1050px){.molecules[style*="--cols:2"] .molecule-display,.molecules[style*="--cols:3"] .molecule-display,.molecules[style*="--cols:4"] .molecule-display{grid-template-columns:1fr}.molecules[style*="--cols:2"] .two-d,.molecules[style*="--cols:2"] .three-d,.molecules[style*="--cols:3"] .two-d,.molecules[style*="--cols:3"] .three-d,.molecules[style*="--cols:4"] .two-d,.molecules[style*="--cols:4"] .three-d{height:clamp(360px,48vh,520px);min-height:360px}}@media(max-width:760px){header{position:static}.molecules{grid-template-columns:1fr!important}.molecule-display{grid-template-columns:1fr 1fr!important}body.is-fullscreen{height:auto!important;overflow:auto!important;display:block!important}body.is-fullscreen .panel.active{display:block!important}body.is-fullscreen .molecule-card{height:auto!important}body.is-fullscreen .view-block,body.is-fullscreen .three-d,body.is-fullscreen .mol-canvas{height:clamp(360px,52vh,540px)!important}}@media(max-width:520px){header{padding-top:14px}.head-actions .btn-text{display:none}.outline-btn{padding:9px 11px}.tabs button{padding:9px 11px 11px;font-size:12px}main{padding-top:16px}.view-switch{width:100%;grid-template-columns:repeat(3,1fr)}.view-switch button{padding:8px 5px}.molecule-display{grid-template-columns:1fr!important}.two-d,.three-d,.mol-canvas{height:clamp(360px,54vh,500px);min-height:360px}.lesson-head h2{font-size:22px}}
-.sol-swatch{display:inline-block;width:.95em;height:.95em;margin-right:4px;border:1px solid #94a3b8;border-radius:50%;vertical-align:-.15em}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition-duration:.01ms!important}}@media(prefers-contrast:more){:root{--ink2:#344055;--line:#aebaca}.molecule-card,.view-block{border-color:#aebaca}}
-</style>
-
 <script src="three-r128.min.js"></script>
 <script src="chem3d.js"></script>
 <script src="chem3d-gl.js"></script>
@@ -188,7 +150,7 @@ const lessons=[
  ]}
 ];
 
-const labelColor=type=>({NH3:'var(--nh3)',Cl:'var(--cl)',CN:'var(--cn)',OH:'var(--oxygen)',H2O:'var(--water)',enN:'#c084fc',edtaN:'#c084fc',edtaO:'#fb7185',oxo:'#ef4444',A:'var(--cl)',B:'var(--water)'}[type]||'var(--metal)');
+const labelColor=type=>({NH3:'var(--nh3)',Cl:'var(--cl)',CN:'var(--cn)',OH:'var(--oxygen)',H2O:'var(--water)',enN:'var(--en)',edtaN:'#c084fc',edtaO:'#fb7185',oxo:'#ef4444',A:'var(--cl)',B:'var(--lig-b)'}[type]||'var(--metal)');
 const formulaPoints={linear:[[65,150],[295,150]],square:[[300,150],[60,150],[180,35],[180,265]],tetra:[[270,65],[90,235],[90,65],[270,235]],oct:[[305,150],[55,150],[180,30],[180,270],[100,75],[260,225]]};
 const quadPoint=(p,c,q,t)=>{const u=1-t;return[p[0]*u*u+2*c[0]*u*t+q[0]*t*t,p[1]*u*u+2*c[1]*u*t+q[1]*t*t]};
 function formulaSVG(m){
@@ -199,19 +161,19 @@ function formulaSVG(m){
  const lig=pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="27" fill="${labelColor(m.ligands[i])}"/><text x="${p[0]}" y="${p[1]+1}" text-anchor="middle" dominant-baseline="middle" fill="#111827" stroke="#fff" stroke-width="3" paint-order="stroke" font-size="22" font-weight="900">${sub(m.ligands[i])}</text>`).join('');
  const hasOuter=m.outerCount!==undefined,viewH=hasOuter?380:340;
  const outer=hasOuter?`<text x="180" y="358" text-anchor="middle" fill="#64748b" font-size="19" font-weight="700">外圏 Cl⁻ × ${m.outerCount}</text>`:'';
- return `<svg viewBox="0 0 360 ${viewH}" role="img" aria-label="${m.name}の2D構造式（${m.name===m.formula?'':m.formula+'・'}${geometryName(m)}）">${chelates}${edta}<g opacity=".9">${bonds}</g>${lig}<circle cx="${cx}" cy="${cy}" r="31" fill="var(--metal)"/><text x="${cx}" y="${cy+1}" text-anchor="middle" dominant-baseline="middle" fill="#111827" stroke="#fff" stroke-width="3" paint-order="stroke" font-size="22" font-weight="900">${centerLabel(m)}</text><text x="180" y="${hasOuter?330:325}" text-anchor="middle" fill="#172033" font-size="24" font-weight="800">${m.formula}</text>${outer}</svg>`
+ return `<svg class="formula-2d" viewBox="0 0 360 ${viewH}" role="img" aria-label="${m.name}の2D構造式（${m.name===m.formula?'':m.formula+'・'}${geometryName(m)}）">${chelates}${edta}<g opacity=".9">${bonds}</g>${lig}<circle cx="${cx}" cy="${cy}" r="31" fill="var(--metal)"/><text x="${cx}" y="${cy+1}" text-anchor="middle" dominant-baseline="middle" fill="#111827" stroke="#fff" stroke-width="3" paint-order="stroke" font-size="22" font-weight="900">${centerLabel(m)}</text><text x="180" y="${hasOuter?330:325}" text-anchor="middle" fill="#172033" font-size="24" font-weight="800">${m.formula}</text>${outer}</svg>`
 }
 const geometryName=m=>m.geometry==='linear'?'直線形':m.geometry==='square'?'正方形平面型':m.geometry==='tetra'?'正四面体型':'正八面体型';
 const signed=n=>n>0?`＋${n}`:n<0?`−${Math.abs(n)}`:'0';
 function chargeSummary(m){const ox=metalOxidation[m.metal];if(ox===undefined)return null;const ligandSum=m.ligandChargeSum??m.ligands.reduce((sum,l)=>sum+(ligandCharge[l]??0),0);return `電荷：中心 ${signed(ox)} ＋ 配位子 ${signed(ligandSum)} ＝ 錯体 ${signed(ox+ligandSum)}`}
-function cardHTML(m){const hasOuter=m.outerCount!==undefined,experiment=m.solutionIons!==undefined?(m.outerCount?`錯塩1 molあたり イオン ${m.solutionIons} mol・AgCl ${m.agCl} mol`:`錯体1 molあたり イオン 0 mol（電離しない）・AgCl 0 mol`):null,denticity=m.denticityText||(m.ligandCount!==undefined?`配位子数 ${m.ligandCount}・配位数 ${m.ligands.length}`:null),facts=[m.sol?`<span class="sol-swatch" style="background:${m.sol.sw}" aria-hidden="true"></span>水溶液の色：${m.sol.name}`:null,m.note,denticity,chargeSummary(m),hasOuter?`外圏 Cl⁻ × ${m.outerCount}（非配位）`:null,experiment].filter(Boolean),twoD=m.only3d?'':`<section class="view-block two-d"><span class="view-label">2D 構造式</span>${formulaSVG(m)}</section>`;return `<article class="molecule-card${m.only3d?' only-3d-card':''}" data-mol="${m.id}"><div class="molecule-title"><h3>${m.name}</h3><span class="config">配位数 ${m.ligands.length}<br>${geometryName(m)}${m.angle?'・'+m.angle:''}</span></div><div class="vsepr-facts">${facts.map(f=>`<span class="vsepr-fact">${f}</span>`).join('')}</div><div class="molecule-display${m.only3d?' only-3d-display':''}">${twoD}<section class="view-block three-d"><span class="view-label">3D 球棒モデル</span><canvas class="mol-canvas" data-model="${m.id}" aria-label="${m.name}の3Dモデル。ドラッグまたは矢印キーで回転" tabindex="0"></canvas><button class="reset-view" type="button" data-reset="${m.id}" aria-label="${m.name}の視点をリセット">↺</button><span class="canvas-help">ドラッグ：自由回転　ホイール：拡大</span></section></div></article>`}
+function cardHTML(m){const hasOuter=m.outerCount!==undefined,experiment=m.solutionIons!==undefined?(m.outerCount?`錯塩1 molあたり イオン ${m.solutionIons} mol・AgCl ${m.agCl} mol`:`錯体1 molあたり イオン 0 mol（電離しない）・AgCl 0 mol`):null,denticity=m.denticityText||(m.ligandCount!==undefined?`配位子数 ${m.ligandCount}・配位数 ${m.ligands.length}`:null),facts=[m.sol?`<span class="sol-swatch" style="background:${m.sol.sw}" aria-hidden="true"></span>水溶液の色：${m.sol.name}`:null,m.note,denticity,chargeSummary(m),hasOuter?`外圏 Cl⁻ × ${m.outerCount}（非配位）`:null,experiment].filter(Boolean),twoD=m.only3d?'':`<section class="view-block two-d">${formulaSVG(m)}</section>`;return `<article class="molecule-card${m.only3d?' only-3d-card':''}" data-mol="${m.id}"><div class="molecule-title"><h3>${m.name}</h3><span class="config">配位数 ${m.ligands.length}・${geometryName(m)}${m.angle?'・'+m.angle:''}</span></div><div class="molecule-display${m.only3d?' only-3d-display':''}">${twoD}<section class="view-block three-d stage"><canvas class="mol-canvas" data-model="${m.id}" aria-label="${m.name}の3Dモデル。ドラッグまたは矢印キーで回転" tabindex="0"></canvas><button class="reset-view" type="button" data-reset="${m.id}" aria-label="${m.name}の視点をリセット">↺</button><span class="canvas-help">ドラッグ：自由回転　ホイール：拡大</span></section></div><div class="mol-facts">${facts.map(f=>`<span>${f}</span>`).join('')}</div></article>`}
 
 const tabs=document.getElementById('coord-tabs'),panels=document.getElementById('coord-panels'),modelMap=new Map();
 lessons.forEach((lesson,li)=>{
  const tab=document.createElement('button');tab.type='button';tab.id=`coord-tab-${lesson.id}`;tab.setAttribute('role','tab');tab.setAttribute('aria-controls',`coord-panel-${lesson.id}`);tab.setAttribute('aria-selected',li===0);tab.tabIndex=li===0?0:-1;tab.textContent=lesson.tab;tabs.appendChild(tab);
  const panel=document.createElement('section');panel.className='panel'+(li===0?' active':'');panel.id=`coord-panel-${lesson.id}`;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);panel.hidden=li!==0;
- const switcher=lesson.sets.length>1?`<div class="compare-tools" role="group" aria-label="表示する錯体">${lesson.sets.map((set,i)=>`<button type="button" data-set="${set.id}" aria-pressed="${i===0}">${set.label}</button>`).join('')}</div>`:'';
- panel.innerHTML=`<div class="lesson-head"><h2>${lesson.title}</h2></div>${switcher}${lesson.sets.map((set,i)=>`<div class="model-set" data-set-panel="${set.id}" ${i?'hidden':''}><div class="molecules" style="--cols:${set.cards.length}">${set.cards.map(cardHTML).join('')}</div></div>`).join('')}`;panels.appendChild(panel);
+ const switcher=lesson.sets.length>1?`<div class="controls"><div class="seg compare-tools" role="group" aria-label="表示する錯体">${lesson.sets.map((set,i)=>`<button type="button" data-set="${set.id}" aria-pressed="${i===0}">${set.label}</button>`).join('')}</div></div>`:'';
+ panel.innerHTML=`<h2 class="sr-only">${lesson.title}</h2>${lesson.sets.map((set,i)=>`<div class="model-set" data-set-panel="${set.id}" ${i?'hidden':''}><div class="molecules" style="--cols:${set.cards.length}">${set.cards.map(cardHTML).join('')}</div></div>`).join('')}${switcher}`;panels.appendChild(panel);
  lesson.sets.flatMap(s=>s.cards).forEach(m=>modelMap.set(m.id,m));
 });
 
@@ -230,9 +192,34 @@ const sphereColors={metal:{highlight:'#ffffff',base:'#60a5fa',outline:'#1d4ed8'}
 const OUTER_DIRS=[[-1,-1,1],[1,1,-1],[.643,-.627,-.441]];
 const OUTER_DIST=1.9;    // 中心からの距離（配位子は 1.15）。初期の向きで配位子の球と重ならず、回しても枠からほぼはみ出さない
 let guidesVisible=true;
+let atomsVisible=true;   // 配位子を原子まで描くか（false なら配位子1つを1つの球で描く）
 const views=new Map();
 const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const len3=v=>Math.hypot(v[0],v[1],v[2]);
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const mix3=(...t)=>[0,1,2].map(k=>t.reduce((s,[v,c])=>s+v[k]*c,0));   // Σ c·v
+const unit3=v=>mix3([v,1/(len3(v)||1)]);
+/* ---------- 配位子の原子 ----------
+   長さの目盛りは Co–N 0.197 nm を 1.15 として、1 Å = 0.58 とする。
+   中心金属と配位原子の間は図の見やすさで決めた長さのままなので、長さの比が合うのは配位子の中だけ。
+   px は球の半径。 */
+const ANG=.58;
+const ELEM={
+ N:{palette:{highlight:'#ffffff',base:'#3b6fe0',outline:'#1e40af'},text:'#fff',px:23},
+ O:{palette:{highlight:'#ffffff',base:'#ef4444',outline:'#b91c1c'},text:'#fff',px:22},
+ C:{palette:{highlight:'#ffffff',base:'#59667a',outline:'#394454'},text:'#fff',px:22},
+ Cl:{palette:{highlight:'#ffffff',base:'#4ade80',outline:'#15803d'},text:'#111827',px:30},
+ H:{palette:{highlight:'#ffffff',base:'#f4f7fb',outline:'#9fb0c5'},text:'#334155',px:13,small:true}
+};
+// 配位子ごとの、配位原子 d と、その先の原子。out は金属から離れる向きの成分、n は個数
+const LIGAND={
+ NH3:{d:'N',e:'H',n:3,len:1.01,out:.34},              // M–N–H 約110°
+ H2O:{d:'O',e:'H',n:2,len:.96,out:.612},              // H–O–H 104.5°
+ OH:{d:'O',e:'H',n:1,len:.96,out:.5},                 // M–O–H 約120°
+ CN:{d:'C',e:'N',n:1,len:1.16,out:1,order:3},         // C 側で配位し、M–C–N は一直線
+ Cl:{d:'Cl',n:0},enN:{d:'N',n:0}
+};
 const bezier3=(p,c,q,t)=>{const u=1-t;return[0,1,2].map(k=>p[k]*u*u+2*c[k]*u*t+q[k]*t*t)};
 class ModelView{
  constructor(canvas,model){
@@ -243,7 +230,7 @@ class ModelView{
   this.view=new Chem3D.View(canvas,{
    yaw:-.62,pitch:m.geometry==='square'?.15:.42,zoom:1,
    zoomMin:.6,zoomMax:1.9,wheelStep:1.08,
-   unit:v=>Math.min(v.w,v.h)*spread,
+   unit:v=>Math.min(v.w,v.h)*spread*(atomsVisible?(m.enStructure?.64:m.ligands[0]==='CN'?.8:m.geometry==='tetra'?.88:m.axialLong||m.outerCount?1:.93):1),   // 原子まで描くと外へ広がるぶん引く
    perspective:.07,perspClamp:[.72,1.3],
    trackball:true,shiftDragRoll:true,pitchLimit:1.45,
    group:m.sync||null,
@@ -261,22 +248,29 @@ class ModelView{
   this.syncAxesButton();
   this.build();
  }
- canvasScale(){return Math.max(.72,Math.min(1.12,Math.min(this.view.w,this.view.h)/330))}
+ // 原子まで描くときは、小さい表示でも球を縮める（球だけ大きいままだと N–H の結合が隠れる）
+ canvasScale(){return Math.max(atomsVisible?.4:.72,Math.min(1.12,Math.min(this.view.w,this.view.h)/330))}
  syncAxesButton(){if(this.axesBtn)this.axesBtn.setAttribute('aria-pressed',String(this.view.showAxes))}
  reset(){this.view.reset()}
  resize(){this.view.resize()}
  draw(){this.view.draw()}
- /* 原子の並び: 0 = 中心金属、1〜n = 配位子、続いて CH₂、最後に外圏の Cl⁻ */
+ /* 原子の並び: 0 = 中心金属、1〜n = 配位子（配位原子）、続いて配位子の残りの原子か CH₂、最後に外圏の Cl⁻ */
  build(){
   const m=this.m,T='#111827';
   const lig=pos[m.geometry].map((v,i)=>m.axialLong&&i>3?v.map(c=>c*1.4):v.slice());
   this.lig=lig;
   const atoms=[{e:'M',x:0,y:0,z:0,label:centerLabel(m),palette:sphereColors.metal,text:T,px:37}];
-  lig.forEach((v,i)=>atoms.push({e:m.ligands[i],x:v[0],y:v[1],z:v[2],label:sub(m.ligands[i]),palette:sphereColors[m.ligands[i]]||sphereColors.metal,text:T,px:33}));
+  const full=atomsVisible&&m.ligands.every(l=>LIGAND[l]);   // MA₂B₂ のような一般の配位子は、まとめて描く
+  const add=(e,v,extra)=>atoms.push({e,x:v[0],y:v[1],z:v[2],label:e,...ELEM[e],...extra})-1;
+  lig.forEach((v,i)=>full?add(LIGAND[m.ligands[i]].d,v):atoms.push({e:m.ligands[i],x:v[0],y:v[1],z:v[2],label:sub(m.ligands[i]),palette:sphereColors[m.ligands[i]]||sphereColors.metal,text:T,px:33}));
   // 中心から配位子への線。軸方向に長い配位水は細く薄くする
   const bonds=lig.map((v,i)=>m.axialLong&&i>3?{a:0,b:i+1,width:4,alpha:.58}:{a:0,b:i+1});
+  if(full){
+   lig.forEach((v,i)=>{const L=LIGAND[m.ligands[i]];if(L.n)this.ligandAtoms(L,v,i,add,bonds)});
+   if(m.enStructure)this.enAtoms(m.chelates,lig,add,bonds);
+  }
   // キレート環: 2つの配位原子を結ぶ2次曲線。制御点は2点の中点を中心から 1.26 倍に延ばした点
-  this.chelates=(m.chelates||[]).map(([a,b])=>{
+  this.chelates=(full?[]:m.chelates||[]).map(([a,b])=>{
    const p=lig[a],q=lig[b],c=[0,1,2].map(k=>(p[k]+q[k])/2*1.26),ch2=[];
    if(m.enStructure)[.38,.62].forEach(t=>{const v=bezier3(p,c,q,t);ch2.push(atoms.length);atoms.push({e:'CH2',x:v[0],y:v[1],z:v[2],label:'CH₂',palette:sphereColors.carbon,text:T,px:18,small:true})});
    return{p,c,q,ends:[a+1,b+1],ch2,label:m.enStructure?'':'en'};
@@ -289,6 +283,31 @@ class ModelView{
   // 外圏の Cl⁻（配位していないイオン）。錯イオンと一緒に回る
   OUTER_DIRS.slice(0,m.outerCount||0).forEach(d=>{const s=OUTER_DIST/len3(d);atoms.push({e:'outerCl',x:d[0]*s,y:d[1]*s,z:d[2]*s,label:'Cl⁻',palette:sphereColors.Cl,text:T,px:29})});
   this.view.set({atoms,bonds,prims:[(v,P)=>this.guideItems(v,P),(v,P)=>this.chelateItems(v,P)]});
+ }
+ /* 配位原子の先に付く原子（NH₃・H₂O・OH⁻ の H、CN⁻ の N） */
+ ligandAtoms(L,v,i,add,bonds){
+  const u=unit3(v),e1=unit3(cross3(u,Math.abs(u[1])<.8?[0,1,0]:[1,0,0])),e2=cross3(u,e1),side=Math.sqrt(1-L.out*L.out);
+  for(let k=0;k<L.n;k++){
+   const t=Math.PI*(2*k/L.n+(L.n===1?1.2:.17)+i*.31);                 // 配位子ごとに少しずつ回して、H の重なりを避ける
+   const w=mix3([v,1],[u,L.out*L.len*ANG],[e1,side*Math.cos(t)*L.len*ANG],[e2,side*Math.sin(t)*L.len*ANG]);
+   bonds.push({a:i+1,b:add(L.e,w),width:L.order?5:4.5,order:L.order||1,alpha:this.m.axialLong&&i>3?.7:undefined});
+  }
+ }
+ /* エタン-1,2-ジアミン：N–C–C–N と H。5員環はねじれた形で、C–C が3回軸とほぼ平行になる向きにそろえる */
+ enAtoms(chelates,lig,add,bonds){
+  const mid=chelates.map(([a,b])=>unit3(mix3([lig[a],1],[lig[b],1]))),axis=unit3(cross3(mid[0],mid[1]));
+  chelates.forEach(([a,b],r)=>{
+   const o=mid[r],h=unit3(sub3(lig[b],lig[a])),n=cross3(h,o),m0=mix3([lig[a],.5],[lig[b],.5]);
+   const s=Math.sign(dot3(h,axis)*dot3(n,axis))||1;     // C–C と3回軸の内積が大きくなるほうのねじれ
+   const ca=mix3([m0,1],[o,.72],[h,-.39],[n,-.2*s]),cb=mix3([m0,1],[o,.72],[h,.39],[n,.2*s]);
+   const A=add('C',ca),B=add('C',cb);
+   bonds.push({a:a+1,b:A,width:6},{a:A,b:B,width:6},{a:B,b:b+1,width:6});
+   const hyd=(c,i,p,q)=>{                                // 隣の2原子から離れる向きに H を2個
+    const d1=unit3(sub3(p,c)),d2=unit3(sub3(q,c)),out=unit3(mix3([d1,-1],[d2,-1])),nn=unit3(cross3(d1,d2));
+    [1,-1].forEach(k=>bonds.push({a:i,b:add('H',mix3([c,1],[out,.58*1.05*ANG],[nn,.815*k*1.05*ANG]),{px:9,label:''}),width:3.5}));
+   };
+   hyd(lig[a],a+1,[0,0,0],ca);hyd(lig[b],b+1,[0,0,0],cb);hyd(ca,A,lig[a],cb);hyd(cb,B,lig[b],ca);
+  });
  }
  /* WebGL のときの立体の図形：キレート環と補助図形（2D の版は chelateItems と guideItems） */
  shapes(view){
@@ -381,7 +400,8 @@ function activateTab(index){const tabButtons=[...tabs.querySelectorAll('[role="t
 [...tabs.querySelectorAll('[role="tab"]')].forEach((b,i,arr)=>{b.addEventListener('click',()=>activateTab(i));b.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight')n=(i+1)%arr.length;else if(e.key==='ArrowLeft')n=(i-1+arr.length)%arr.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=arr.length-1;if(n!==undefined){e.preventDefault();arr[n].focus();activateTab(n)}})});
 document.querySelectorAll('.compare-tools [data-set]').forEach(b=>b.addEventListener('click',()=>{const panel=b.closest('.panel');panel.querySelectorAll('.compare-tools [data-set]').forEach(x=>x.setAttribute('aria-pressed',x===b));panel.querySelectorAll('.model-set').forEach(x=>x.hidden=x.dataset.setPanel!==b.dataset.set);document.getElementById('coord-live').textContent=`${b.textContent}を表示しました`;scheduleLayout()}));
 document.querySelectorAll('[data-view-choice]').forEach(b=>b.addEventListener('click',()=>{preferredView=b.dataset.viewChoice;applyView(preferredView)}));
-document.getElementById('coord-guide').addEventListener('click',e=>{guidesVisible=!guidesVisible;e.currentTarget.setAttribute('aria-pressed',guidesVisible);e.currentTarget.textContent=`補助図形 ${guidesVisible?'ON':'OFF'}`;views.forEach(v=>v.draw())});
+document.getElementById('coord-guide').addEventListener('click',e=>{guidesVisible=!guidesVisible;e.currentTarget.setAttribute('aria-pressed',guidesVisible);views.forEach(v=>v.draw())});
+document.getElementById('coord-atoms').addEventListener('click',e=>{atomsVisible=!atomsVisible;document.body.classList.toggle('atoms-off',!atomsVisible);e.currentTarget.setAttribute('aria-pressed',atomsVisible);views.forEach(v=>v.build())});
 document.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click',()=>views.get(b.dataset.reset)?.reset()));
 const fs=document.getElementById('coord-fullscreen');fs.addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){document.getElementById('coord-live').textContent='このブラウザでは全画面表示を開始できませんでした'}});document.addEventListener('fullscreenchange',()=>{const active=!!document.fullscreenElement;document.body.classList.toggle('is-fullscreen',active);fs.querySelector('.btn-text').textContent=active?'全画面を終了':'全画面表示';fs.setAttribute('aria-label',active?'全画面を終了':'全画面表示');scheduleLayout()});
 scheduleLayout();

@@ -8,855 +8,79 @@
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
 <style>
-  * { box-sizing: border-box; }
-  html { min-width: 320px; background: var(--bg); }
-  body {
-    margin: 0;
-    min-height: 100vh;
-    background:
-      radial-gradient(circle at 8% -10%, rgba(37, 99, 235, .10), transparent 30rem),
-      radial-gradient(circle at 92% 5%, rgba(14, 165, 233, .08), transparent 28rem),
-      var(--bg);
-    color: var(--ink);
-    font-family: Inter, 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  header {
-    padding: 28px clamp(18px, 4vw, 56px) 0;
-    background: rgba(255, 255, 255, .76);
-    border-bottom: 1px solid rgba(220, 228, 240, .8);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-  }
-  header h1 {
-    max-width: 1440px;
-    margin: 0 auto 22px;
-    font-size: clamp(24px, 3vw, 34px);
-    line-height: 1.25;
-    font-weight: 800;
-    letter-spacing: -.035em;
-    color: var(--blue-deep);
-  }
-  header h1::before {
-    content: none;
-    display: block;
-    width: max-content;
-    margin-bottom: 7px;
-    padding: 4px 9px;
-    border-radius: 999px;
-    background: var(--blue-soft);
-    color: var(--curve);
-    font-family: Inter, Arial, sans-serif;
-    font-size: 10px;
-    line-height: 1;
-    font-weight: 800;
-    letter-spacing: .13em;
-  }
-  .tabs {
-    display: flex;
-    gap: 6px;
-    max-width: 1440px;
-    margin: 0 auto;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
-    overscroll-behavior-inline: contain;
-  }
-  .tabs button {
-    appearance: none;
-    flex: 0 0 auto;
-    border: 1px solid transparent;
-    border-bottom: 0;
-    border-radius: 10px 10px 0 0;
-    background: transparent;
-    cursor: pointer;
-    padding: 11px 15px 13px;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--ink2);
-    font-family: inherit;
-    transition: color .18s ease, background .18s ease, transform .18s ease;
-  }
-  .tabs button[aria-selected="true"] {
-    border-color: var(--border);
-    background: var(--bg);
-    color: var(--curve);
-    box-shadow: inset 0 3px 0 var(--curve);
-  }
-  .tabs button:hover { color: var(--curve); background: rgba(237, 244, 255, .8); }
-  .tabs button:focus-visible,
-  button:focus-visible,
-  input:focus-visible { outline: 3px solid rgba(37, 99, 235, .28); outline-offset: 2px; }
-
-  main { max-width: 1552px; margin: 0 auto; padding: 28px clamp(18px, 4vw, 56px) 48px; }
-  .panel { display: none; }
-  .panel.active { display: block; }
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 390px); gap: 24px; align-items: start; }
-  .chart-card {
-    min-width: 0;
-    overflow: hidden;
-    position: relative;
-    background: linear-gradient(145deg, #fff 0%, #fbfdff 100%);
-    border: 1px solid rgba(210, 221, 236, .9);
-    border-radius: 20px;
-    padding: clamp(10px, 2vw, 22px);
-    box-shadow: var(--shadow);
-  }
-  .chart-card svg { width: 100%; height: auto; display: block; }
-  .side { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
-  .card {
-    background: rgba(255, 255, 255, .94);
-    border: 1px solid rgba(210, 221, 236, .88);
-    border-radius: 16px;
-    padding: 18px 20px;
-    box-shadow: var(--shadow-sm);
-  }
-  .card h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 12px;
-    font-size: 13px;
-    color: var(--ink2);
-    font-weight: 800;
-    letter-spacing: .055em;
-  }
-  .card h2::before { content: ''; width: 4px; height: 16px; border-radius: 4px; background: var(--curve); }
-  .law {
-    position: relative;
-    overflow: hidden;
-    border-color: rgba(147, 197, 253, .68);
-    background: linear-gradient(135deg, #f7fbff, #edf5ff);
-    color: #334155;
-    font-size: 16px;
-    line-height: 1.8;
-  }
-  .law::after { content: ''; position: absolute; right: -28px; top: -34px; width: 110px; height: 110px; border: 20px solid rgba(37, 99, 235, .055); border-radius: 50%; }
-  .law b { color: var(--blue-deep); font-size: 18px; }
-  .law .const-val { font-size: 21px; font-weight: 800; color: var(--curve); font-variant-numeric: tabular-nums; }
-  .ctrl { margin: 16px 0 6px; }
-  .ctrl label { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; margin-bottom: 7px; color: #475569; }
-  .ctrl label .val { font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .ctrl input[type=range] {
-    width: 100%; height: 22px; margin: 0;
-    accent-color: var(--curve); cursor: pointer;
-  }
-  .ctrl.dep label .val { color: var(--accent); }
-  .readout {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; font-size: 14px;
-  }
-  .readout .k, .readout .v { padding: 7px 0; border-bottom: 1px solid #edf1f6; }
-  .readout .k { color: var(--ink2); }
-  .readout .v { padding-left: 18px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
-  .readout > :nth-last-child(-n+2) { border-bottom: 0; }
-  .readout .v.dep { color: var(--accent); }
-  .toggle-row { display: flex; gap: 8px; margin-top: 10px; }
-  .toggle-row button {
-    flex: 1; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border);
-    background: #f8fafc; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--ink2);
-    font-family: inherit; transition: .18s ease;
-  }
-  .toggle-row button[aria-pressed="true"] { background: var(--curve); border-color: var(--curve); color: #fff; box-shadow: 0 4px 10px rgba(37, 99, 235, .22); }
-  .toggle-row button:hover { border-color: #93b4ed; }
-  .note { font-size: 12px; color: #748198; margin: 10px 0 0; line-height: 1.7; }
-  .reset-btn {
-    margin-top: 16px; width: 100%; padding: 10px 14px; border-radius: 10px;
-    border: 1px solid var(--border); background: #f8fafc; cursor: pointer;
-    font-size: 13px; font-weight: 800; color: var(--ink2); font-family: inherit; transition: .18s ease;
-  }
-  .reset-btn:hover { background: var(--blue-soft); border-color: #93b4ed; color: var(--curve); transform: translateY(-1px); }
-  .reset-btn:active { transform: translateY(0); }
-  .chk { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; color: var(--ink2); margin-top: 13px; cursor: pointer; line-height: 1.5; }
-  .chk input { flex: 0 0 auto; width: 17px; height: 17px; margin-top: 1px; accent-color: var(--curve); }
-  .fig-cap { font-size: 13px; font-weight: 800; color: var(--ink2); margin: 18px 0 2px; border-top: 1px solid var(--border); padding-top: 15px; letter-spacing: .04em; }
-  .fig-svg { width: 100%; max-width: 520px; display: block; margin: 4px auto 0; }
-  .tooltip {
-    position: absolute; pointer-events: none; display: none; z-index: 10;
-    background: rgba(23, 32, 51, .94); color: #fff; border: 1px solid rgba(255,255,255,.15); border-radius: 10px;
-    padding: 8px 11px; font-size: 12px; line-height: 1.55; white-space: nowrap;
-    font-variant-numeric: tabular-nums; box-shadow: 0 8px 24px rgba(15, 23, 42, .2); backdrop-filter: blur(8px);
-  }
-  .piston-wrap { margin-top: 4px; }
-
-  @media (max-width: 1050px) {
-    .layout { grid-template-columns: 1fr; }
-    .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-    .side .law { grid-column: 1 / -1; }
-  }
-  @media (max-width: 680px) {
-    header { padding: 20px 14px 0; }
-    header h1 { margin-bottom: 16px; font-size: 24px; }
-    .tabs { margin-inline: -14px; padding-inline: 14px; }
-    .tabs button { padding: 10px 12px 12px; font-size: 13px; }
-    main { padding: 18px 12px 32px; }
-    .layout { gap: 14px; }
-    .chart-card { border-radius: 14px; padding: 4px; }
-    .side { display: flex; gap: 12px; }
-    .card { border-radius: 14px; padding: 16px; }
-    .law { font-size: 15px; }
-    .readout { font-size: 13px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
-  }
-
-  /* ---------- Classroom UI refinement ---------- */
-  body {
-    background:
-      radial-gradient(circle at 5% -4%, rgba(37, 99, 235, .13), transparent 27rem),
-      radial-gradient(circle at 97% 2%, rgba(14, 165, 233, .09), transparent 25rem),
-      linear-gradient(180deg, #f6f9fd 0, var(--bg) 30rem);
-  }
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    padding-top: 19px;
-    background: rgba(250, 252, 255, .91);
-    border-bottom-color: rgba(203, 215, 230, .92);
-    box-shadow: 0 4px 18px rgba(31, 55, 89, .05);
-  }
-  .header-row {
-    display: flex;
-    max-width: 1440px;
-    margin: 0 auto 15px;
-    gap: 24px;
-    align-items: flex-start;
-    justify-content: space-between;
-  }
-  .title-block { min-width: 0; }
-  header h1 {
-    margin: 0;
-    font-size: clamp(23px, 2.45vw, 32px);
-  }
-  header h1::before { margin-bottom: 5px; }
-  .header-subtitle {
-    margin: 6px 0 0;
-    color: var(--ink2);
-    font-size: 13px;
-    line-height: 1.55;
-    font-weight: 600;
-  }
-  .classroom-btn {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 14px;
-    border: 1px solid #bfd0e7;
-    border-radius: 12px;
-    background: #fff;
-    color: var(--blue-deep);
-    box-shadow: 0 4px 12px rgba(31, 55, 89, .07);
-    font-family: inherit;
-    font-size: 13px;
-    line-height: 1;
-    font-weight: 800;
-    cursor: pointer;
-    transition: .18s ease;
-  }
-  .classroom-btn::before { content: '⛶'; font-size: 17px; line-height: 1; }
-  .classroom-btn:hover { color: var(--curve); border-color: #8fb0df; transform: translateY(-1px); }
-  .tabs { gap: 7px; }
-  .tabs button {
-    position: relative;
-    padding: 10px 15px 12px;
-    border-radius: 11px 11px 0 0;
-    color: #59677c;
-    letter-spacing: .005em;
-  }
-  .tabs button[aria-selected="true"] {
-    border-color: #cfd9e6;
-    background: var(--bg);
-    box-shadow: inset 0 3px 0 var(--curve), 0 -3px 12px rgba(31, 55, 89, .04);
-  }
-  main { padding-top: 25px; }
-  .panel.active { animation: panel-in .22s ease-out; }
-  @keyframes panel-in { from { opacity: .25; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-  .layout {
-    grid-template-columns: minmax(0, 1fr) minmax(330px, 405px);
-    gap: 22px;
-  }
-  .chart-card {
-    border-color: #cfdae8;
-    border-radius: 22px;
-    padding: clamp(12px, 2vw, 24px);
-    box-shadow: var(--shadow);
-  }
-  .chart-card::before {
-    content: 'INTERACTIVE GRAPH';
-    display: block;
-    width: max-content;
-    margin: 0 0 3px 4px;
-    color: #7890ae;
-    font: 800 10px/1 Inter, Arial, sans-serif;
-    letter-spacing: .14em;
-  }
-  .chart-card svg[id^="chart-"] { min-height: 360px; }
-  .side { gap: 12px; }
-  .card {
-    border-color: #d5dfeb;
-    border-radius: 17px;
-    padding: 17px 19px;
-    box-shadow: var(--shadow-sm);
-  }
-  .card h2 {
-    margin-bottom: 11px;
-    font-size: 12px;
-    color: #60708a;
-  }
-  .law {
-    border-left: 5px solid var(--curve);
-    padding: 18px 20px;
-    background: linear-gradient(135deg, #fafdff 0%, #ebf3ff 100%);
-    box-shadow: 0 8px 24px rgba(37, 99, 235, .09);
-  }
-  .law b { font-size: 19px; }
-  .law .const-val {
-    display: inline-block;
-    margin-top: 2px;
-    padding: 0 5px;
-    border-radius: 6px;
-    background: rgba(255,255,255,.72);
-    font-size: 22px;
-  }
-  .ctrl { margin: 13px 0 7px; }
-  .ctrl label { margin-bottom: 5px; font-size: 13px; }
-  .ctrl label .val {
-    min-width: 90px;
-    padding: 3px 8px;
-    border-radius: 7px;
-    background: #f0f5fb;
-    color: #1e3555;
-    text-align: right;
-  }
-  .ctrl.dep label .val { background: #fff1e9; color: #c2410c; }
-  .ctrl input[type=range] {
-    appearance: none;
-    height: 24px;
-    padding: 0;
-    background: transparent;
-  }
-  .ctrl input[type=range]::-webkit-slider-runnable-track {
-    height: 7px;
-    border-radius: 99px;
-    background: linear-gradient(90deg, #b9d2fb, #dce7f5);
-    box-shadow: inset 0 1px 2px rgba(31,55,89,.12);
-  }
-  .ctrl input[type=range]::-webkit-slider-thumb {
-    appearance: none;
-    width: 19px;
-    height: 19px;
-    margin-top: -6px;
-    border: 3px solid #fff;
-    border-radius: 50%;
-    background: var(--curve);
-    box-shadow: 0 2px 8px rgba(37,99,235,.38);
-  }
-  .ctrl input[type=range]::-moz-range-track { height: 7px; border-radius: 99px; background: #cfdef2; }
-  .ctrl input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border: 3px solid #fff; border-radius: 50%; background: var(--curve); box-shadow: 0 2px 8px rgba(37,99,235,.38); }
-  .readout { border-top: 1px solid #e8eef5; }
-  .readout .k, .readout .v { padding: 8px 0; }
-  .readout .v { color: #263752; }
-  .readout .v.dep {
-    color: var(--accent);
-    font-size: 15px;
-  }
-  .toggle-row button { padding: 10px; }
-  .reset-btn { margin-top: 13px; }
-  .note {
-    margin-top: 9px;
-    padding-left: 10px;
-    border-left: 2px solid #cbd8e8;
-    color: #687791;
-    line-height: 1.65;
-  }
-  .tooltip { font-size: 13px; }
-  body.is-fullscreen header { position: static; padding-top: 12px; }
-  body.is-fullscreen .header-subtitle { display: none; }
-  body.is-fullscreen main { max-width: 1700px; padding-top: 16px; padding-bottom: 18px; }
-
-  @media (max-width: 1050px) {
-    header { position: static; }
-    .layout { grid-template-columns: 1fr; }
-    .side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .side .law { grid-column: 1 / -1; }
-  }
-  @media (max-width: 680px) {
-    .header-row { align-items: flex-end; gap: 10px; margin-bottom: 13px; }
-    .header-subtitle { display: none; }
-    .classroom-btn { width: 42px; height: 42px; padding: 0; justify-content: center; font-size: 0; }
-    .tabs button { padding-inline: 12px; }
-    .chart-card::before { margin-top: 8px; }
-    .chart-card svg[id^="chart-"] { min-height: 0; }
-    .side { display: flex; }
-    .law { border-left-width: 4px; }
-  }
-
-  /* ---------- LAB DASHBOARD v2 ---------- */
-  body {
-    background: #ffffff;
-  }
-  header {
-    position: relative;
-    top: auto;
-    padding-top: 26px;
-    border-bottom: 1px solid rgba(148, 190, 219, .18);
-    background:
-      linear-gradient(115deg, rgba(11, 35, 57, .98), rgba(8, 25, 42, .98)),
-      #081a2c;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-  header h1 { color: #f4f9ff; letter-spacing: -.025em; }
-  header h1::before {
-    background: rgba(45, 212, 191, .13);
-    color: #5eead4;
-    border: 1px solid rgba(94, 234, 212, .2);
-  }
-  .header-subtitle { color: #9eb4c8; }
-  .classroom-btn {
-    border-color: rgba(148, 190, 219, .25);
-    background: rgba(255, 255, 255, .07);
-    color: #d9e9f6;
-    box-shadow: none;
-  }
-  .classroom-btn:hover { border-color: #5eead4; background: rgba(45,212,191,.1); color: #5eead4; }
-  .tabs { padding-top: 4px; gap: 4px; }
-  .tabs button {
-    border: 0;
-    border-radius: 10px 10px 0 0;
-    color: #a9bbcc;
-    background: transparent;
-  }
-  .tabs button:hover { color: #fff; background: rgba(255,255,255,.07); }
-  .tabs button[aria-selected="true"] {
-    border: 0;
-    color: #071421;
-    background: #edf4fa;
-    box-shadow: inset 0 4px 0 #14b8a6;
-  }
-  main {
-    max-width: 1600px;
-    padding-top: 20px;
-    background: transparent;
-  }
-  .panel-tools {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 10px;
-    min-height: 38px;
-    margin-bottom: 12px;
-  }
-  .panel-tools span {
-    color: #64748b;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: .12em;
-  }
-  .swap-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 13px;
-    border: 1px solid rgba(94, 234, 212, .34);
-    border-radius: 999px;
-    background: rgba(20, 184, 166, .10);
-    color: #0f766e;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: .18s ease;
-  }
-  .swap-btn::before { content: '⇄'; font-size: 17px; }
-  .swap-btn:hover { background: #14b8a6; color: #04231f; transform: translateY(-1px); }
-  .layout { gap: 20px; transition: grid-template-columns .28s ease; }
-  .layout.view-swapped { grid-template-columns: minmax(330px, 405px) minmax(0, 1fr); }
-  .layout.view-swapped .chart-card { order: 2; }
-  .layout.view-swapped .side { order: 1; }
-  .chart-card {
-    border: 1px solid rgba(147, 184, 210, .5);
-    border-top: 4px solid #14b8a6;
-    border-radius: 18px;
-    background: #fbfdff;
-    box-shadow: 0 28px 70px rgba(0, 0, 0, .25);
-  }
-  .chart-card::before { color: #0f766e; }
-  .card {
-    border-color: rgba(189, 208, 222, .7);
-    border-radius: 14px;
-    box-shadow: 0 14px 32px rgba(0, 0, 0, .16);
-  }
-  .law {
-    display: block;
-    padding: 0;
-    border: 1px solid rgba(94, 234, 212, .22);
-    border-left: 0;
-    background: linear-gradient(145deg, #0d2b3e, #0a2032);
-    color: #c9d8e5;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, .25);
-  }
-  .law::after {
-    right: -38px;
-    top: -44px;
-    border-color: rgba(45, 212, 191, .07);
-  }
-  .law-copy { padding: 20px 21px 16px; position: relative; z-index: 1; }
-  .law b { color: #fff; font-size: 20px; }
-  .law .const-val {
-    margin-top: 7px;
-    padding: 2px 8px;
-    background: rgba(45, 212, 191, .12);
-    color: #5eead4;
-  }
-  .diagram-block {
-    position: relative;
-    z-index: 1;
-    padding: 14px 15px 13px;
-    border-top: 1px solid rgba(148, 190, 219, .15);
-    background: rgba(1, 12, 22, .22);
-  }
-  .diagram-label {
-    display: block;
-    margin: 0 0 8px 3px;
-    color: #5eead4;
-    font: 800 9px/1 Inter, Arial, sans-serif;
-    letter-spacing: .16em;
-  }
-  .diagram-block svg { display: block; width: 100%; max-width: 330px; margin: 0 auto; }
-  .diagram-block svg text[fill="var(--ink2)"] { fill: #b7c9d8; }
-  .diagram-block p {
-    margin: 7px 4px 0;
-    color: #9eb4c8;
-    font-size: 11px;
-    line-height: 1.55;
-    text-align: center;
-  }
-  .diagram-block p b { color: #dffbf6; font-size: inherit; }
-  .card:not(.law) h2::before { background: #14b8a6; }
-  .ctrl input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(90deg, #63cfc1, #dbe7ee); }
-  .ctrl input[type=range]::-webkit-slider-thumb { background: #0f766e; box-shadow: 0 2px 8px rgba(15,118,110,.42); }
-  .ctrl input[type=range]::-moz-range-thumb { background: #0f766e; }
-  .toggle-row button[aria-pressed="true"] { background: #0f766e; border-color: #0f766e; }
-  .reset-btn:hover { background: #e9fbf8; border-color: #72cfc3; color: #0f766e; }
-  .readout .v.dep { color: #e4571f; }
-  body.is-fullscreen header { position: relative; }
-
-  @media (max-width: 1050px) {
-    .layout.view-swapped { grid-template-columns: 1fr; }
-    .layout.view-swapped .chart-card { order: 2; }
-    .layout.view-swapped .side { order: 1; }
-  }
-  @media (max-width: 680px) {
-    header { padding-top: 18px; }
-    .panel-tools { justify-content: space-between; }
-    .layout, .layout.view-swapped { gap: 14px; }
-    .law-copy { padding: 17px 17px 13px; }
-    .diagram-block { padding-inline: 10px; }
-  }
-
-  /* ページ側の :root は tokens.css への別名を持つ。
-     `統一候補:` が付いた値は他ページとズレているもの。移行段階では
-     見た目を変えないため literal のまま残してある。
-
-     以前はこのファイルに :root が3つ積み重なっており、先頭2つは
-     すべて後勝ちで打ち消されていた（＝効いていなかった）。
-     実効値だけをここに1つにまとめた。 */
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
   :root {
     --curve: var(--t-blue);
-    --accent: var(--t-accent);
-    --extrap: var(--axis);          /* 外挿・参考の線。投影でも見えるよう濃いめ（線種でも区別する）*/
+    --accent: var(--t-orange);
     --ink: var(--t-ink);
     --ink2: var(--t-ink2);
-    --card: var(--t-card);
-    --blue-soft: var(--t-blue-tint);
-    --blue-deep: var(--t-blue-deep);
-
-    /* この教材固有（参考の等温線）。色は1つで、温度は線種と直接ラベルで見分ける */
-    --family: var(--t-ink2);
-
-    --grid: #e8eef7;                /* 統一候補: var(--t-grid) #e8eef6 */
-    --axis: #64748b;                /* 統一候補: var(--t-axis) #9aa8bb */
-    --ink3: #8995a9;                /* 統一候補: var(--t-ink3) #8290a5 */
-    --bg: #f3f6fb;                  /* 統一候補: var(--t-bg) #eef3f9 */
-    --border: #dce4f0;              /* 統一候補: var(--t-line) #d8e1ed */
-    --shadow: 0 12px 32px rgba(28, 50, 87, .08);    /* 統一候補: var(--t-shadow) */
-    --shadow-sm: 0 4px 14px rgba(28, 50, 87, .06);  /* 統一候補: var(--t-shadow-sm) */
+    --family: var(--t-ink2);        /* 参考の等温線。色は1つで、温度は線種と直接ラベルで見分ける */
+    --grid: var(--t-grid);
+    --axis: #64748b;                /* 軸。投影でも見えるよう濃いめ */
+    --extrap: var(--axis);          /* 外挿・参考の線（線種でも区別する）*/
   }
-  body {
-    background:
-      radial-gradient(circle at 8% -10%, rgba(37, 99, 235, .10), transparent 30rem),
-      radial-gradient(circle at 92% 5%, rgba(14, 165, 233, .08), transparent 28rem),
-      var(--bg);
-  }
-  header {
-    position: relative;
-    top: auto;
-    background: rgba(255, 255, 255, .76);
-    border-bottom: 1px solid rgba(220, 228, 240, .8);
-    box-shadow: none;
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-  }
-  header h1 { color: var(--blue-deep); }
-  header h1::before {
-    border: 0;
-    background: var(--blue-soft);
-    color: var(--curve);
-  }
-  .header-subtitle { color: var(--ink2); }
-  .classroom-btn {
-    border-color: var(--border);
-    background: #fff;
-    color: var(--blue-deep);
-    box-shadow: var(--shadow-sm);
-  }
-  .classroom-btn:hover { border-color: #93b4ed; background: var(--blue-soft); color: var(--curve); }
-  .tabs { gap: 6px; }
-  .tabs button {
-    border: 1px solid transparent;
-    border-bottom: 0;
-    background: transparent;
-    color: var(--ink2);
-  }
-  .tabs button:hover { color: var(--curve); background: rgba(237, 244, 255, .8); }
-  .tabs button[aria-selected="true"] {
-    border: 1px solid var(--border);
-    border-bottom: 0;
-    background: var(--bg);
-    color: var(--curve);
-    box-shadow: inset 0 3px 0 var(--curve);
-  }
-  .panel-tools span { color: var(--ink3); }
-  .swap-btn {
-    border-color: var(--border);
-    background: #fff;
-    color: var(--curve);
-    box-shadow: var(--shadow-sm);
-  }
-  .swap-btn:hover { border-color: #93b4ed; background: var(--blue-soft); color: var(--blue-deep); }
-  .layout { grid-template-columns: minmax(0, 1fr) minmax(330px, 405px); }
-  .chart-card {
-    border: 1px solid rgba(210, 221, 236, .9);
-    border-radius: 20px;
-    background: linear-gradient(145deg, #fff 0%, #fbfdff 100%);
-    box-shadow: var(--shadow);
-  }
-  .chart-card::before { color: var(--ink3); }
-  .card {
-    border-color: rgba(210, 221, 236, .88);
-    background: rgba(255, 255, 255, .94);
-    box-shadow: var(--shadow-sm);
-  }
-  .law {
-    border: 1px solid rgba(147, 197, 253, .68);
-    background: linear-gradient(135deg, #f7fbff, #edf5ff);
-    color: #334155;
-    box-shadow: var(--shadow-sm);
-  }
-  .law::after { border-color: rgba(37, 99, 235, .055); }
-  .law b { color: var(--blue-deep); }
-  .law .const-val { background: rgba(255,255,255,.72); color: var(--curve); }
-  .ctrl label .val { padding: 0; border-radius: 0; background: transparent; color: var(--ink); }
-  .ctrl.dep label .val { background: transparent; color: var(--accent); }
-  .readout { border-top: 0; }
-  .diagram-block {
-    border-top-color: var(--border);
-    background: rgba(237, 244, 255, .46);
-  }
-  .diagram-label { color: var(--curve); }
-  .diagram-block p { color: var(--ink2); }
-  .diagram-block p b { color: var(--blue-deep); }
-  .diagram-block svg text[fill="var(--ink2)"] { fill: var(--ink2); }
-  .card:not(.law) h2::before { background: var(--curve); }
-  .ctrl input[type=range] {
-    appearance: auto;
-    -webkit-appearance: auto;
-    height: 22px;
-    accent-color: var(--curve);
-  }
-  .ctrl input[type=range]::-webkit-slider-runnable-track,
-  .ctrl input[type=range]::-webkit-slider-thumb,
-  .ctrl input[type=range]::-moz-range-track,
-  .ctrl input[type=range]::-moz-range-thumb { all: revert; }
-  .toggle-row button[aria-pressed="true"] { background: var(--curve); border-color: var(--curve); }
-  .reset-btn:hover { background: var(--blue-soft); border-color: #93b4ed; color: var(--curve); }
-  .readout .v.dep { color: var(--accent); }
-  .visual-slot { position: relative; width: 100%; }
-  .chart-stage > svg { display: block; width: 100%; height: auto; }
-  .chart-stage > svg[id^="cont-"] { width: 100%; max-width: none; margin: 22px auto; }
-  .diagram-stage > svg { display: block; width: 100%; max-width: 330px; height: auto; margin: 0 auto; }
-  .diagram-stage > svg[id^="cont-"] { width: 230px; max-width: 100%; }
-  .diagram-stage > svg[id^="chart-"] { max-width: 100%; }
-  .visuals-swapped .chart-card::before { content: 'PARTICLE MODEL'; }
-  /* 教師説明用の簡潔表示：模式図以外の解説と計算結果は一時的に隠す */
-  .law-copy,
-  .diagram-label,
-  .diagram-block p,
-  .result-card,
-  .text-only-law { display: none; }
-  .diagram-block { padding: 18px 15px 15px; border-top: 0; background: transparent; }
-  /* 右カラムを圧縮し、縦型模式図へできるだけ高さを渡す */
-  .side .card:not(.law) { padding: 10px 14px; }
-  .side .card:not(.law) h2 { margin-bottom: 4px; font-size: 11px; }
-  .side .ctrl { margin: 5px 0 2px; }
-  .side .ctrl label { margin-bottom: 1px; font-size: 12px; }
-  .side .ctrl label .val { font-size: 12px; }
-  .side .ctrl input[type=range] { height: 16px; }
-  .side .toggle-row { margin-top: 5px; }
-  .side .toggle-row button { padding: 6px 8px; font-size: 11px; }
-  .side .chk { margin-top: 6px; font-size: 11px; }
-  .side .reset-btn {
-    display: block;
-    width: auto;
-    margin: 5px 0 0 auto;
-    padding: 5px 9px;
-    border-radius: 7px;
-    font-size: 11px;
-  }
-  .diagram-block { padding: 8px 10px 6px; }
-
-  @media (max-width: 1050px) {
-    .layout { grid-template-columns: 1fr; }
-  }
-
-  /* 全画面授業モード：ヘッダーを消し、投影面積を図とグラフへ集中する */
-  /* body → main → panel → layout → card → svg を縦に伸ばす鎖。
-     どこか1つでも欠けると、そこから下は内容の高さに戻り、
-     画面の下側が余る。 */
-  body.is-fullscreen {
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-  body.is-fullscreen header { display: none; }
-  body.is-fullscreen main {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 6px 10px 10px;
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  body.is-fullscreen .panel.active {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  body.is-fullscreen .chart-card {
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  /* グラフは .chart-card > .visual-slot.chart-stage > svg の入れ子。
-     間の入れ物も伸ばさないと svg が内容の高さのままになる。 */
-  body.is-fullscreen .chart-card > .visual-slot {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  body.is-fullscreen .chart-card > .visual-slot > svg,
-  body.is-fullscreen .chart-card > svg {
-    flex: 1;
-    min-height: 0;
-    height: 100%;
-  }
-  body.is-fullscreen .panel-tools {
-    min-height: 30px;
-    margin-bottom: 5px;
-  }
-  body.is-fullscreen .layout,
-  body.is-fullscreen .layout.view-swapped {
-    grid-template-columns: minmax(0, 1fr) minmax(320px, 390px);
-    grid-template-rows: minmax(0, 1fr);
-    align-items: stretch;
-    flex: 1;
-    min-height: 0;
-    gap: 10px;
-  }
-  body.is-fullscreen .chart-card { padding: 6px 8px 8px; }
-  body.is-fullscreen .chart-card::before { margin: 0 0 0 3px; }
-  body.is-fullscreen .side { gap: 7px; }
-  body.is-fullscreen .diagram-stage > svg[id^="cont-"] { width: 250px; }
-  body.is-fullscreen .panel.has-diagram .layout,
-  body.is-fullscreen .panel.has-diagram .layout.view-swapped {
-    grid-template-columns: 4fr 1fr;   /* グラフ : 右カラム（模式図＋スライダー）≈ 4 : 1 */
-    grid-template-rows: minmax(0, 1fr);
-    align-items: stretch;
-    gap: 12px;
-  }
-  body.is-fullscreen .panel.has-diagram .chart-card { grid-column: 1; grid-row: 1; min-height: 0; }
-  body.is-fullscreen .panel.has-diagram .side {
-    grid-column: 2; grid-row: 1;
-    display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0;
-  }
-  body.is-fullscreen .panel.has-diagram .side > .law { flex: 0 0 auto; margin: 0; }
-  body.is-fullscreen .panel.has-diagram .side > .card:not(.law):not(.result-card) {
-    flex: 1 1 auto; min-height: 0;
-    display: flex; flex-direction: column; justify-content: flex-start; gap: 7px;
-    padding: 8px 12px; overflow: auto;   /* スライダーは模式図の下・カラム幅に収める */
-  }
-  body.is-fullscreen .panel.has-diagram .side > .card:not(.law):not(.result-card) h2 { display: none; }
-  body.is-fullscreen .panel.has-diagram .side .ctrl,
-  body.is-fullscreen .panel.has-diagram .side .toggle-row,
-  body.is-fullscreen .panel.has-diagram .side .chk,
-  body.is-fullscreen .panel.has-diagram .side .reset-btn { margin-top: 0; margin-bottom: 0; }
-  body.is-fullscreen .panel.has-diagram .diagram-block {
-    display: grid; place-items: center; padding: 2px;
-  }
-  body.is-fullscreen .panel.has-diagram .diagram-stage > svg[id^="cont-"] {
-    width: 100%;
-    height: auto;
-    max-height: 56vh;   /* 模式図の高さを抑え、下にスライダーを収める */
-    margin: 0 auto;
-  }
-  /* スマホ調整：見出し圧縮・タブ小型化・模式図が縦に長くなりすぎないよう高さ制限 */
-  @media (max-width: 560px) {
-    header h1 { font-size: 21px; }
-    .tabs button { padding: 9px 12px; font-size: 13px; }
-    .diagram-block svg { width: auto; max-width: 100%; max-height: 46vh; margin: 0 auto; }
-  }
-  /* 動く粒子 */
-  .gas-btn {
-    min-height: 40px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px;
-    background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
-  }
-  .gas-btn[aria-pressed="true"] { border-color: var(--curve); background: var(--blue-soft); color: var(--curve); }
-  .gas-why {
-    display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px;
-    flex: 0 1 370px; margin-right: auto; color: var(--ink2); font-size: 15px; font-weight: 700;
-  }
-  .gas-why b { color: var(--ink); font-size: 21px; font-variant-numeric: tabular-nums; }
+  body.lab main { padding-bottom: 12px; }
+  .lab-view { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.05fr; gap: 12px; }
+  .lab-view.graph-only { grid-template-columns: 1fr; }
+  .lab-right { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; gap: 12px; }
+  .model-card { background: linear-gradient(#fbfdff, #e9f0f8) !important; }
+  .model-card canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  body.lab .chart-card { padding: 0; }
+  body.lab .chart-card > svg { position: absolute; inset: 0; height: 100%; padding: 8px; }
+  /* 図の選び方：粒子だけ／両方／グラフだけ */
+  main[data-show="model"] .lab-view:not(.graph-only), main[data-show="graph"] .lab-view { grid-template-columns: 1fr; }
+  main[data-show="model"] .lab-view:not(.graph-only) .chart-card, main[data-show="graph"] .model-card { display: none; }
+  /* 粒子だけのときは、圧力の内訳を右の細い列に縦に並べ、容器に高さを渡す */
+  main[data-show="model"] .lab-view:has(.gas-why) { grid-template-columns: minmax(0, 1fr) 230px; }
+  main[data-show="model"] .lab-view:not(.graph-only) .lab-right { grid-template-rows: minmax(0, 1fr); }
+  main[data-show="model"] .lab-view:not(.graph-only) .lab-right:not(:has(.gas-why)) { display: none; }
+  body.no-model .bar-tools { display: none; }
+  /* 当たる回数 × 1回の勢い ＝ 圧力 */
+  .gas-why { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 16px; padding: 10px 14px !important; font-weight: 800; }
+  .gas-why div { text-align: center; }
+  .gas-why small { display: block; color: var(--ink2); font-size: 13px; }
+  .gas-why b { font-size: 26px; line-height: 1.25; font-variant-numeric: tabular-nums; }
   .gas-why b.p { color: var(--curve); }
-  .panel-tools { flex-wrap: wrap; }
-  .panel-tools .gas-why span { color: var(--ink2); font-size: 14px; font-weight: 700; letter-spacing: 0; }
-  .gas-why i { font-style: normal; }
-  .gas-why small { flex-basis: 100%; font-size: 12px; font-weight: 600; }
-  .gas-hits { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; opacity: .75; }
-  .gas-trail { fill: none; stroke: var(--t-red); stroke-width: 1; stroke-linejoin: round; opacity: .7; }
-  .gas-dots.tagging circle:not(:first-child) { opacity: .3; }
+  .gas-why i { font-style: normal; font-size: 22px; color: var(--t-ink3); }
+  .gas-why p { flex-basis: 100%; margin: 0; text-align: center; color: var(--ink2); font-size: 13px; font-weight: 600; }
+  main[data-show="model"] .gas-why { flex-direction: column; flex-wrap: nowrap; }
+  main[data-show="model"] .gas-why p { flex-basis: auto; }
+  .tooltip {
+    position: absolute; z-index: 10; display: none; padding: 8px 11px; border-radius: 10px; pointer-events: none;
+    background: rgba(23, 32, 51, .94); color: #fff; font-size: 14px; line-height: 1.55; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
   /* グラフ内の文字が線と重なっても読めるよう、明示的な stroke 指定がない text に白い縁取り */
   svg text:not([stroke]):not([fill="#fff"]) { paint-order: stroke; stroke: #fff; stroke-width: 2.2px; stroke-linejoin: round; }
+  @media (max-width: 760px) {
+    .lab-view, main[data-show] .lab-view { grid-template-columns: 1fr !important; }
+    .model-card { height: 56vh; min-height: 340px; }
+    .lab-right { grid-template-rows: auto auto; }
+    .chart-card { height: 320px; }
+  }
 </style>
-<link rel="stylesheet" href="site-shell.css">
 </head>
-<body>
+<body class="lab tabs-below">
 <header>
   <div class="header-row">
     <div class="title-block">
       <a class="back-link" href="index.html">← 一覧に戻る</a>
       <h1>気体の法則</h1>
     </div>
-    <button class="classroom-btn site-fullscreen-btn" id="classroom-mode" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+    <div class="bar-tools">
+      <div class="seg" id="showSwitch" role="group" aria-label="表示する図">
+        <button type="button" data-show="model" aria-pressed="false">粒子</button>
+        <button type="button" data-show="both" aria-pressed="true">両方</button>
+        <button type="button" data-show="graph" aria-pressed="false">グラフ</button>
+      </div>
+      <button class="btn" type="button" data-anim="run" aria-pressed="true">一時停止</button>
+      <button class="btn" type="button" data-anim="slow" aria-pressed="false">スロー</button>
+      <button class="btn" type="button" data-anim="tag" aria-pressed="false">1個を追う</button>
+      <button class="btn" type="button" id="boyle-measure" aria-pressed="false">圧縮して測る</button>
+    </div>
+    <button class="site-fullscreen-btn" id="classroom-mode" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
   </div>
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true"  data-tab="boyle">① ボイルの法則</button>
@@ -870,416 +94,288 @@
     <button role="tab" aria-selected="false" data-tab="mixvap">⑨ 混合気体と蒸気圧</button>
   </nav>
 </header>
-<main>
+<main data-show="both">
 
   <!-- ①ボイル -->
   <section class="panel active" id="panel-boyle">
-    <div class="layout">
-      <div class="chart-card" id="chartwrap-boyle">
-        <svg id="chart-boyle" viewBox="0 0 760 480" role="img" aria-label="ボイルの法則 P-Vグラフ"></svg>
-        <div class="tooltip" id="tip-boyle"></div>
+    <div class="lab-view">
+      <div class="card model-card"><canvas id="cont-boyle" role="img" aria-label="ボイルの容器の模式図"></canvas></div>
+      <div class="lab-right">
+        <div class="card chart-card"><svg id="chart-boyle" viewBox="0 0 760 480" role="img" aria-label="ボイルの法則 P-Vグラフ"></svg><div class="tooltip" id="tip-boyle"></div></div>
+        <div class="card gas-why"></div>
       </div>
-      <div class="side">
-        <div class="card law">
-          <div class="law-copy">
-            温度 T と物質量 n が一定のとき<br>
-            <b>PV = 一定</b>（反比例）<br>
-            <span>PV = </span><span class="const-val" id="boyle-const">—</span>
-          </div>
-          <div class="diagram-block">
-            <span class="diagram-label">PARTICLE MODEL</span>
-            <svg id="cont-boyle" viewBox="0 0 300 130" width="100%" role="img" aria-label="ボイルの容器の模式図"></svg>
-            <p>押し縮めると分子密度が上がり、圧力が増える。</p>
-          </div>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>温度 T <span class="val"><span id="boyle-T-val">273</span> K</span></label>
-            <input type="range" id="boyle-T" min="200" max="600" step="1" value="273">
-          </div>
-          <div class="ctrl">
-            <label>物質量 n <span class="val"><span id="boyle-n-val">1.0</span> mol</span></label>
-            <input type="range" id="boyle-n" min="0.5" max="3" step="0.1" value="1">
-          </div>
-          <div class="ctrl">
-            <label>体積 V <span class="val"><span id="boyle-V-val">10.0</span> L</span></label>
-            <input type="range" id="boyle-V" min="2" max="50" step="0.5" value="10">
-          </div>
-          <label class="chk"><input type="checkbox" id="boyle-showfamily" checked> 参考の等温線（他の温度）を表示</label>
-          <button class="reset-btn" data-reset="boyle">初期値</button>
-        </div>
-        <div class="card">
-          <h2>現在の状態</h2>
-          <div class="readout" id="boyle-readout"></div>
-          <p class="note">V を動かすと点が等温線上を移動。T を動かすと等温線そのものが外側／内側へ移る。</p>
-        </div>
+    </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label for="boyle-T">温度 T <span class="val"><span id="boyle-T-val">273</span> K</span></label>
+        <input type="range" id="boyle-T" min="200" max="600" step="1" value="273">
       </div>
+      <div class="ctrl">
+        <label for="boyle-n">物質量 n <span class="val"><span id="boyle-n-val">1.0</span> mol</span></label>
+        <input type="range" id="boyle-n" min="0.5" max="3" step="0.1" value="1">
+      </div>
+      <div class="ctrl">
+        <label for="boyle-V">体積 V <span class="val"><span id="boyle-V-val">10.0</span> L</span></label>
+        <input type="range" id="boyle-V" min="2" max="50" step="0.5" value="10">
+      </div>
+      <label class="chk"><input type="checkbox" id="boyle-showfamily" checked> 参考の等温線（他の温度）を表示</label>
+      <button class="btn reset-btn" type="button" data-reset="boyle">初期値</button>
+    </div>
+    <div class="memo" hidden>
+      <div>温度 T と物質量 n が一定のとき<br><b>PV = 一定</b>（反比例）<br><span>PV = </span><span class="const-val" id="boyle-const">—</span></div>
+      <div class="readout" id="boyle-readout"></div>
+      <p class="note">V を動かすと点が等温線上を移動。T を動かすと等温線そのものが外側／内側へ移る。</p>
     </div>
   </section>
 
   <!-- ②シャルル -->
   <section class="panel" id="panel-charles">
-    <div class="layout">
-      <div class="chart-card" id="chartwrap-charles">
-        <svg id="chart-charles" viewBox="0 0 760 480" role="img" aria-label="シャルルの法則 V-Tグラフ"></svg>
-        <div class="tooltip" id="tip-charles"></div>
+    <div class="lab-view">
+      <div class="card model-card"><canvas id="cont-charles" role="img" aria-label="シャルルの容器の模式図"></canvas></div>
+      <div class="lab-right">
+        <div class="card chart-card"><svg id="chart-charles" viewBox="0 0 760 480" role="img" aria-label="シャルルの法則 V-Tグラフ"></svg><div class="tooltip" id="tip-charles"></div></div>
+        <div class="card gas-why"></div>
       </div>
-      <div class="side">
-        <div class="card law">
-          <div class="law-copy">
-            圧力 P と物質量 n が一定のとき<br>
-            <b>V / T = 一定</b>（絶対温度に比例）<br>
-            <span>V/T = </span><span class="const-val" id="charles-const">—</span>
-          </div>
-          <div class="diagram-block">
-            <span class="diagram-label">PARTICLE MODEL</span>
-            <svg id="cont-charles" viewBox="0 0 300 130" width="100%" role="img" aria-label="シャルルの容器の模式図"></svg>
-            <p>圧力一定のまま温めると、ピストンが動いて体積が増える。</p>
-          </div>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>圧力 P <span class="val"><span id="charles-P-val">1.01</span> ×10⁵ Pa</span></label>
-            <input type="range" id="charles-P" min="0.5" max="3" step="0.01" value="1.01">
-          </div>
-          <div class="ctrl">
-            <label>物質量 n <span class="val"><span id="charles-n-val">1.0</span> mol</span></label>
-            <input type="range" id="charles-n" min="0.5" max="3" step="0.1" value="1">
-          </div>
-          <div class="ctrl">
-            <label>温度 T <span class="val"><span id="charles-T-val">273</span> K</span></label>
-            <input type="range" id="charles-T" min="100" max="600" step="1" value="273">
-          </div>
-          <div class="toggle-row" role="group" aria-label="温度軸の単位">
-            <button id="charles-unit-K" aria-pressed="true">K（絶対温度）</button>
-            <button id="charles-unit-C" aria-pressed="false">℃（セ氏）</button>
-          </div>
-          <button class="reset-btn" data-reset="charles">初期値</button>
-        </div>
-        <div class="card">
-          <h2>現在の状態</h2>
-          <div class="readout" id="charles-readout"></div>
-          <p class="note">破線は外挿。直線を伸ばすと <b>−273 ℃（絶対零度）で V = 0</b> に向かう。℃表示に切り替えると軸の原点の意味が変わるのに注目。</p>
-        </div>
+    </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label for="charles-P">圧力 P <span class="val"><span id="charles-P-val">1.01</span> ×10⁵ Pa</span></label>
+        <input type="range" id="charles-P" min="0.5" max="3" step="0.01" value="1.01">
       </div>
+      <div class="ctrl">
+        <label for="charles-n">物質量 n <span class="val"><span id="charles-n-val">1.0</span> mol</span></label>
+        <input type="range" id="charles-n" min="0.5" max="3" step="0.1" value="1">
+      </div>
+      <div class="ctrl">
+        <label for="charles-T">温度 T <span class="val"><span id="charles-T-val">273</span> K</span></label>
+        <input type="range" id="charles-T" min="100" max="600" step="1" value="273">
+      </div>
+      <div class="seg" role="group" aria-label="温度軸の単位">
+        <button id="charles-unit-K" aria-pressed="true">K（絶対温度）</button>
+        <button id="charles-unit-C" aria-pressed="false">℃（セ氏）</button>
+      </div>
+      <button class="btn reset-btn" type="button" data-reset="charles">初期値</button>
+    </div>
+    <div class="memo" hidden>
+      <div>圧力 P と物質量 n が一定のとき<br><b>V / T = 一定</b>（絶対温度に比例）<br><span>V/T = </span><span class="const-val" id="charles-const">—</span></div>
+      <div class="readout" id="charles-readout"></div>
+      <p class="note">破線は外挿。直線を伸ばすと <b>−273 ℃（絶対零度）で V = 0</b> に向かう。℃表示に切り替えると軸の原点の意味が変わるのに注目。</p>
     </div>
   </section>
 
   <!-- ③ゲイリュサック -->
   <section class="panel" id="panel-gaylussac">
-    <div class="layout">
-      <div class="chart-card" id="chartwrap-gaylussac">
-        <svg id="chart-gaylussac" viewBox="0 0 760 480" role="img" aria-label="ゲイリュサックの法則 P-Tグラフ"></svg>
-        <div class="tooltip" id="tip-gaylussac"></div>
+    <div class="lab-view">
+      <div class="card model-card"><canvas id="cont-gaylussac" role="img" aria-label="ゲイリュサックの容器の模式図"></canvas></div>
+      <div class="lab-right">
+        <div class="card chart-card"><svg id="chart-gaylussac" viewBox="0 0 760 480" role="img" aria-label="ゲイリュサックの法則 P-Tグラフ"></svg><div class="tooltip" id="tip-gaylussac"></div></div>
+        <div class="card gas-why"></div>
       </div>
-      <div class="side">
-        <div class="card law">
-          <div class="law-copy">
-            体積 V と物質量 n が一定のとき<br>
-            <b>P / T = 一定</b>（絶対温度に比例）<br>
-            <span>P/T = </span><span class="const-val" id="gaylussac-const">—</span>
-          </div>
-          <div class="diagram-block">
-            <span class="diagram-label">PARTICLE MODEL</span>
-            <svg id="cont-gaylussac" viewBox="0 0 300 130" width="100%" role="img" aria-label="ゲイリュサックの容器の模式図"></svg>
-            <p>体積を固定して温めると、分子の衝突が激しくなり圧力が増える。</p>
-          </div>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>体積 V <span class="val"><span id="gaylussac-V-val">10.0</span> L</span></label>
-            <input type="range" id="gaylussac-V" min="5" max="50" step="0.5" value="10">
-          </div>
-          <div class="ctrl">
-            <label>物質量 n <span class="val"><span id="gaylussac-n-val">1.0</span> mol</span></label>
-            <input type="range" id="gaylussac-n" min="0.5" max="3" step="0.1" value="1">
-          </div>
-          <div class="ctrl">
-            <label>温度 T <span class="val"><span id="gaylussac-T-val">273</span> K</span></label>
-            <input type="range" id="gaylussac-T" min="100" max="600" step="1" value="273">
-          </div>
-          <div class="toggle-row" role="group" aria-label="温度軸の単位">
-            <button id="gaylussac-unit-K" aria-pressed="true">K（絶対温度）</button>
-            <button id="gaylussac-unit-C" aria-pressed="false">℃（セ氏）</button>
-          </div>
-          <button class="reset-btn" data-reset="gaylussac">初期値</button>
-        </div>
-        <div class="card">
-          <h2>現在の状態</h2>
-          <div class="readout" id="gaylussac-readout"></div>
-          <p class="note">密閉容器（V一定）を温めると圧力が絶対温度に比例して上がる。−273 ℃ で P = 0 に外挿される。</p>
-        </div>
+    </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label for="gaylussac-V">体積 V <span class="val"><span id="gaylussac-V-val">10.0</span> L</span></label>
+        <input type="range" id="gaylussac-V" min="5" max="50" step="0.5" value="10">
       </div>
+      <div class="ctrl">
+        <label for="gaylussac-n">物質量 n <span class="val"><span id="gaylussac-n-val">1.0</span> mol</span></label>
+        <input type="range" id="gaylussac-n" min="0.5" max="3" step="0.1" value="1">
+      </div>
+      <div class="ctrl">
+        <label for="gaylussac-T">温度 T <span class="val"><span id="gaylussac-T-val">273</span> K</span></label>
+        <input type="range" id="gaylussac-T" min="100" max="600" step="1" value="273">
+      </div>
+      <div class="seg" role="group" aria-label="温度軸の単位">
+        <button id="gaylussac-unit-K" aria-pressed="true">K（絶対温度）</button>
+        <button id="gaylussac-unit-C" aria-pressed="false">℃（セ氏）</button>
+      </div>
+      <button class="btn reset-btn" type="button" data-reset="gaylussac">初期値</button>
+    </div>
+    <div class="memo" hidden>
+      <div>体積 V と物質量 n が一定のとき<br><b>P / T = 一定</b>（絶対温度に比例）<br><span>P/T = </span><span class="const-val" id="gaylussac-const">—</span></div>
+      <div class="readout" id="gaylussac-readout"></div>
+      <p class="note">密閉容器（V一定）を温めると圧力が絶対温度に比例して上がる。−273 ℃ で P = 0 に外挿される。</p>
     </div>
   </section>
 
   <!-- ④理想気体 -->
   <section class="panel" id="panel-ideal">
-    <div class="layout">
-      <div class="chart-card" id="chartwrap-ideal">
-        <svg id="chart-ideal" viewBox="0 0 760 480" role="img" aria-label="理想気体の状態方程式 P-Vグラフ"></svg>
-        <div class="tooltip" id="tip-ideal"></div>
+    <div class="lab-view">
+      <div class="card model-card"><canvas id="cont-ideal" role="img" aria-label="理想気体の容器の模式図"></canvas></div>
+      <div class="lab-right">
+        <div class="card chart-card"><svg id="chart-ideal" viewBox="0 0 760 480" role="img" aria-label="理想気体の状態方程式 P-Vグラフ"></svg><div class="tooltip" id="tip-ideal"></div></div>
+        <div class="card gas-why"></div>
       </div>
-      <div class="side">
-        <div class="card law">
-          <div class="law-copy">
-            <b>PV = nRT</b>　（R = 8.31×10³ Pa·L/(K·mol)）<br>
-            n・T・V を決めると P が決まる：<br>
-            <span>P = nRT / V = </span><span class="const-val" id="ideal-P-big">—</span>
-          </div>
-          <div class="diagram-block">
-            <span class="diagram-label">PARTICLE MODEL</span>
-            <svg id="cont-ideal" viewBox="0 0 300 130" width="100%" role="img" aria-label="理想気体の容器の模式図"></svg>
-            <p>体積・分子数・温度・圧力の4量を一つのモデルで観察。</p>
-          </div>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>物質量 n <span class="val"><span id="ideal-n-val">1.0</span> mol</span></label>
-            <input type="range" id="ideal-n" min="0.1" max="3" step="0.1" value="1">
-          </div>
-          <div class="ctrl">
-            <label>温度 T <span class="val"><span id="ideal-T-val">273</span> K</span></label>
-            <input type="range" id="ideal-T" min="100" max="600" step="1" value="273">
-          </div>
-          <div class="ctrl">
-            <label>体積 V <span class="val"><span id="ideal-V-val">10.0</span> L</span></label>
-            <input type="range" id="ideal-V" min="1" max="50" step="0.5" value="10">
-          </div>
-          <button class="reset-btn" data-reset="ideal">初期値</button>
-        </div>
-        <div class="card">
-          <h2>検算</h2>
-          <div class="readout" id="ideal-readout"></div>
-          <p class="note">どの状態でも PV ÷ (nT) = R = 8.31×10³ になることを確認できる。</p>
-        </div>
+    </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label for="ideal-n">物質量 n <span class="val"><span id="ideal-n-val">1.0</span> mol</span></label>
+        <input type="range" id="ideal-n" min="0.1" max="3" step="0.1" value="1">
       </div>
+      <div class="ctrl">
+        <label for="ideal-T">温度 T <span class="val"><span id="ideal-T-val">273</span> K</span></label>
+        <input type="range" id="ideal-T" min="100" max="600" step="1" value="273">
+      </div>
+      <div class="ctrl">
+        <label for="ideal-V">体積 V <span class="val"><span id="ideal-V-val">10.0</span> L</span></label>
+        <input type="range" id="ideal-V" min="1" max="50" step="0.5" value="10">
+      </div>
+      <button class="btn reset-btn" type="button" data-reset="ideal">初期値</button>
+    </div>
+    <div class="memo" hidden>
+      <div><b>PV = nRT</b>　（R = 8.31×10³ Pa·L/(K·mol)）<br>n・T・V を決めると P が決まる：<br><span>P = nRT / V = </span><span class="const-val" id="ideal-P-big">—</span></div>
+      <div class="readout" id="ideal-readout"></div>
+      <p class="note">どの状態でも PV ÷ (nT) = R = 8.31×10³ になることを確認できる。</p>
     </div>
   </section>
 
   <!-- ⑤ボイル＋蒸気圧 -->
   <section class="panel" id="panel-boylevap">
-    <div class="layout">
-      <div class="chart-card" id="chartwrap-boylevap">
-        <svg id="chart-boylevap" viewBox="0 0 760 480" role="img" aria-label="蒸気圧を考慮したボイルの法則 P-Vグラフ"></svg>
-        <div class="tooltip" id="tip-boylevap"></div>
+    <div class="lab-view">
+      <div class="card model-card"><canvas id="cont-bvap" role="img" aria-label="ボイル＋蒸気圧の容器の模式図"></canvas></div>
+      <div class="lab-right">
+        <div class="card chart-card"><svg id="chart-boylevap" viewBox="0 0 760 480" role="img" aria-label="蒸気圧を考慮したボイルの法則 P-Vグラフ"></svg><div class="tooltip" id="tip-boylevap"></div></div>
       </div>
-      <div class="side">
-        <div class="card law">
-          <div class="law-copy">
-            水蒸気を一定温度 T で圧縮する。<br>
-            圧力が<b>飽和蒸気圧 P<sub>sat</sub></b> に達すると凝縮が始まり、<br>
-            以降は圧力一定のまま液体になっていく。<br>
-            <span>P<sub>sat</sub>(T) = </span><span class="const-val" id="bvap-psat">—</span>
-          </div>
-          <div class="diagram-block">
-            <span class="diagram-label">PHASE MODEL</span>
-            <svg id="cont-bvap" class="fig-svg" viewBox="0 0 300 130" role="img" aria-label="ボイル＋蒸気圧の容器の模式図"></svg>
-            <p>青い部分＝<b>液体</b>。高さは実体積ではなく液化した割合を表す。</p>
-          </div>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>温度 T <span class="val"><span id="bvap-T-val">100</span> ℃</span></label>
-            <input type="range" id="bvap-T" min="60" max="160" step="1" value="100">
-          </div>
-          <div class="ctrl">
-            <label>物質量 n <span class="val"><span id="bvap-n-val">1.0</span> mol</span></label>
-            <input type="range" id="bvap-n" min="0.5" max="3" step="0.1" value="1">
-          </div>
-          <div class="ctrl">
-            <label>体積 V <span class="val"><span id="bvap-V-val">40.0</span> L</span></label>
-            <input type="range" id="bvap-V" min="2" max="50" step="0.5" value="40">
-          </div>
-          <button class="reset-btn" data-reset="boylevap">初期値</button>
-        </div>
-        <div class="card">
-          <h2>現在の状態</h2>
-          <div class="readout" id="bvap-readout"></div>
-          <p class="note">V を小さくして圧力が P<sub>sat</sub> に届くとグラフが水平になり（凝縮）、気体と液体が共存する。破線＝P<sub>sat</sub>。</p>
-        </div>
+    </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label for="bvap-T">温度 T <span class="val"><span id="bvap-T-val">100</span> ℃</span></label>
+        <input type="range" id="bvap-T" min="60" max="160" step="1" value="100">
       </div>
+      <div class="ctrl">
+        <label for="bvap-n">物質量 n <span class="val"><span id="bvap-n-val">1.0</span> mol</span></label>
+        <input type="range" id="bvap-n" min="0.5" max="3" step="0.1" value="1">
+      </div>
+      <div class="ctrl">
+        <label for="bvap-V">体積 V <span class="val"><span id="bvap-V-val">40.0</span> L</span></label>
+        <input type="range" id="bvap-V" min="2" max="50" step="0.5" value="40">
+      </div>
+      <button class="btn reset-btn" type="button" data-reset="boylevap">初期値</button>
+    </div>
+    <div class="memo" hidden>
+      <div>水蒸気を一定温度 T で圧縮する。<br>圧力が<b>飽和蒸気圧 P<sub>sat</sub></b> に達すると凝縮が始まり、<br>以降は圧力一定のまま液体になっていく。<br><span>P<sub>sat</sub>(T) = </span><span class="const-val" id="bvap-psat">—</span></div>
+      <div class="readout" id="bvap-readout"></div>
+      <p class="note">V を小さくして圧力が P<sub>sat</sub> に届くとグラフが水平になり（凝縮）、気体と液体が共存する。破線＝P<sub>sat</sub>。</p>
     </div>
   </section>
 
   <!-- ⑥シャルル＋蒸気圧 -->
   <section class="panel" id="panel-charlesvap">
-    <div class="layout">
-      <div class="chart-card" id="chartwrap-charlesvap">
-        <svg id="chart-charlesvap" viewBox="0 0 760 480" role="img" aria-label="蒸気圧を考慮したシャルルの法則 V-Tグラフ"></svg>
-        <div class="tooltip" id="tip-charlesvap"></div>
+    <div class="lab-view graph-only">
+      <div class="lab-right">
+        <div class="card chart-card"><svg id="chart-charlesvap" viewBox="0 0 760 480" role="img" aria-label="蒸気圧を考慮したシャルルの法則 V-Tグラフ"></svg><div class="tooltip" id="tip-charlesvap"></div></div>
       </div>
-      <div class="side">
-        <div class="card law">
-          水を一定圧力 P で加熱する。<br>
-          <b>沸点 T<sub>b</sub></b>（P<sub>sat</sub>=P となる温度）で気化して<br>
-          体積が一気に増える。以降は気体としてシャルルの法則に従う。<br>
-          <span>沸点 T<sub>b</sub> = </span><span class="const-val" id="cvap-tb">—</span>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>圧力 P <span class="val"><span id="cvap-P-val">1.01</span> ×10⁵ Pa</span></label>
-            <input type="range" id="cvap-P" min="0.5" max="3" step="0.01" value="1.01">
-          </div>
-          <div class="ctrl">
-            <label>物質量 n <span class="val"><span id="cvap-n-val">1.0</span> mol</span></label>
-            <input type="range" id="cvap-n" min="0.5" max="3" step="0.1" value="1">
-          </div>
-          <div class="ctrl">
-            <label>温度 T <span class="val"><span id="cvap-T-val">373</span> K</span></label>
-            <input type="range" id="cvap-T" min="273" max="520" step="1" value="373">
-          </div>
-          <button class="reset-btn" data-reset="charlesvap">初期値</button>
-        </div>
-        <div class="card">
-          <h2>現在の状態</h2>
-          <div class="readout" id="cvap-readout"></div>
-          <p class="note">圧力 P を上げると沸点 T<sub>b</sub> が上がる（圧力なべの原理）。破線は気体のシャルルの法則を 0 K へ外挿した線。</p>
-        </div>
+    </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label for="cvap-P">圧力 P <span class="val"><span id="cvap-P-val">1.01</span> ×10⁵ Pa</span></label>
+        <input type="range" id="cvap-P" min="0.5" max="3" step="0.01" value="1.01">
       </div>
+      <div class="ctrl">
+        <label for="cvap-n">物質量 n <span class="val"><span id="cvap-n-val">1.0</span> mol</span></label>
+        <input type="range" id="cvap-n" min="0.5" max="3" step="0.1" value="1">
+      </div>
+      <div class="ctrl">
+        <label for="cvap-T">温度 T <span class="val"><span id="cvap-T-val">373</span> K</span></label>
+        <input type="range" id="cvap-T" min="273" max="520" step="1" value="373">
+      </div>
+      <button class="btn reset-btn" type="button" data-reset="charlesvap">初期値</button>
+    </div>
+    <div class="memo" hidden>
+      <div>水を一定圧力 P で加熱する。<br><b>沸点 T<sub>b</sub></b>（P<sub>sat</sub>=P となる温度）で気化して<br>体積が一気に増える。以降は気体としてシャルルの法則に従う。<br><span>沸点 T<sub>b</sub> = </span><span class="const-val" id="cvap-tb">—</span></div>
+      <div class="readout" id="cvap-readout"></div>
+      <p class="note">圧力 P を上げると沸点 T<sub>b</sub> が上がる（圧力なべの原理）。破線は気体のシャルルの法則を 0 K へ外挿した線。</p>
     </div>
   </section>
 
   <!-- ⑦圧縮係数 Z–P -->
   <section class="panel" id="panel-z">
-    <div class="layout">
-      <div class="chart-card" id="chartwrap-z">
-        <svg id="chart-z" viewBox="0 0 760 480" role="img" aria-label="圧縮係数 Z と圧力 P の関係"></svg>
-        <div class="tooltip" id="tip-z"></div>
+    <div class="lab-view graph-only">
+      <div class="lab-right">
+        <div class="card chart-card"><svg id="chart-z" viewBox="0 0 760 480" role="img" aria-label="圧縮係数 Z と圧力 P の関係"></svg><div class="tooltip" id="tip-z"></div></div>
       </div>
-      <div class="side">
-        <div class="card law">
-          <b>圧縮係数 Z = PV / (nRT)</b><br>
-          理想気体なら Z = 1（破線）。実在気体は分子間引力（Z&lt;1）と<br>
-          分子自身の体積（Z&gt;1）でずれる。van der Waals 式で計算。<br>
-          <span>現在の Z = </span><span class="const-val" id="z-zval">—</span>
-        </div>
-        <div class="card">
-          <h2>気体を選ぶ</h2>
-          <div class="toggle-row" id="z-gasrow" role="group" aria-label="気体の種類"></div>
-          <label class="chk"><input type="checkbox" id="z-all"> 全部の気体を重ねて比べる（H₂・N₂・CH₄・CO₂）</label>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>温度 T <span class="val"><span id="z-T-val">273</span> K</span></label>
-            <input type="range" id="z-T" min="200" max="1000" step="1" value="273">
-          </div>
-          <div class="ctrl dep">
-            <label>圧力 P（測定点） <span class="val" id="z-P-val">2.0×10⁷ Pa</span></label>
-            <input type="range" id="z-P" min="2000000" max="100000000" step="2000000" value="20000000">
-          </div>
-          <button class="reset-btn" data-reset="z">初期値</button>
-        </div>
-        <div class="card">
-          <h2>読み取り</h2>
-          <div class="readout" id="z-readout"></div>
-          <p class="note">ふだんは選んだ気体だけを表示。「全部の気体を重ねて比べる」で同じ温度の H₂・N₂・CH₄・CO₂ を重ね、選んだ気体を太線にする。ボイル温度 T<sub>B</sub> より高い温度だと Z は最初から 1 以上、低いと一度 1 未満に下がる。理想気体は常に Z = 1。</p>
-        </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="z-gasrow" role="group" aria-label="気体の種類"></div>
+      <label class="chk"><input type="checkbox" id="z-all"> 全部の気体を重ねて比べる（H₂・N₂・CH₄・CO₂）</label>
+      <div class="ctrl">
+        <label for="z-T">温度 T <span class="val"><span id="z-T-val">273</span> K</span></label>
+        <input type="range" id="z-T" min="200" max="1000" step="1" value="273">
       </div>
+      <div class="ctrl">
+        <label for="z-P">圧力 P（測定点） <span class="val" id="z-P-val">2.0×10⁷ Pa</span></label>
+        <input type="range" id="z-P" min="2000000" max="100000000" step="2000000" value="20000000">
+      </div>
+      <button class="btn reset-btn" type="button" data-reset="z">初期値</button>
+    </div>
+    <div class="memo" hidden>
+      <div><b>圧縮係数 Z = PV / (nRT)</b><br>理想気体なら Z = 1（破線）。実在気体は分子間引力（Z&lt;1）と<br>分子自身の体積（Z&gt;1）でずれる。van der Waals 式で計算。<br><span>現在の Z = </span><span class="const-val" id="z-zval">—</span></div>
+      <div class="readout" id="z-readout"></div>
+      <p class="note">ふだんは選んだ気体だけを表示。「全部の気体を重ねて比べる」で同じ温度の H₂・N₂・CH₄・CO₂ を重ね、選んだ気体を太線にする。ボイル温度 T<sub>B</sub> より高い温度だと Z は最初から 1 以上、低いと一度 1 未満に下がる。理想気体は常に Z = 1。</p>
     </div>
   </section>
 
   <!-- ⑧ゲイリュサック＋蒸気圧 -->
   <section class="panel" id="panel-gvap">
-    <div class="layout">
-      <div class="chart-card" id="chartwrap-gvap">
-        <svg id="chart-gvap" viewBox="0 0 760 480" role="img" aria-label="蒸気圧を考慮したゲイリュサックの法則 P-Tグラフ"></svg>
-        <div class="tooltip" id="tip-gvap"></div>
+    <div class="lab-view">
+      <div class="card model-card"><canvas id="cont-gvap" role="img" aria-label="ゲイリュサック＋蒸気圧の容器の模式図"></canvas></div>
+      <div class="lab-right">
+        <div class="card chart-card"><svg id="chart-gvap" viewBox="0 0 760 480" role="img" aria-label="蒸気圧を考慮したゲイリュサックの法則 P-Tグラフ"></svg><div class="tooltip" id="tip-gvap"></div></div>
       </div>
-      <div class="side">
-        <div class="card law">
-          <div class="law-copy">
-            水を<b>体積一定</b>の密閉容器で加熱する。<br>
-            液体があるうちは圧力 = 飽和蒸気圧 P<sub>sat</sub>(T)（急な曲線）。<br>
-            液体が尽きると気体のゲイリュサック則 P = nRT/V（直線）に乗る。<br>
-            <span>P<sub>sat</sub>(T) = </span><span class="const-val" id="gvap-psat">—</span>
-          </div>
-          <div class="diagram-block">
-            <span class="diagram-label">PHASE MODEL</span>
-            <svg id="cont-gvap" class="fig-svg" viewBox="0 0 300 130" role="img" aria-label="ゲイリュサック＋蒸気圧の容器の模式図"></svg>
-            <p>体積を固定して加熱。液体が蒸発するにつれて圧力が上がる。</p>
-          </div>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>体積 V <span class="val"><span id="gvap-V-val">10.0</span> L</span></label>
-            <input type="range" id="gvap-V" min="5" max="50" step="0.5" value="10">
-          </div>
-          <div class="ctrl">
-            <label>物質量 n <span class="val"><span id="gvap-n-val">1.0</span> mol</span></label>
-            <input type="range" id="gvap-n" min="0.5" max="3" step="0.1" value="1">
-          </div>
-          <div class="ctrl">
-            <label>温度 T <span class="val"><span id="gvap-T-val">373</span> K</span></label>
-            <input type="range" id="gvap-T" min="273" max="500" step="1" value="373">
-          </div>
-          <button class="reset-btn" data-reset="gvap">初期値</button>
-        </div>
-        <div class="card">
-          <h2>現在の状態</h2>
-          <div class="readout" id="gvap-readout"></div>
-          <p class="note">破線＝凝縮しない場合の理論ゲイリュサック（0 K を通る直線）。実線は低温側で蒸気圧曲線に沿って緩やかに、液体が尽きると直線に切り替わる。</p>
-        </div>
+    </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label for="gvap-V">体積 V <span class="val"><span id="gvap-V-val">10.0</span> L</span></label>
+        <input type="range" id="gvap-V" min="5" max="50" step="0.5" value="10">
       </div>
+      <div class="ctrl">
+        <label for="gvap-n">物質量 n <span class="val"><span id="gvap-n-val">1.0</span> mol</span></label>
+        <input type="range" id="gvap-n" min="0.5" max="3" step="0.1" value="1">
+      </div>
+      <div class="ctrl">
+        <label for="gvap-T">温度 T <span class="val"><span id="gvap-T-val">373</span> K</span></label>
+        <input type="range" id="gvap-T" min="273" max="500" step="1" value="373">
+      </div>
+      <button class="btn reset-btn" type="button" data-reset="gvap">初期値</button>
+    </div>
+    <div class="memo" hidden>
+      <div>水を<b>体積一定</b>の密閉容器で加熱する。<br>液体があるうちは圧力 = 飽和蒸気圧 P<sub>sat</sub>(T)（急な曲線）。<br>液体が尽きると気体のゲイリュサック則 P = nRT/V（直線）に乗る。<br><span>P<sub>sat</sub>(T) = </span><span class="const-val" id="gvap-psat">—</span></div>
+      <div class="readout" id="gvap-readout"></div>
+      <p class="note">破線＝凝縮しない場合の理論ゲイリュサック（0 K を通る直線）。実線は低温側で蒸気圧曲線に沿って緩やかに、液体が尽きると直線に切り替わる。</p>
     </div>
   </section>
 
   <!-- ⑨混合気体と蒸気圧 -->
   <section class="panel" id="panel-mixvap">
-    <div class="layout">
-      <div class="chart-card" id="chartwrap-mixvap">
-        <svg id="chart-mixvap" viewBox="0 0 760 480" role="img" aria-label="窒素と水の混合気体を圧縮したときの分圧と全圧のP-Vグラフ"></svg>
-        <div class="tooltip" id="tip-mixvap"></div>
+    <div class="lab-view">
+      <div class="card model-card"><canvas id="cont-mix" role="img" aria-label="窒素と水の混合気体の容器の模式図"></canvas></div>
+      <div class="lab-right">
+        <div class="card chart-card"><svg id="chart-mixvap" viewBox="0 0 760 480" role="img" aria-label="窒素と水の混合気体を圧縮したときの分圧と全圧のP-Vグラフ"></svg><div class="tooltip" id="tip-mixvap"></div></div>
       </div>
-      <div class="side">
-        <div class="card law">
-          <div class="law-copy">
-            N₂ と水を同じ容器に入れ、温度一定で圧縮する。<br>
-            N₂ の分圧はボイルの法則どおりに上がる。<br>
-            水の分圧は<b>飽和蒸気圧</b>に届くと一定になり、残りは液体になる。<br>
-            全圧 P = P<sub>N₂</sub> ＋ P<sub>H₂O</sub><br>
-            <span>飽和蒸気圧 = </span><span class="const-val" id="mix-psat">—</span>
-          </div>
-          <div class="diagram-block">
-            <span class="diagram-label">PHASE MODEL</span>
-            <svg id="cont-mix" class="fig-svg" viewBox="0 0 300 130" role="img" aria-label="窒素と水の混合気体の容器の模式図"></svg>
-            <p>緑の粒＝N₂、青緑の粒＝水蒸気（グラフの線と同じ色）、青い部分＝<b>液体の水</b>。青の高さは液体になった割合の目安で、実体積ではない。</p>
-          </div>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>温度 t <span class="val"><span id="mix-T-val">57</span> ℃</span></label>
-            <input type="range" id="mix-T" min="20" max="100" step="1" value="57">
-          </div>
-          <div class="ctrl">
-            <label>N₂ の物質量 <span class="val"><span id="mix-nN-val">0.080</span> mol</span></label>
-            <input type="range" id="mix-nN" min="0.02" max="0.25" step="0.01" value="0.08">
-          </div>
-          <div class="ctrl">
-            <label>水の物質量 <span class="val"><span id="mix-nW-val">0.100</span> mol</span></label>
-            <input type="range" id="mix-nW" min="0.02" max="0.25" step="0.01" value="0.1">
-          </div>
-          <div class="ctrl">
-            <label>体積 V <span class="val"><span id="mix-V-val">25.0</span> L</span></label>
-            <input type="range" id="mix-V" min="5" max="30" step="0.5" value="25">
-          </div>
-          <button class="reset-btn" data-reset="mixvap">初期値</button>
-        </div>
-        <div class="card">
-          <h2>現在の状態</h2>
-          <div class="readout" id="mix-readout"></div>
-          <p class="note">V を小さくすると、点線の体積で水の分圧が飽和蒸気圧に届き、水の凝縮が始まる。そこから先は水の分圧が一定になり、全圧の増え方は N₂ の分だけになる。液体の水の体積は無視している（入試と同じ扱い）。</p>
-        </div>
+    </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label for="mix-T">温度 t <span class="val"><span id="mix-T-val">57</span> ℃</span></label>
+        <input type="range" id="mix-T" min="20" max="100" step="1" value="57">
       </div>
+      <div class="ctrl">
+        <label for="mix-nN">N₂ の物質量 <span class="val"><span id="mix-nN-val">0.080</span> mol</span></label>
+        <input type="range" id="mix-nN" min="0.02" max="0.25" step="0.01" value="0.08">
+      </div>
+      <div class="ctrl">
+        <label for="mix-nW">水の物質量 <span class="val"><span id="mix-nW-val">0.100</span> mol</span></label>
+        <input type="range" id="mix-nW" min="0.02" max="0.25" step="0.01" value="0.1">
+      </div>
+      <div class="ctrl">
+        <label for="mix-V">体積 V <span class="val"><span id="mix-V-val">25.0</span> L</span></label>
+        <input type="range" id="mix-V" min="5" max="30" step="0.5" value="25">
+      </div>
+      <button class="btn reset-btn" type="button" data-reset="mixvap">初期値</button>
+    </div>
+    <div class="memo" hidden>
+      <div>N₂ と水を同じ容器に入れ、温度一定で圧縮する。<br>N₂ の分圧はボイルの法則どおりに上がる。<br>水の分圧は<b>飽和蒸気圧</b>に届くと一定になり、残りは液体になる。<br>全圧 P = P<sub>N₂</sub> ＋ P<sub>H₂O</sub><br><span>飽和蒸気圧 = </span><span class="const-val" id="mix-psat">—</span></div>
+      <div class="readout" id="mix-readout"></div>
+      <p class="note">V を小さくすると、点線の体積で水の分圧が飽和蒸気圧に届き、水の凝縮が始まる。そこから先は水の分圧が一定になり、全圧の増え方は N₂ の分だけになる。液体の水の体積は無視している（入試と同じ扱い）。</p>
     </div>
   </section>
 
@@ -1308,11 +404,20 @@ const cToK = c => c + T0;
 const fmtC = k => nf(kToC(k), 0);
 
 // グラフの枠・目盛り・折れ線・ラベルの重なり回避・ホバーは chart2d.js
-const W = 760, H = 480;
-const FRAME = { W, H, margin: { l: 78, r: 24, t: 24, b: 62 } };
+Chart2D.defaults.minPx = 14;   // 投影で読めるよう、グラフの文字は画面上で14px以上にする
+const FRAME = { margin: { l: 88, r: 26, t: 26, b: 72 }, fontTick: 18, fontLabel: 19 };
+// 座標の広さをカードの縦横比に合わせ、余白を出さない。横760・縦420〜760を基本にし、横長のカードでは横を広げる
+function frameSize(svg) {
+  const w = svg.clientWidth - 16, h = svg.clientHeight - 16;
+  if (!(w > 0 && h > 0)) return { W: 760, H: 480 };
+  const r = w / h;
+  return r > 760 / 420 ? { W: Math.round(420 * r), H: 420 } : { W: 760, H: Math.round(Math.min(760, 760 / r)) };
+}
 // c.u = 文字の最小サイズで文字が何倍になったか。注記の置き場所の候補（線からのずらし）もこの倍率で広げる
 const mkChart = (id, x, y) => {
-  const c = Chart2D.chart(Object.assign({ svg: $(id) }, FRAME, { x, y }));
+  const svg = $(id), size = frameSize(svg);
+  svg.setAttribute('viewBox', `0 0 ${size.W} ${size.H}`);
+  const c = Chart2D.chart(Object.assign({ svg }, size, FRAME, { x, y }));
   c.u = c.fs(14) / 14;
   c.placer.pad = 2 * c.u;   // 文字が大きいときは、ラベルどうしのすき間も広げる
   return c;
@@ -1431,66 +536,150 @@ function tempTicks(unit, tMaxK) {
 // 文字の最小サイズ（chart2d.js）で文字が大きくなるので、ラベルの置き場所も選び直す
 const REDRAW = {};
 
-// ---------- 容器＋ピストン模式図（全タブ共通） ----------
-// 温度→色（寒色→暖色）の線形補間
-function lerpColor(a, b, t) {
-  t = Math.max(0, Math.min(1, t));
-  const c = i => Math.round(a[i] + (b[i] - a[i]) * t);
-  return `rgb(${c(0)},${c(1)},${c(2)})`;
-}
-const COOL = [191, 219, 254], WARM = [253, 186, 116];
-// 分子の動き。粒の位置と速さの計算は particles.js（Gas）、描くのは drawContainer が用意した要素の中。
-// 動かすのは、いま開いているタブの模式図だけ。1 mol を 30個で表す（混合気体のタブは呼び出し側が個数を決める）
-const PER_MOL = 30;
+// ---------- 容器＋ピストンの図（全タブ共通） ----------
+// 粒子の位置と速さの計算は particles.js（Gas）、描くのは canvas。動かすのは、いま開いているタブの図だけ。
+// 1 mol を 60個で表す（混合気体のタブは呼び出し側が個数を決める）
+const PER_MOL = 60;
+function lerpRGB(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
 const GasAnim = (() => {
-  const sims = new Map(), S = { run: !matchMedia('(prefers-reduced-motion: reduce)').matches, slow: false, tag: false };
-  const NS = 'http://www.w3.org/2000/svg';
+  const boxes = new Map(), S = { run: !matchMedia('(prefers-reduced-motion: reduce)').matches, slow: false, tag: false };
   const SLOW = [37, 99, 235], MID = [192, 86, 190], FAST = [249, 115, 22];
-  // 速さ→色（8段階）。273 K の平均的な速さが青紫、速いほどオレンジ
-  const SPEED = Array.from({ length: 8 }, (_, i) => { const t = i / 3.5; return t < 1 ? lerpColor(SLOW, MID, t) : lerpColor(MID, FAST, t - 1); });
-  const sigma0 = 0.42;                                   // 273 K の速さ（箱の幅／秒）
+  // 速さ→色（8段階）。遅い＝青、速い＝オレンジ
+  const SPEED = Array.from({ length: 8 }, (_, i) => { const t = i / 3.5; return t < 1 ? lerpRGB(SLOW, MID, t) : lerpRGB(MID, FAST, t - 1); });
+  const sigma0 = 0.3;                                    // 273 K の速さ（箱の幅／秒）
+  const FONT = "Inter,'Yu Gothic UI','Yu Gothic',Meiryo,sans-serif", WALL = '#8fa3bb';
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const INK = css('--t-ink'), INK2 = css('--t-ink2'), RED = css('--t-red'), ORANGE = css('--t-orange');
   let raf = 0, last = 0;
 
-  // o: { T, cols（粒の色の配列。null の要素は速さで塗る）, mass（1粒ごとの質量。省略時はすべて 1）,
-  //      h（箱の高さ／幅）, hPerV（1 L あたりの h）, speed, r, map(x, y) → [px, py] }
-  function attach(svg, o) {
-    if (!window.Gas) return;                             // particles.js が読めないときは、粒なしでグラフだけ使えるようにする
-    const sigma = sigma0 * o.speed * Math.sqrt(o.T / 273), h = Math.max(0.02, o.h), mass = o.mass || o.cols.map(() => 1), key = mass.join();
-    let m = sims.get(svg.id);
-    if (!m) sims.set(svg.id, m = { gas: new Gas({ n: 0, sigma, h, seed: 11 + sims.size }), trail: [], key: '' });
-    const g = m.gas;
-    if (Math.abs(g.sigma - sigma) > 1e-9) g.setSigma(sigma);
-    if (Math.abs(g.h - h) > 1e-9) { g.squeeze(h); m.trail = []; }
-    if (m.key !== key) { g.setMasses(mass); m.key = key; m.trail = []; }
-    Object.assign(m, { svg, o, base: sigma0 * o.speed, host: svg.querySelector('.gas-dots'), hit: svg.querySelector('.gas-hits'), line: svg.querySelector('.gas-trail') });
-    m.dots = o.cols.map(() => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', o.r); m.host.appendChild(c); return c; });
-    m.fills = [];
+  // 'var(--t-green)' などの色を [r, g, b] にする
+  const rgbCache = {};
+  function rgb(color) {
+    if (rgbCache[color]) return rgbCache[color];
+    const x = document.createElement('canvas').getContext('2d');
+    x.fillStyle = color.replace(/var\((--[\w-]+)\)/, (_, n) => css(n));
+    return rgbCache[color] = [1, 3, 5].map(i => parseInt(x.fillStyle.slice(i, i + 2), 16));
+  }
+  // 球の絵。粒子ごとに塗り直さず、色ごとに1枚だけ作って写す
+  function sprite(m, c) {
+    const key = c.join();
+    if (m.sprites[key]) return m.sprites[key];
+    const s = document.createElement('canvas'), k = 3, R0 = m.r * k;
+    s.width = s.height = Math.ceil(R0 * 2 + 2);
+    const q = s.getContext('2d'), o = s.width / 2, gr = q.createRadialGradient(o - R0 * .35, o - R0 * .4, R0 * .05, o, o, R0);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(.32, `rgb(${c})`); gr.addColorStop(1, `rgb(${c.map(v => Math.round(v * .62))})`);
+    q.fillStyle = gr; q.beginPath(); q.arc(o, o, R0, 0, 7); q.fill();
+    return m.sprites[key] = s;
+  }
+
+  function box(id) {
+    let m = boxes.get(id);
+    if (m) return m;
+    const cv = $(id);
+    m = { id, cv, g: cv.getContext('2d'), W: 0, H: 0, gas: null, trail: [], key: '', sprites: {}, label: cv.getAttribute('aria-label') };
+    boxes.set(id, m);
+    new ResizeObserver(() => { size(m); paint(m); }).observe(cv);
+    return m;
+  }
+  function size(m) {
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    m.W = m.cv.clientWidth; m.H = m.cv.clientHeight;
+    if (!m.W || !m.H) return;
+    m.cv.width = Math.round(m.W * d); m.cv.height = Math.round(m.H * d);
+    m.g.setTransform(d, 0, 0, d, 0, 0);
+    m.r = Math.max(4, Math.min(m.W, m.H) * .0125); m.sprites = {};
+  }
+
+  // 図の内容を決める。o は drawContainer が渡す
+  //   cols … 粒子の色の配列（null は速さで塗る）、mass … 1粒ごとの質量、h … 気体の部分の高さ／箱の幅、hPerV … 1 L あたりの高さ
+  function show(id, o) {
+    const m = box(id);
+    m.o = o; m.base = sigma0;
+    m.cv.setAttribute('aria-label', `${m.label}（${o.aria}）`);
+    if (window.Gas) {                                    // particles.js が読めないときは、粒子なしで容器だけ描く
+      const sigma = sigma0 * Math.sqrt(o.T / 273), mass = o.mass || o.cols.map(() => 1), key = mass.join();
+      if (!m.gas) m.gas = new Gas({ n: 0, sigma, h: o.h, seed: 11 + boxes.size });
+      const g = m.gas;
+      if (Math.abs(g.sigma - sigma) > 1e-9) g.setSigma(sigma);
+      if (Math.abs(g.h - o.h) > 1e-9) { g.squeeze(o.h); m.trail = []; }
+      if (m.key !== key) { g.setMasses(mass); m.key = key; m.trail = []; }
+    }
     paint(m); kick();
   }
+
   function paint(m) {
-    const { gas: g, o } = m;
-    m.host.classList.toggle('tagging', S.tag);
-    g.p.forEach((q, i) => {
-      const c = m.dots[i], [x, y] = o.map(q.x, q.y);
-      const f = S.tag && !i ? 'var(--t-red)' : o.cols[i] || SPEED[Math.max(0, Math.min(7, Math.round((Math.hypot(q.vx, q.vy) / m.base - 0.3) / 2.6 * 7)))];
-      c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1));
-      if (m.fills[i] !== f) { c.setAttribute('fill', f); m.fills[i] = f; }
-    });
-    // 壁に当たった場所を短い線で示す
-    const e = 0.03, rr = o.r * 0.9;
-    m.hit.setAttribute('d', g.hits.filter(k => g.time - k.t < 0.22).map(k => {
-      const v = k.side === 'L' || k.side === 'R', a = o.map(k.x - (v ? 0 : e), k.y - (v ? e : 0)), b = o.map(k.x + (v ? 0 : e), k.y + (v ? e : 0));
-      const c = o.map(0.5, g.h / 2), flat = Math.abs(a[1] - b[1]) < 0.01;      // flat … 画面で横向きの壁
-      const dx = flat ? 0 : Math.sign(a[0] - c[0]) * rr, dy = flat ? Math.sign(a[1] - c[1]) * rr : 0;
-      return `M${(a[0] + dx).toFixed(1)} ${(a[1] + dy).toFixed(1)}L${(b[0] + dx).toFixed(1)} ${(b[1] + dy).toFixed(1)}`;
-    }).join(''));
-    m.line.setAttribute('points', S.tag ? m.trail.map(p => o.map(p[0], p[1]).map(v => v.toFixed(1)).join()).join(' ') : '');
+    const { g, W, H, o, r } = m;
+    if (!W || !H || !o) return;
+    g.clearRect(0, 0, W, H);
+    // 箱の幅 U を1とする。粒子の中心が動ける範囲を体積に比例させ、壁はその外側に粒子の半径ぶん離して描く
+    const wide = W > 560, top = wide ? 74 : 96, bot = o.legend ? 66 : 44, wall = 9;
+    const U = Math.min(W * .74, H - top - bot - 2 * r - wall), x0 = (W - U) / 2, L = x0 - r, Rr = x0 + U + r;
+    const floor = H - bot - wall, full = floor - U - 2 * r;                  // full … 最大の体積のときの上端
+    const yt = floor - U * o.hAll - 2 * r, liq = o.cols.length ? U * (o.hAll - o.h) : U * o.hAll + 2 * r, yb = floor - liq - r;
+    const X = x => x0 + x * U, Y = y => yb - y * U;
+    // 気体の部分と、ピストンの上のすき間
+    const hot = Math.max(0, Math.min(1, (o.T - 100) / 500));
+    g.fillStyle = `rgba(${lerpRGB(SLOW, FAST, hot)},.08)`; g.fillRect(L, yt, Rr - L, floor - yt);
+    g.fillStyle = 'rgba(148,163,184,.10)'; g.fillRect(L, full - 16, Rr - L, Math.max(0, yt - full + 16));
+    if (liq > .5) {
+      const lg = g.createLinearGradient(0, floor - liq, 0, floor); lg.addColorStop(0, '#5b93f5'); lg.addColorStop(1, '#2563eb');
+      g.fillStyle = lg; g.fillRect(L, floor - liq, Rr - L, liq);
+      if (liq > 24) text(g, o.liquidLabel, W / 2, floor - liq / 2 + 6, 16, '#fff');
+    }
+    // 壁とピストン
+    const metal = (x, w, a, b, c) => { const q = g.createLinearGradient(x, 0, x + w, 0); q.addColorStop(0, a); q.addColorStop(.4, b); q.addColorStop(1, c); return q; };
+    g.fillStyle = metal(L - wall, wall, WALL, '#e8eff7', WALL); g.fillRect(L - wall, full - 16, wall, floor - full + 16 + wall);
+    g.fillStyle = metal(Rr, wall, WALL, '#e8eff7', WALL); g.fillRect(Rr, full - 16, wall, floor - full + 16 + wall);
+    g.fillStyle = WALL; g.fillRect(L - wall, floor, Rr - L + 2 * wall, wall);
+    g.fillStyle = metal(L, Rr - L, '#7b8ea6', '#dfe7f0', '#6b7e96');
+    g.fillRect(W / 2 - 7, top - 26, 14, Math.max(0, yt - 16 - top + 26)); g.fillRect(L + 1, yt - 16, Rr - L - 2, 16);
+    if (o.over) text(g, '▲ 範囲外', W / 2, yt + 22, 17, ORANGE);
+    if (m.gas) particles(m, X, Y, L, Rr, yt, yb + r);
+    // 圧力・温度の値と凡例
+    const fs = Math.max(16, Math.min(24, W * .036)), P = `P ＝ ${fmtP(o.P)}`, T = `T ＝ ${fmt(o.T, 0)} K（${fmtC(o.T)} ℃）`;
+    if (wide) { text(g, P, W * .3, 32, fs, INK); text(g, T, W * .7, 32, fs * .85, INK2); }
+    else { text(g, P, W / 2, 28, fs, INK); text(g, T, W / 2, 54, fs * .85, INK2); }
+    const ly = H - 18;
+    if (o.names) {
+      const step = 110, x = W / 2 - (o.names.length - 1) * step / 2;
+      o.names.forEach((q, i) => { g.drawImage(sprite(m, rgb(q.color)), x + i * step - 34, ly - 11, 13, 13); text(g, q.name, x + i * step - 14, ly, 14, INK2, 'left'); });
+    } else {
+      const lx = W / 2 - 60, lg = g.createLinearGradient(lx, 0, lx + 120, 0);
+      [SLOW, MID, FAST].forEach((c, i) => lg.addColorStop(i / 2, `rgb(${c})`));
+      g.fillStyle = lg; g.fillRect(lx, ly - 9, 120, 8);
+      text(g, '遅い', lx - 24, ly, 14, INK2); text(g, '速い', lx + 144, ly, 14, INK2);
+    }
+    if (o.legend) text(g, o.legend, W / 2, ly - 22, 14, '#1d4ed8');
   }
+  function text(g, s, x, y, fs, color, align) { g.textAlign = align || 'center'; g.fillStyle = color; g.font = `800 ${fs}px ${FONT}`; g.fillText(s, x, y); }
+  function particles(m, X, Y, L, Rr, yTop, yBot) {
+    const { g, gas, o, r } = m;
+    // 壁に当たった場所を短く光らせる
+    for (const h of gas.hits) {
+      const a = 1 - (gas.time - h.t) / .35, v = h.side === 'L' || h.side === 'R', s = 5 + 8 * (1 - a);
+      const x = h.side === 'L' ? L : h.side === 'R' ? Rr : X(h.x), y = h.side === 'T' ? yTop : h.side === 'B' ? yBot : Y(h.y);
+      g.strokeStyle = `rgba(234,88,12,${a * .8})`; g.lineWidth = 3; g.beginPath();
+      if (v) { g.moveTo(x, y - s); g.lineTo(x, y + s); } else { g.moveTo(x - s, y); g.lineTo(x + s, y); }
+      g.stroke();
+    }
+    if (S.tag && m.trail.length > 1) {
+      g.lineJoin = 'round'; g.lineWidth = 2.5; g.strokeStyle = 'rgba(220,38,38,.65)'; g.beginPath();
+      m.trail.forEach((q, i) => (i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1])))); g.stroke();
+    }
+    gas.p.forEach((q, i) => {
+      const k = Math.max(0, Math.min(7, Math.round((Math.hypot(q.vx, q.vy) / m.base - .3) / 2.6 * 7)));
+      if (S.tag) g.globalAlpha = i ? .32 : 1;
+      g.drawImage(sprite(m, o.cols[i] ? rgb(o.cols[i]) : SPEED[k]), X(q.x) - r, Y(q.y) - r, 2 * r, 2 * r);
+      if (S.tag && !i) { g.strokeStyle = RED; g.lineWidth = 3; g.beginPath(); g.arc(X(q.x), Y(q.y), r + 4, 0, 7); g.stroke(); }
+    });
+    g.globalAlpha = 1;
+  }
+
   function step(m, dt) {
     m.gas.step(dt); m.gas.fade(12);
-    if (S.tag && m.gas.p.length) { m.trail.push([m.gas.p[0].x, m.gas.p[0].y]); if (m.trail.length > 200) m.trail.shift(); }
+    if (S.tag && m.gas.p.length) { m.trail.push([m.gas.p[0].x, m.gas.p[0].y]); if (m.trail.length > 240) m.trail.shift(); }
   }
-  const active = () => [...sims.values()].filter(m => m.svg.closest('.panel.active'));
+  const active = () => [...boxes.values()].filter(m => m.gas && m.cv.closest('.panel.active'));
   function kick() { if (S.run && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
   function tick(now) {
     raf = 0;
@@ -1501,167 +690,70 @@ const GasAnim = (() => {
     if (api.onStep) api.onStep();
     if (!raf) raf = requestAnimationFrame(tick);         // onStep の中の描き直しが、もう予約していることがある
   }
-  const label = () => document.querySelectorAll('[data-gas]').forEach(b => {
-    const k = b.dataset.gas; b.setAttribute('aria-pressed', String(S[k]));
-    if (k === 'run') b.textContent = S.run ? '❚❚ 粒子を止める' : '▶ 粒子を動かす';
+  const label = () => document.querySelectorAll('[data-anim]').forEach(b => {
+    const k = b.dataset.anim; b.setAttribute('aria-pressed', String(S[k]));
+    if (k === 'run') b.textContent = S.run ? '一時停止' : '動かす';
   });
   const api = {
-    attach, kick, label, onStep: null,
-    get: id => sims.get(id),
+    show, kick, label, onStep: null,
+    get: id => boxes.get(id),
     running: () => S.run,
     // 壁が受けた力積から測った圧力 [Pa]。換算は 273 K・1.0 mol・10 L の1点だけで決め、体積や温度の計算式は使わない
     pressure(id) {
-      const m = sims.get(id), p = m.gas.pressure();
+      const m = boxes.get(id), p = m.gas.pressure();
       return p === null ? null : p * (R * 273 / 10) / (PER_MOL * m.base * m.base / (m.o.hPerV * 10));
     },
-    set(k, on) { S[k] = on; if (k === 'tag') sims.forEach(m => { m.trail = []; }); label(); active().forEach(paint); kick(); },
+    set(k, on) { S[k] = on; if (k === 'tag') boxes.forEach(m => { m.trail = []; }); label(); active().forEach(paint); kick(); },
     toggle(k) { api.set(k, !S[k]); },
   };
   return api;
 })();
-const GAS_LAYERS = '<path class="gas-hits"/><polyline class="gas-trail"/><g class="gas-dots"></g>';
-// 「当たる回数 × 1回の勢い ＝ 圧力」の帯（①〜④）。回数は n√T/V、勢いは √T に比例する
-function showWhy(svg, o) {
-  const el = svg.closest('.panel')?.querySelector('.gas-why');
+// 「当たる回数 × 1回の勢い ＝ 圧力」のカード（①〜④）。回数は n√T/V、勢いは √T に比例する
+function showWhy(id, o) {
+  const el = $(id).closest('.panel').querySelector('.gas-why');
   if (!el) return;
   const hit = o.n * Math.sqrt(o.T / 273) * 10 / o.V, push = Math.sqrt(o.T / 273), f = x => fmt(x, 2);
-  el.innerHTML = `<span>壁に当たる回数 <b>${f(hit)}</b></span><i>×</i><span>1回の勢い <b>${f(push)}</b></span><i>＝</i><span>圧力 <b class="p">${f(hit * push)}</b></span><small>273 K・1.0 mol・10 L を1とした比（壁の同じ面積あたり）</small>`;
+  el.innerHTML = `<div><small>壁に当たる回数</small><b>${f(hit)}</b></div><i>×</i><div><small>1回の勢い</small><b>${f(push)}</b></div><i>＝</i><div><small>圧力</small><b class="p">${f(hit * push)}</b></div><p>273 K・1.0 mol・10 L のときを1とした、壁の同じ面積あたりの値</p>`;
 }
 
-// opts: {V, P, T, n, locked, Vmax, liqFrac, liquidLabel, legend, dots, dotLegend, liqMax}
-//   dots = [{count, color, mass}] を渡すと、粒の数・色・質量を種類ごとに指定できる（混合気体用。省略時は 1 mol 30個で、速さを色で表す）。
-//   dotLegend = 粒の色の凡例（SVGのtspanを含む1行）。liqMax = 液体の帯の最大の高さ（気体部分に対する比。既定 1）。
-//   幅=体積 / ●の数と密度=物質量と圧縮 / Pの数値=圧力 / 色と温度計=温度
-//   locked は既存呼び出しとの互換用。見た目は全タブで同じ注射器型ピストンに統一する。
-//   Vmax = 容器いっぱいに相当する体積 [L]。そのタブのスライダーで届く最大体積を渡す（既定 50 L＝V スライダーの上限）。
-//   legend = 模式図の下に出す凡例（行の配列）。
-function drawContainer(svgId, o) {
-  const Vmax = o.Vmax || 50, Tmin = 100, Tmax = 600;
-  const over = o.V > Vmax;  // 尺度を超えたら容器は満杯で止め、範囲外の印を出す
-  const pad = 5.2;   // 粒の直径。粒の中心が動ける範囲を V に正しく比例させるため、その外側に足す
-  const legend = (o.legend || []).slice();
-  const svg = $(svgId);
-  if (!svg.dataset.baseLabel) svg.dataset.baseLabel = svg.getAttribute('aria-label') || '容器の模式図';
-  svg.setAttribute('aria-label', `${svg.dataset.baseLabel}（V = ${fmt(o.V, 1)} L、P = ${fmtP(o.P)}、T = ${fmt(o.T, 0)} K` +
-    (o.liqFrac > 0.002 ? `、液体になった割合 ${fmt(o.liqFrac * 100, 0)} ％` : '') + '）');
-  const vertical = !!svg.closest('.diagram-stage');
-  const liqFrac = Math.max(0, Math.min(1, o.liqFrac || 0));
-  const liqShow = liqFrac * (o.liqMax || 1);  // 描く液体の帯の高さの比
-  if (o.dotLegend) legend.unshift(o.dotLegend);
-  // 粒の色の並び（null は速さの色）。圧力の内訳の帯もここで更新する
-  showWhy(svg, o);
-  const cols = o.dots
-    ? o.dots.flatMap(d => Array(Math.max(0, d.count)).fill(d.color))
-    : Array(liqFrac > 0.998 ? 0 : Math.max(2, Math.round(o.n * (1 - liqFrac) * PER_MOL))).fill(null);
-  const mass = o.dots && o.dots.flatMap(d => Array(Math.max(0, d.count)).fill(d.mass || 1));
-  const dotR = 2.6 * Math.min(1, Math.sqrt(45 / Math.max(1, cols.length)));   // 粒が多いときは小さく描き、重なりを減らす
-  const tf = (o.T - Tmin) / (Tmax - Tmin);
-  const gasColor = lerpColor(COOL, WARM, tf);
-
-  // 右上の小表示では縦型注射器にして、限られた横幅を高さとして活用する。
-  if (vertical) {
-    const fullscreen = document.body.classList.contains('is-fullscreen');
-    const viewW = fullscreen ? 250 : 190;
-    const baseH = fullscreen ? 360 : 280;
-    const legFont = fullscreen ? 15 : 10, legStep = legFont + 3;
-    const viewH = baseH + (legend.length ? legend.length * legStep + 6 : 0);
-    const numFont = fullscreen ? 23 : 11.5;   // 全画面では模式図中の数値を大きく（桁が増えても切れない幅で）
-    const cw = fullscreen ? 150 : 106;         // 全画面は容器を広めにして横の余白を減らす
-    const cy = fullscreen ? 96 : 28;           // 全画面は数値ブロックのぶんピストンを下げる
-    const ch = fullscreen ? (baseH - cy - 14) : 214;
-    const tempY = 267;                          // 非全画面時の下部T表示位置
-    svg.setAttribute('viewBox', `0 0 ${viewW} ${viewH}`);
-    const cx = (viewW - cw) / 2;
-    const centerX = viewW / 2;
-    const innerL = cx + 6, innerT = cy + 6, innerW = cw - 12, innerH = ch - 12;
-    const innerBottom = innerT + innerH;
-    const gasH = pad + 4 + Math.min(o.V, Vmax) / Vmax * (innerH - pad - 4);   // 4 はピストン板の厚みの分
-    const gasTop = innerBottom - gasH;
-    const liqH = Math.max(0, Math.min(liqShow * gasH, liqFrac > 0.998 ? gasH : gasH - pad - 7)), vaporH = gasH - liqH;
-    let s = '';
-    const pTxt = `<tspan font-weight="bold">P</tspan><tspan dx="5">= ${fmtP(o.P)}</tspan>`;
-    const tTxt = `<tspan font-weight="bold">T</tspan><tspan dx="5">= ${fmt(o.T, 0)} K（${fmtC(o.T)} ℃）</tspan>`;
-    if (fullscreen) {   // 全画面：P・T をピストン上部にまとめて大きく表示
-      s += `<text x="${centerX}" y="38" text-anchor="middle" font-size="${numFont}" fill="var(--t-ink)">${pTxt}</text>`;
-      s += `<text x="${centerX}" y="72" text-anchor="middle" font-size="${numFont}" fill="var(--t-ink)">${tTxt}</text>`;
-    } else {
-      s += `<text x="${centerX}" y="15" text-anchor="middle" font-size="${numFont}" fill="var(--t-ink)">${pTxt}</text>`;
-    }
-    s += `<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="7" fill="var(--t-panel)" stroke="var(--axis)" stroke-width="2"/>`;
-    s += `<rect x="${innerL}" y="${fmt(gasTop,1)}" width="${innerW}" height="${fmt(gasH,1)}" rx="3" fill="${gasColor}" fill-opacity=".5"/>`;
-    if (liqFrac > 0.002) {
-      s += `<rect x="${innerL}" y="${fmt(gasTop + vaporH,1)}" width="${innerW}" height="${fmt(liqH,1)}" rx="2" fill="var(--t-blue)"/>`;
-      if (liqH > 22) s += `<text x="${innerL + innerW / 2}" y="${fmt(innerBottom - liqH / 2 + 4,1)}" text-anchor="middle" font-size="${fullscreen ? 13 : 11}" font-weight="bold" fill="#fff" stroke="none">${o.liquidLabel || '凝縮した割合'}</text>`;
-    }
-    s += GAS_LAYERS;
-    // 横向きのピストン板と上向きの押し棒。どちらも容器内に収める。
-    const pistonY = Math.max(innerT - 3, gasTop - 4);
-    const rodX = innerL + innerW / 2 - 3;
-    s += `<rect x="${fmt(rodX,1)}" y="${innerT}" width="6" height="${fmt(Math.max(0, pistonY - innerT),1)}" rx="2" fill="var(--t-mute)"/>`;
-    s += `<rect x="${innerL - 1}" y="${fmt(pistonY,1)}" width="${innerW + 2}" height="8" rx="2" fill="var(--t-mute)" stroke="var(--axis)" stroke-width="1.5"/>`;
-    if (!fullscreen) s += `<text x="${centerX}" y="${tempY}" text-anchor="middle" font-size="${numFont}" fill="var(--t-ink)">${tTxt}</text>`;
-    if (over) s += `<text x="${centerX}" y="${innerT + 22}" text-anchor="middle" font-size="${fullscreen ? 17 : 12}" fill="var(--accent)">▲ 範囲外</text>`;
-    legend.forEach((line, i) => {
-      // 粒の色の凡例の行（先頭）は文字を黒に。●の色は tspan 側で指定済み
-      const fill = o.dotLegend && i === 0 ? 'var(--t-ink)' : 'var(--t-blue)';
-      s += `<text x="${centerX}" y="${baseH + 4 + legStep * (i + 1) - 3}" text-anchor="middle" font-size="${legFont}" fill="${fill}">${line}</text>`;
-    });
-    svg.innerHTML = s;
-    const r = pad / 2, U = innerW - pad, yb = gasTop + vaporH - r;    // 箱の幅 U を1とする。上端はピストン板の下
-    GasAnim.attach(svg, { T: o.T, cols, mass, h: (vaporH - 4 - pad) / U, hPerV: (innerH - pad - 4) / Vmax / U, speed: 1, r: dotR, map: (x, y) => [innerL + r + x * U, yb - y * U] });
-    return;
-  }
-
-  // 左側へ拡大した場合は従来どおり横型で描く。
-  svg.setAttribute('viewBox', `0 0 300 ${130 + ((o.dotLegend ? legend.length - 1 : legend.length) ? 15 : 0)}`);
-  const cx = 12, cy = 20, cw = 250, ch = 78;
-  const innerL = cx + 6, innerT = cy + 4, innerH = ch - 8, innerWmax = 226;
-  const gasW = pad + Math.min(o.V, Vmax) / Vmax * (innerWmax - pad);
-  const pistonX = innerL + gasW, rightWall = innerL + innerWmax + 12;
-  let s = '';
-  // 外筒
-  s += `<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="6" fill="var(--t-panel)" stroke="var(--axis)" stroke-width="2"/>`;
-  // 気体領域
-  s += `<rect x="${innerL}" y="${innerT}" width="${fmt(gasW,1)}" height="${innerH}" rx="3" fill="${gasColor}" fill-opacity=".5"/>`;
-  // 液体（凝縮した分）を下部に。※高さは「凝縮した割合」を表す模式表現で、実際の液体の体積ではない
-  //   （本物の液体体積は気体の千分の一ほどで、そのまま描くと見えないため割合で示す）
-  const liqH = Math.min(liqShow * innerH, liqFrac > 0.998 ? innerH : innerH - pad - 7), vaporH = innerH - liqH;
-  if (liqFrac > 0.002) {
-    s += `<rect x="${innerL}" y="${fmt(innerT + vaporH,1)}" width="${fmt(gasW,1)}" height="${fmt(liqH,1)}" rx="2" fill="var(--t-blue)"/>`;
-    if (liqH > 16) s += `<text x="${innerL + gasW / 2}" y="${fmt(innerT + innerH - liqH / 2 + 4,1)}" text-anchor="middle" font-size="11" fill="#fff">${o.liquidLabel || '凝縮した割合'}</text>`;
-  }
-  // 分子（気体分 n(1-liqFrac) に比例・液面より上）
-  s += GAS_LAYERS;
-  // 圧力は矢印を使わず、具体的な計算値を黒文字で表示する
-  s += `<text x="${cx}" y="11" text-anchor="start" font-size="11.5" fill="var(--t-ink)"><tspan font-weight="bold">P</tspan><tspan dx="5">= ${fmtP(o.P)}</tspan></text>`;
-  // 全タブ共通の注射器型ピストン。板も押し棒も容器の内側に収める。
-  const pistonW = 8, pistonY = cy + 2, pistonH = ch - 4;
-  const rodX = pistonX + pistonW, rodEnd = Math.min(rightWall, cx + cw - 4);
-  s += `<rect x="${fmt(pistonX,1)}" y="${pistonY}" width="${pistonW}" height="${pistonH}" rx="2" fill="var(--t-mute)" stroke="var(--axis)" stroke-width="1.5"/>`;
-  s += `<rect x="${fmt(rodX,1)}" y="${fmt(cy + ch/2 - 3,1)}" width="${fmt(Math.max(0, rodEnd - rodX),1)}" height="6" rx="2" fill="var(--t-mute)"/>`;
-  if (over) s += `<text x="${innerL + innerWmax - 4}" y="${innerT + 16}" text-anchor="end" font-size="12" fill="var(--accent)">▲ 範囲外</text>`;
-  // 温度バーの代わりに具体的な数値を表示する。
-  s += `<text x="${cx}" y="119" text-anchor="start" font-size="11.5" fill="var(--t-ink)"><tspan font-weight="bold">T</tspan><tspan dx="5">= ${fmt(o.T, 0)} K（${fmtC(o.T)} ℃）</tspan></text>`;
-  const legBottom = o.dotLegend ? legend.slice(1) : legend;
-  if (o.dotLegend) s += `<text x="${cx + cw}" y="11" text-anchor="end" font-size="10.5" fill="var(--t-ink)">${o.dotLegend}</text>`;
-  if (legBottom.length) s += `<text x="${cx}" y="138" text-anchor="start" font-size="10" fill="var(--t-blue)">${legBottom.join('')}</text>`;
-  svg.innerHTML = s;
-  const r = pad / 2, U = Math.max(4, vaporH - pad);    // 横型は、箱の幅（縦方向）を U とし、体積の変化を横方向にとる
-  GasAnim.attach(svg, { T: o.T, cols, mass, h: (gasW - pad) / U, hPerV: (innerWmax - pad) / Vmax / U, speed: 1.4 * innerH / (U + pad), r: dotR, map: (x, y) => [innerL + r + y * U, innerT + r + x * U] });
+// o: {V, P, T, n, Vmax, liqFrac, liqMax, liquidLabel, legend, dots}
+//   Vmax = 容器いっぱいに相当する体積 [L]。そのタブのスライダーで届く最大の体積を渡す（既定 50 L）。
+//   dots = [{count, color, mass, name}] を渡すと、粒の数・色・質量を種類ごとに指定できる（混合気体用。省略時は 1 mol 60個で、速さを色で表す）。
+//   liqFrac = 液体になった割合。liqMax = 液体の帯の最大の高さ（容器の中の高さに対する比。既定 1）。legend = 図の下に出す1行。
+function drawContainer(id, o) {
+  const Vmax = o.Vmax || 50, over = o.V > Vmax;          // 尺度を超えたら容器は満杯で止め、範囲外の印を出す
+  const liqFrac = Math.max(0, Math.min(1, o.liqFrac || 0)), allLiquid = liqFrac > 0.998;
+  const hAll = Math.min(o.V, Vmax) / Vmax;
+  const h = Math.max(0.02, hAll * (1 - (liqFrac > 0.002 ? liqFrac * (o.liqMax || 1) : 0)));
+  const each = k => o.dots.flatMap(d => Array(Math.max(0, d.count)).fill(d[k] || 1));
+  showWhy(id, o);
+  GasAnim.show(id, {
+    T: o.T, P: o.P, over, hAll: Math.max(hAll, h), h, hPerV: 1 / Vmax, legend: o.legend, liquidLabel: o.liquidLabel || '液体',
+    cols: o.dots ? each('color') : Array(allLiquid ? 0 : Math.max(2, Math.round(o.n * (1 - liqFrac) * PER_MOL))).fill(null),
+    mass: o.dots && each('mass'), names: o.dots,
+    aria: `V = ${fmt(o.V, 1)} L、P = ${fmtP(o.P)}、T = ${fmt(o.T, 0)} K` + (liqFrac > 0.002 ? `、液体になった割合 ${fmt(liqFrac * 100, 0)} ％` : ''),
+  });
 }
 
 // ---------- タブ切替 ----------
-// 教師が口頭で補うため、計算結果カードと模式図を持たない説明カードは非表示にする。
-document.querySelectorAll('.readout').forEach(el => el.closest('.card')?.classList.add('result-card'));
-document.querySelectorAll('.law').forEach(card => {
-  if (!card.querySelector('.diagram-block')) card.classList.add('text-only-law');
-});
+// 粒子の図がないタブでは、上の帯の粒子の操作を隠す。「圧縮して測る」は①だけ
+function syncTools(key) {
+  document.body.classList.toggle('no-model', !document.querySelector(`#panel-${key} .model-card`));
+  $('boyle-measure').hidden = key !== 'boyle' || !window.Gas;
+}
+syncTools('boyle');
+document.querySelectorAll('#showSwitch button').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelector('main').dataset.show = btn.dataset.show;
+  document.querySelectorAll('#showSwitch button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+}));
+document.querySelectorAll('[data-anim]').forEach(btn => btn.addEventListener('click', () => GasAnim.toggle(btn.dataset.anim)));
 
 document.querySelectorAll('.tabs button').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b === btn));
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + btn.dataset.tab));
     btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    syncTools(btn.dataset.tab);
     GasAnim.kick();                                      // 模式図のないタブを通ると止まっているので、動かし直す
   });
 });
@@ -1679,8 +771,6 @@ document.addEventListener('fullscreenchange', () => {
   document.body.classList.toggle('is-fullscreen', active);
   classroomBtn.querySelector('.btn-text').textContent = active ? '全画面を終了' : '全画面表示';
   classroomBtn.setAttribute('aria-label', active ? '全画面を終了' : '全画面表示');
-  // 全画面専用の縦長寸法へ切り替えるため、現在タブの模式図を再描画する。
-  document.querySelector('.panel.active input[type="range"]')?.dispatchEvent(new Event('input'));
 });
 
 // タブは左右キーでも移動できるようにする。
@@ -1698,82 +788,16 @@ tabButtons.forEach((btn, index) => {
   btn.addEventListener('click', () => tabButtons.forEach(b => { b.tabIndex = b === btn ? 0 : -1; }));
 });
 
-// 模式図を持つタブでは、グラフ側と説明・模式図側の左右を入れ替えられる。
-document.querySelectorAll('.panel').forEach(panel => {
-  const layout = panel.querySelector('.layout');
-  const chart = panel.querySelector('svg[id^="chart-"]');
-  const diagram = panel.querySelector('svg[id^="cont-"]');
-  if (!layout || !chart || !diagram) return;
-  panel.classList.add('has-diagram');
-  const tip = panel.querySelector('.tooltip');
-  const chartHost = chart.parentElement;
-  const diagramHost = diagram.parentElement;
-  const diagramLabel = diagramHost.querySelector('.diagram-label');
-  const originalDiagramLabel = diagramLabel ? diagramLabel.textContent : '';
-  const chartStage = document.createElement('div');
-  chartStage.className = 'visual-slot chart-stage';
-  chartHost.insertBefore(chartStage, chart);
-  chartStage.appendChild(chart);
-  if (tip) chartStage.appendChild(tip);
-  const diagramStage = document.createElement('div');
-  diagramStage.className = 'visual-slot diagram-stage';
-  diagramHost.insertBefore(diagramStage, diagram);
-  diagramStage.appendChild(diagram);
-  const tools = document.createElement('div');
-  tools.className = 'panel-tools';
-  tools.innerHTML = '<span>VIEW LAYOUT</span>';
-  const swap = document.createElement('button');
-  swap.type = 'button';
-  swap.className = 'swap-btn';
-  swap.textContent = 'グラフと模式図の位置を交換';
-  swap.setAttribute('aria-pressed', 'false');
-  swap.addEventListener('click', () => {
-    const active = panel.classList.toggle('visuals-swapped');
-    if (active) {
-      chartStage.appendChild(diagram);
-      diagramStage.appendChild(chart);
-      if (tip) diagramStage.appendChild(tip);
-      if (diagramLabel) diagramLabel.textContent = 'INTERACTIVE GRAPH';
-    } else {
-      chartStage.appendChild(chart);
-      if (tip) chartStage.appendChild(tip);
-      diagramStage.appendChild(diagram);
-      if (diagramLabel) diagramLabel.textContent = originalDiagramLabel;
-    }
-    swap.setAttribute('aria-pressed', String(active));
-    swap.textContent = active ? '元の配置に戻す' : 'グラフと模式図の位置を交換';
-    // 移動先に応じて、模式図を縦型／横型へ即座に描き直す。
-    panel.querySelector('input[type="range"]')?.dispatchEvent(new Event('input'));
-  });
-  tools.appendChild(swap);
-  // 粒子の操作。圧力の内訳の帯は、理想気体の①〜④だけに出す
-  [['run', ''], ['slow', 'スロー'], ['tag', '1個を追う']].forEach(([k, text]) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'gas-btn'; b.dataset.gas = k; b.textContent = text;
-    b.addEventListener('click', () => GasAnim.toggle(k));
-    tools.appendChild(b);
-  });
-  if (['panel-boyle', 'panel-charles', 'panel-gaylussac', 'panel-ideal'].includes(panel.id)) {
-    const why = document.createElement('div');
-    why.className = 'gas-why';
-    tools.querySelector('span').remove();
-    tools.prepend(why);
-  }
-  layout.before(tools);
-});
-
 GasAnim.label();
 
 // ---------- ①ボイル ----------
 // 「圧縮して測る」：体積を段階的に小さくし、各段階で粒子が壁に当たった力積から圧力を測ってグラフに点を残す
 const MEASURE = { steps: [50, 35, 25, 18, 13, 10, 7.5, 6], sec: 5, i: -1, rec: [], Tn: '', stop: false };   // stop … 終わったら粒子を止まった状態に戻す
-const measureBtn = document.createElement('button');
-measureBtn.type = 'button'; measureBtn.className = 'gas-btn';
-if (window.Gas) document.querySelector('#panel-boyle .panel-tools').appendChild(measureBtn);
+const measureBtn = $('boyle-measure');
 function setMeasure(i) {
   if (i < 0 && MEASURE.stop) { MEASURE.stop = false; GasAnim.set('run', false); }
   MEASURE.i = i;
-  measureBtn.textContent = i < 0 ? '圧縮して測る' : `測定をやめる（${i + 1}/${MEASURE.steps.length}）`;
+  measureBtn.textContent = i < 0 ? '圧縮して測る' : `測定をやめる ${i + 1}/${MEASURE.steps.length}`;
   measureBtn.setAttribute('aria-pressed', String(i >= 0));
   if (i >= 0) { $('boyle-V').value = MEASURE.steps[i]; drawBoyle(); GasAnim.get('cont-boyle').gas.resetMeter(); }
 }
@@ -1819,7 +843,9 @@ function drawBoyle() {
   // 粒子の衝突から測った点
   for (const q of MEASURE.rec) if (q.P <= BOYLE.yMax) g += c.dot(q.V, q.P, { r: 6, fill: 'var(--t-green)' });
   const outN = MEASURE.rec.filter(q => q.P > BOYLE.yMax).length;
-  if (MEASURE.rec.length) g += c.legend([{ label: '粒子の衝突から測った圧力' + (outN ? `（${outN}点は軸の範囲外）` : ''), color: 'var(--t-green)', type: 'dot' }], { at: 'tr' });
+  const key = [{ label: `T = ${T} K（今の温度）`, color: COL.cur, width: 3.4 }];
+  if (MEASURE.rec.length) key.push({ label: '粒子の衝突から測った圧力' + (outN ? `（${outN}点は軸の範囲外）` : ''), color: 'var(--t-green)', type: 'dot' });
+  g += c.legend(key, { fs: 17, at: 'tr' });
 
   // 現在点（重なり回避に先に入れる）
   const P = f(T)(V);
@@ -1827,8 +853,6 @@ function drawBoyle() {
   const pt = currentPoint(c, V, Math.min(P, BOYLE.yMax), clamped ? ['▲ 軸の範囲外（P = ' + fmtP(P) + '）', '▲ 軸の範囲外'] : '');
 
   // ラベルは線をすべて描いてから、曲線に沿って空いている場所に置く（線どうしが近い右端を避けられる）
-  g += putL(c, alongCurve(c, f(T), [12, 9, 15, 7, 18, 5.5, 22, 4.5, 26, 30].map(v => v * Math.sqrt(T / 273) * Math.sqrt(n)), { below: true }),
-    `T = ${T} K`, { fs: 15, weight: 800, fill: COL.ink });
   for (const [temp] of fam) {
     g += putL(c, alongCurve(c, f(temp), LABEL_VS, { below: true }), `${temp} K`, { fs: 14, weight: 700, fill: 'var(--family)' });
   }
@@ -1848,7 +872,6 @@ function drawBoyle() {
 }
 REDRAW.boyle = drawBoyle;
 ['boyle-T', 'boyle-n', 'boyle-V'].forEach(id => $(id).addEventListener('input', () => {
-  // 位置の交換でも input が届くので、値が本当に変わったときだけ測定に手を入れる
   const Tn = $('boyle-T').value + '/' + $('boyle-n').value;
   if (Tn !== MEASURE.Tn) MEASURE.rec = [];       // 温度か物質量を変えたら、前の測定の点は消す
   if (MEASURE.i >= 0 && (Tn !== MEASURE.Tn || +$('boyle-V').value !== MEASURE.steps[MEASURE.i])) setMeasure(-1);   // 手で動かしたら測定をやめる
@@ -1934,7 +957,7 @@ function makeLinearTempTab(cfg) {
 // シャルルの容器はグラフの V 軸（0–60 L）と同じ尺度。60 L を超えたら満杯にして「▲ 範囲外」を出す
 const CHARLES_VMAX = 60;
 // 液体の高さは割合の模式表現なので、模式図の中に凡例を常に出す
-const LIQ_LEGEND = ['青：液体になった割合', '（高さは体積ではない）'];
+const LIQ_LEGEND = '青：液体になった割合（高さは体積ではない）';
 const drawCharles = makeLinearTempTab({
   key: 'charles',
   yMax: CHARLES_VMAX, // V: 0–60 L
@@ -1981,7 +1004,7 @@ const drawGaylussac = makeLinearTempTab({
   hoverY: y => 'P = ' + fmtP(y),
   aria: (vals, P, unit) => `ゲイリュサックの法則の P–T グラフ（横軸は${unit === 'K' ? '絶対温度 K' : '温度 ℃'}）。V = ${fmt(vals.V, 1)} L、n = ${fmt(vals.n, 1)} mol の直線。現在 T = ${vals.T} K、P = ${fmtP(P)}`,
   updateSide(vals, P) {
-    drawContainer('cont-gaylussac', { V: vals.V, P: P, T: vals.T, n: vals.n, locked: true });
+    drawContainer('cont-gaylussac', { V: vals.V, P: P, T: vals.T, n: vals.n });
     $('gaylussac-const').textContent = fmt(P / vals.T, 0) + ' Pa/K';
     setReadout($('gaylussac-readout'), [
       ['温度 T', vals.T + ' K（' + fmtC(vals.T) + ' ℃）'],
@@ -2119,7 +1142,7 @@ function drawBoyleVap() {
     (condIn ? `（V = ${fmt(Vsat, 1)} L から気液共存）` : '') + `。現在 V = ${fmt(V, 1)} L、P = ${fmtP(P)}、${phase}`);
   // 模式図（凝縮した分は液体プールに）
   const nGas = Math.min(n, Psat * V / (R * Tk));
-  drawContainer('cont-bvap', { V, P, T: Tk, n, liqFrac: 1 - nGas / n, pMax: yMax, liquidLabel: '液体', legend: LIQ_LEGEND });
+  drawContainer('cont-bvap', { V, P, T: Tk, n, liqFrac: 1 - nGas / n, liquidLabel: '液体', legend: LIQ_LEGEND });
   $('bvap-psat').textContent = fmtP(Psat);
   setReadout($('bvap-readout'), [
     ['温度 T', Tc + ' ℃（' + fmt(Tk, 0) + ' K）'],
@@ -2408,7 +1431,7 @@ function drawGaylussacVap() {
   show('chart-gvap', g, c,
     `水を ${fmt(V, 1)} L の密閉容器で加熱したときの P–T グラフ。液体があるうちは飽和蒸気圧にそって上がる` +
     (Tstar ? `（${fmt(Tstar, 0)} K で全て気体）` : '') + `。現在 T = ${T} K、P = ${fmtP(P)}、${phase}`);
-  drawContainer('cont-gvap', { V, P, T, n, locked: true, liqFrac, pMax: yMax, liquidLabel: '液体', legend: LIQ_LEGEND });
+  drawContainer('cont-gvap', { V, P, T, n, liqFrac, liquidLabel: '液体', legend: LIQ_LEGEND });
   $('gvap-psat').textContent = fmtP(pSatWater(T));
   setReadout($('gvap-readout'), [
     ['体積 V', fmt(V, 1) + ' L'],
@@ -2521,12 +1544,11 @@ function drawMixVap() {
     `現在 V = ${fmt(V, 1)} L、全圧 ${fmtP(P)}`);
   // 模式図
   const nWgas = Math.min(nW, Psat * V / (R * Tk)), liqFrac = 1 - nWgas / nW;
-  const dotN = x => x > 1e-6 ? Math.max(1, Math.round(x * 60)) : 0;  // 0.25 mol で15粒（2種あわせて最大30粒）
+  const dotN = x => x > 1e-6 ? Math.max(1, Math.round(x * 160)) : 0;  // 0.25 mol で40粒（2種あわせて最大80粒）
   drawContainer('cont-mix', {
     V, P, T: Tk, n: nN + nWgas, Vmax: xMax, liqFrac, liqMax: 0.5, liquidLabel: '液体の水',
-    dots: [{ count: dotN(nN), color: MIX_COL.N2 }, { count: dotN(nWgas), color: MIX_COL.W, mass: 18 / 28 }],
-    dotLegend: `<tspan fill="${MIX_COL.N2}">●</tspan> N₂　<tspan fill="${MIX_COL.W}">●</tspan> 水蒸気`,
-    legend: ['青：液体になった水の割合', '（高さは割合の目安。体積ではない）'],
+    dots: [{ count: dotN(nN), color: MIX_COL.N2, name: 'N₂' }, { count: dotN(nWgas), color: MIX_COL.W, mass: 18 / 28, name: '水蒸気' }],
+    legend: '青：液体になった水の割合（高さは体積ではない）',
   });
   $('mix-psat').textContent = fmtP(Psat);
   setReadout($('mix-readout'), [
@@ -2597,11 +1619,9 @@ drawZ();
 drawGaylussacVap();
 drawMixVap();
 
-// 表示の大きさが変わったら（窓の幅・全画面・左右の入れ替え・タブの切り替え）グラフを描き直す
-document.querySelectorAll('svg[id^="chart-"]').forEach(svg => {
-  const key = svg.id.replace('chart-', '');
-  if (REDRAW[key]) Chart2D.watch(svg, () => REDRAW[key]());
-});
+// グラフのカードの大きさか縦横比が変わったら（窓の幅・全画面・図の選び方・タブの切り替え）描き直す
+const chartRO = new ResizeObserver(es => es.forEach(e => { if (e.contentRect.width > 0) REDRAW[e.target.id.replace('chart-', '')]?.(); }));
+document.querySelectorAll('svg[id^="chart-"]').forEach(svg => chartRO.observe(svg));
 </script>
 <script src="site-shell.js"></script>
 </body>

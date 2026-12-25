@@ -9,103 +9,163 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
 <style>
-  /* ページ側の :root は tokens.css への別名を持つ。
-     `統一候補:` が付いた値は他ページとズレているもの。移行段階では
-     見た目を変えないため literal のまま残してある。 */
-:root{
-    --blue:var(--t-blue); --deep:var(--t-blue-deep); --ink:var(--t-ink); --ink2:var(--t-ink2);
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
+  :root{
+    --blue:var(--t-blue); --deep:var(--t-blue-deep); --ink:var(--t-ink); --ink2:var(--t-ink2); --ink3:var(--t-ink3);
     --bg:var(--t-bg); --card:var(--t-card); --line:var(--t-line);
     --cyan:var(--t-cyan); --orange:var(--t-orange); --violet:var(--t-violet);
-    --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
-
+    --grid:var(--t-grid); --axis:var(--t-axis); --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
     --green:#0f766e; /* この教材固有（積分曲線など）*/
-    --grid:var(--t-grid); --axis:var(--t-axis); /* chart2d.js の刻み線・軸 */
-    --ink3:#8190a6;  /* 統一候補: var(--t-ink3) #8290a5 */
   }
-*{box-sizing:border-box}html{min-width:320px;background:var(--bg)}body{margin:0;min-height:100vh;color:var(--ink);font-family:Inter,'Yu Gothic UI','Yu Gothic',Meiryo,sans-serif;-webkit-font-smoothing:antialiased;background:radial-gradient(circle at 5% -4%,rgba(37,99,235,.13),transparent 27rem),radial-gradient(circle at 97% 2%,rgba(14,165,233,.09),transparent 25rem),linear-gradient(180deg,#f6f9fd 0,var(--bg) 30rem)}
-button,select,input{font:inherit}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid rgba(37,99,235,.34);outline-offset:3px}
-header{padding:20px clamp(16px,4vw,54px) 0;background:rgba(250,252,255,.95);border-bottom:1px solid #cbd8e8;box-shadow:0 4px 18px rgba(31,55,89,.05);position:sticky;top:0;z-index:20}.head-row{max-width:1500px;margin:0 auto 14px;display:flex;align-items:center;justify-content:space-between;gap:18px}.title-block{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}h1{margin:0;color:var(--deep);font-size:clamp(23px,2.6vw,33px);line-height:1.2;letter-spacing:-.035em}.tabs{display:flex;max-width:1500px;margin:0 auto;gap:6px;overflow-x:auto;scrollbar-width:thin}.tabs button{appearance:none;flex:0 0 auto;min-height:42px;padding:10px 15px 12px;border:1px solid transparent;border-bottom:0;border-radius:11px 11px 0 0;background:transparent;color:#59677c;font-size:13px;font-weight:800;cursor:pointer}.tabs button[aria-selected="true"]{border-color:#cfd9e6;background:var(--bg);color:var(--blue);box-shadow:inset 0 3px 0 var(--blue)}
-main{max-width:1500px;margin:0 auto;padding:20px clamp(14px,3.5vw,50px) 46px}.panel{display:none}.panel.active{display:block}.toolbar{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:14px;flex-wrap:wrap}.field{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:12px;font-weight:800}.field select{min-height:38px;padding:0 34px 0 12px;border:1px solid #c7d5e7;border-radius:11px;background:#fff;color:var(--deep);font-weight:800}.lesson-title{text-align:center;margin:0 0 14px;color:var(--deep);font-size:clamp(20px,2.2vw,28px)}
-.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.75fr);gap:14px;align-items:stretch}.card{min-width:0;border:1px solid #d6e0ed;border-radius:18px;background:rgba(255,255,255,.96);box-shadow:var(--shadow);padding:13px}.visual-card{border-top:4px solid var(--cyan)}.side-card{display:flex;flex-direction:column;gap:11px}.eyebrow{margin:0 0 7px;color:var(--ink3);font:900 10px/1 Inter,Arial,sans-serif;letter-spacing:.11em}.chart{display:block;width:100%;height:clamp(360px,54vh,590px);min-height:360px}.chart text{font-family:Inter,'Yu Gothic UI','Yu Gothic',Meiryo,sans-serif}.axis{stroke:#53657d;stroke-width:1.4}.grid-line{stroke:#dce5f0;stroke-width:1}.tick-label{fill:#617188;font-size:11px}.axis-label{fill:#35465e;font-size:12px;font-weight:800}.peak-buttons{display:flex;gap:6px;flex-wrap:wrap}.peak-buttons button{padding:7px 10px;border:1px solid #cbd8e8;border-radius:999px;background:#fff;color:var(--ink2);font-size:11px;font-weight:800;cursor:pointer}.peak-buttons button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:#fff}.detail{padding:10px 12px;border-left:4px solid var(--blue);border-radius:9px;background:#eef4ff;color:#31445f;font-size:12px;line-height:1.6}.detail strong{color:var(--deep)}
-.vibration{width:100%;height:210px;border:1px solid #e0e7f0;border-radius:14px;background:radial-gradient(circle at 50% 42%,#fff,#f1f6fb)}.vib-caption{text-align:center;color:var(--ink2);font-size:12px;font-weight:800}.atom-label{fill:#fff;font-size:16px;font-weight:900;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#172033;stroke-width:3px;stroke-linejoin:round}.bond{stroke:#64748b;stroke-width:7;stroke-linecap:round}.motion-arrow{stroke:var(--t-orange);stroke-width:2;fill:none;marker-end:url(#arrowhead)}
-.fragment-box{display:grid;place-items:center;min-height:190px;border:1px solid #e0e7f0;border-radius:14px;background:radial-gradient(circle at 50% 42%,#fff,#f1f6fb);text-align:center}.fragment-formula{font-size:clamp(28px,4vw,46px);font-weight:900;color:var(--deep)}.fragment-charge{color:var(--orange)}.mz{font-size:13px;color:var(--ink2);font-weight:800}.stick{cursor:pointer}.stick:hover{stroke:#ea580c}
-.fragment-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fragment-option{display:grid;place-items:center;min-height:94px;padding:10px 6px;border:2px solid #d4dfec;border-radius:14px;background:radial-gradient(circle at 50% 35%,#fff,#f3f7fc);color:var(--deep);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}.fragment-option:hover{border-color:#7aa7ec;transform:translateY(-1px)}.fragment-option[aria-pressed="true"]{border-color:var(--blue);background:#eaf2ff;box-shadow:0 0 0 2px rgba(37,99,235,.12)}.fragment-option-formula{font-size:clamp(19px,2vw,27px);font-weight:900;line-height:1.1;white-space:nowrap}.fragment-option-meta{margin-top:7px;color:var(--ink2);font-size:10px;font-weight:800;white-space:nowrap}
-.ms-source-map{display:block;width:100%;height:190px;border:1px solid #dce5f0;border-radius:13px;background:#f8fbff}.ms-source-bond{stroke:#8da0b8;stroke-width:5;stroke-linecap:round}.ms-source-bond.kept{stroke:#2563eb}.ms-source-bond.cut{stroke:#ea580c;stroke-width:4;stroke-dasharray:7 6}.ms-source-group{fill:#60728a;font-size:22px;font-weight:900;text-anchor:middle;dominant-baseline:middle}.ms-source-group.kept{fill:#123f83}.ms-source-halo{fill:#f8fbff;stroke:#cbd8e8;stroke-width:2}.ms-source-halo.kept{fill:#dbeafe;stroke:#60a5fa}.ms-source-note{margin-top:-5px;color:var(--ink2);font-size:11px;font-weight:800;text-align:center}.ms-source-key{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;color:var(--ink3);font-size:10px;font-weight:800}.ms-source-key span::before{content:'';display:inline-block;width:14px;height:5px;margin-right:4px;border-radius:4px;background:#2563eb;vertical-align:middle}.ms-source-key span:last-child::before{background:repeating-linear-gradient(90deg,#ea580c 0 5px,transparent 5px 8px)}
-.ms-kekule-fill{fill:#f8fbff;stroke:#cbd8e8;stroke-width:2}.ms-kekule-fill.kept{fill:#dbeafe;stroke:#60a5fa}
-.structure{display:flex;align-items:center;justify-content:center;min-height:116px;padding:15px;border:1px solid #e0e7f0;border-radius:14px;background:#f8fbff;font-size:clamp(21px,3vw,34px);font-weight:900;letter-spacing:.01em;flex-wrap:wrap}.structure span{padding:4px 5px;border-radius:8px}.structure span.active{background:#dbeafe;color:#1d4ed8;box-shadow:0 0 0 2px #93c5fd}.signal-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.signal-info div{padding:8px;border:1px solid #dbe4ef;border-radius:9px;background:#f8fbff}.signal-info small{display:block;color:var(--ink3);font-size:10px;font-weight:800}.signal-info strong{display:block;margin-top:3px;color:var(--deep);font-size:13px}
-.ir-map{display:block;width:100%;height:210px;min-height:210px;padding:7px;border:1px solid #e0e7f0;border-radius:14px;background:#f8fbff}.ir-map .formula-bond{stroke:#172033;stroke-width:5;stroke-linecap:round}.ir-map .formula-atom{fill:#172033;font-size:25px;font-weight:700;text-anchor:middle;dominant-baseline:central}.ir-map .active-bond{stroke:#2563eb;animation:ir-bond-pulse .8s ease-in-out infinite alternate}.ir-map .active-atom{fill:#1d4ed8;paint-order:stroke;stroke:#dbeafe;stroke-width:8px;stroke-linejoin:round;animation:ir-atom-pulse .8s ease-in-out infinite alternate}.ir-map .bend-mark{fill:none;stroke:#7c3aed;stroke-width:3;stroke-linecap:round;stroke-dasharray:5 4}.vibration-kind{display:inline-flex;align-self:center;padding:5px 9px;border-radius:999px;background:#fff7ed;color:#c2410c;font-size:11px;font-weight:900}.ir-guide{text-align:center;color:var(--ink3);font-size:11px;font-weight:700}@keyframes ir-bond-pulse{from{stroke-width:5;opacity:.65}to{stroke-width:9;opacity:1}}@keyframes ir-atom-pulse{from{opacity:.72}to{opacity:1}}
-.ir-reference{margin-bottom:14px;border-top:4px solid var(--violet)}.ir-reference[hidden]{display:none}.ir-reference-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.ir-reference-head h3{margin:0;color:var(--deep);font-size:17px}.ir-reference-chart{display:block;width:100%;height:470px}.range-bar{cursor:pointer}.range-label{fill:#26374f;font-size:11px;font-weight:800;pointer-events:none}.range-value{fill:#617188;font-size:10px;pointer-events:none}.reference-links{display:flex;gap:12px;flex-wrap:wrap;font-size:11px}.reference-links a{color:var(--blue);font-weight:800}.range-highlight{fill:#f97316;fill-opacity:.14;stroke:#ea580c;stroke-width:1.5;stroke-dasharray:5 4}
-.ir-overlay-bar{cursor:pointer}.ir-overlay-label{fill:var(--ink);font-weight:900;pointer-events:none;paint-order:stroke;stroke:rgba(255,255,255,.88);stroke-width:3px;stroke-linejoin:round}.ir-overlay-info{margin-top:8px}.ir-overlay-info[hidden]{display:none}
-.peak-region-highlight{fill:var(--t-accent);fill-opacity:.10;stroke:var(--t-orange);stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
-.nmr-region-highlight{fill:var(--violet);fill-opacity:.09;stroke:var(--violet);stroke-width:2;stroke-dasharray:6 4;pointer-events:none}.nmr-overlay-label{fill:var(--ink);font-weight:900;pointer-events:none;paint-order:stroke;stroke:rgba(255,255,255,.9);stroke-width:3px;stroke-linejoin:round}.nmr-range-info{margin-top:8px}.nmr-range-info[hidden]{display:none}
-.beer-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(310px,.7fr);gap:14px}.beer-controls{display:flex;flex-direction:column;gap:11px}.slider label{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px;color:var(--ink2);font-size:12px;font-weight:800}.slider output{color:var(--deep);font-variant-numeric:tabular-nums}.slider input{width:100%;accent-color:var(--blue)}.equation{padding:13px;border-radius:12px;background:#eef4ff;color:var(--deep);text-align:center;font-size:clamp(20px,3vw,31px);font-weight:900}.equation small{display:block;margin-top:5px;color:var(--ink2);font-size:11px}.cuvette-stage{display:grid;place-items:center;min-height:220px;border:1px solid #e0e7f0;border-radius:14px;background:linear-gradient(90deg,#f8fbff,#eef5fb)}.cuvette{position:relative;width:92px;height:150px;border:5px solid #94a3b8;border-top:0;border-radius:0 0 14px 14px;background:rgba(255,255,255,.7);overflow:hidden}.solution{position:absolute;inset:25px 4px 4px;background:rgba(37,99,235,.35);border-radius:0 0 7px 7px;transition:background .18s ease}.beam{position:absolute;left:-86px;right:-86px;top:72px;height:7px;background:linear-gradient(90deg,#facc15,#fb923c);box-shadow:0 0 10px rgba(250,204,21,.8)}.beam.out{left:92px;right:-86px;opacity:var(--beam-opacity,.5)}.beer-readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.beer-readout div{padding:9px;border:1px solid #dbe4ef;border-radius:10px;background:#f8fbff}.beer-readout small{display:block;color:var(--ink3);font-size:10px;font-weight:800}.beer-readout strong{display:block;margin-top:3px;color:var(--deep);font-size:17px;font-variant-numeric:tabular-nums}
-.compact-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.action{min-height:36px;padding:7px 11px;border:1px solid #bfd0e7;border-radius:10px;background:#fff;color:var(--deep);font-size:12px;font-weight:800;cursor:pointer}.action.primary,.action[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:#fff}.check{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px;font-weight:800}.mini-note{color:var(--ink3);font-size:11px;line-height:1.5}.reaction{padding:10px;border-radius:10px;background:#f8fbff;color:var(--deep);font-size:15px;font-weight:900;text-align:center}.split-stage{padding:10px;border:1px solid #dbe4ef;border-radius:10px;background:#f8fbff;text-align:center;color:var(--deep);font-size:12px;font-weight:800}.field input[type="range"]{width:120px;accent-color:var(--blue)}.quiz-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(290px,.75fr);gap:14px}.evidence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.evidence{min-height:220px}.evidence h3{margin:0 0 9px;color:var(--deep);font-size:15px}.evidence-body{color:var(--ink2);font-size:13px;line-height:1.65}.locked{display:grid;place-items:center;min-height:150px;color:var(--ink3);font-weight:800}.answer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.answer-grid button{min-height:108px;padding:6px}.answer-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.answer-structure-svg{display:block;width:100%;height:78px;overflow:visible}.answer-structure-svg .answer-bond{stroke:#111827;stroke-width:3.5;stroke-linecap:round}.answer-structure-svg .answer-atom{fill:#0f3d7a;font:900 20px/1 Inter,'Yu Gothic UI',sans-serif;text-anchor:middle;dominant-baseline:middle}.answer-structure-svg .answer-carbon{fill:#111827;font:900 18px/1 Inter,'Yu Gothic UI',sans-serif;text-anchor:middle;dominant-baseline:middle}.feedback{min-height:52px}.zone-label{fill:#64748b;font-size:10px;font-weight:800}.integral{fill:none;stroke:#0f766e;stroke-width:2}.nmr-integral-curve{fill:none;stroke:var(--t-red);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.nmr-integral-label{fill:#dc2626;font-size:11px;font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:4px}.magnet{display:flex;justify-content:center;gap:14px;align-items:center;color:var(--ink2);font-size:12px;font-weight:800}.magnet .arrow{color:var(--orange);font-size:20px}.regression{font-variant-numeric:tabular-nums}
-.unknown-analysis-tabs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.unknown-analysis-tabs .action{min-width:94px}.unknown-chart{height:clamp(430px,60vh,650px)}
-.unknown-signal-label{fill:#52657d;font-size:11px;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
-/* グラフのホバー（chart2d.js）・MS の棒の当たり判定・図のフォーカス */
-.tooltip{position:absolute;z-index:5;display:none;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.97);box-shadow:var(--shadow-sm);color:var(--ink);font-size:12.5px;font-weight:700;line-height:1.5;pointer-events:none;white-space:nowrap}
-.stick-hit{cursor:pointer}.visual-card{position:relative}.chart:focus{outline:none}.chart:focus-visible{outline:3px solid var(--t-focus);outline-offset:2px}
-#vib-play{align-self:center}
-/* ⑤未知試料：分子式 → IR → MS → ¹H NMR → 物質の段階式 */
-.unknown-side [hidden]{display:none!important}
-.unknown-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0;padding:0;list-style:none}
-.unknown-steps li{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border:1px solid #dbe4ef;border-radius:10px;background:#f8fbff;color:var(--ink3);font-size:10.5px;font-weight:800;line-height:1.3;text-align:center}
-.unknown-steps li span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#cbd5e1;color:#fff;font-size:11px}
-.unknown-steps li.current{border-color:var(--blue);background:#eaf2ff;color:var(--deep)}.unknown-steps li.current span{background:var(--blue)}
-.unknown-steps li.done{border-color:#99d5c9;background:#ecfdf5;color:var(--green)}.unknown-steps li.done span{background:var(--green)}
-.unknown-found{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border:1px solid #cfe9e2;border-radius:10px;background:#f4fbf8;color:var(--deep);font-size:11.5px;font-weight:800;line-height:1.5}
-.unknown-question{margin:0;color:var(--deep);font-size:14px;font-weight:900;line-height:1.5}
-.unknown-choices{display:grid;grid-template-columns:1fr;gap:6px}.unknown-choices.ms{grid-template-columns:repeat(4,minmax(0,1fr))}
-.unknown-choices button{min-height:38px;padding:8px 11px;border:2px solid #d4dfec;border-radius:11px;background:#fff;color:var(--deep);font-size:12.5px;font-weight:800;text-align:left;cursor:pointer}
-.unknown-choices.ms button{text-align:center}.unknown-choices button:hover:not(:disabled){border-color:#7aa7ec}
-.unknown-choices button[data-result="correct"]{border-color:var(--green);background:#ecfdf5;color:#0f5f56}
-.unknown-choices button[data-result="wrong"]{border-color:#dc2626;background:#fef2f2;color:#991b1b}
-.unknown-choices button:disabled{opacity:.45;cursor:default}
-.unknown-analysis-tabs .action:disabled{opacity:.42;cursor:not-allowed}
-/* 授業モード：①〜③の物質名を「試料1〜8」に置き換え、構造式と出典番号を伏せる */
-.head-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-.class-mode-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:8px 12px;border:1px solid #bfd0e7;border-radius:12px;background:#fff;color:var(--deep);box-shadow:var(--shadow-sm);font-size:12.5px;font-weight:800;cursor:pointer}
-.class-mode-btn:hover{border-color:#8fb0df}
-.class-mode-state{padding:2px 7px;border-radius:999px;background:#eef4ff;font-size:11px}
-.unknown-seed{color:var(--ink2);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;opacity:.8}
-.class-mode-btn[aria-pressed="true"]{border-color:var(--orange);background:#fff7ed;color:#c2410c}.class-mode-btn[aria-pressed="true"] .class-mode-state{background:var(--orange);color:#fff}
-body.class-mode #ir-structure,body.class-mode #panel-ir .ir-guide,body.class-mode #panel-ir .side-card>p.eyebrow:first-of-type,
+  /* 左にスペクトル（振動域の表を出すときは下に重ねて置く）、右に読み取り */
+  body.lab .layout{grid-template-columns:minmax(0,1fr) clamp(330px,30vw,430px)}
+  .main-col{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+  body.lab .visual-card{flex:1;display:flex;flex-direction:column;padding:10px 12px}
+  .chart{display:block;flex:1 1 0;width:100%;height:0;min-height:0}
+  .chart:focus{outline:none}
+  .chart:focus-visible{outline:3px solid var(--t-focus);outline-offset:2px}
+  body.lab .side-card{display:flex;flex-direction:column;gap:10px;padding:12px 14px;overflow:auto;scrollbar-width:thin}
+  .side-card > *{flex:none}
+  .eyebrow{margin:0;color:var(--ink2);font-size:14px;font-weight:800}
+  .visual-card .eyebrow{flex:none;margin-bottom:4px}
+  .ir-map,.vibration,.ms-source-map,.nmr-detailed-structure{display:block;width:100%;height:clamp(110px,19vh,200px);border-radius:12px;background:var(--t-panel)}
+  .vib-caption,.ir-guide,.ms-source-note{color:var(--ink2);font-size:13px;font-weight:700;text-align:center}
+  .vibration-kind{align-self:center;color:#c2410c;font-size:14px;font-weight:800}
+  .ms-source-key,.nmr-h-legend{display:flex;justify-content:center;gap:4px 14px;flex-wrap:wrap;color:var(--ink2);font-size:13px;font-weight:700}
+  .detail{padding:9px 12px;border-radius:10px;background:var(--t-blue-wash);color:var(--ink);font-size:14px;line-height:1.6}
+  .detail strong{color:var(--deep)}
+  .visual-card .detail{flex:none;margin-top:8px}
+  .mini-note{color:var(--ink2);font-size:13px;line-height:1.6}
+  .peak-buttons{display:flex;gap:6px;flex-wrap:wrap}
+  .peak-buttons button{min-height:36px;padding:0 12px;border:1px solid var(--t-line-strong);border-radius:9px;background:#fff;color:var(--ink2);font-size:14px;font-weight:800;cursor:pointer}
+  .peak-buttons button[aria-pressed="true"]{border-color:var(--blue);background:var(--t-blue-soft);color:var(--blue)}
+  .fragment-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .fragment-option{display:grid;place-items:center;min-height:66px;padding:7px 6px;border:1px solid var(--t-line-strong);border-radius:11px;background:#fff;color:var(--deep);cursor:pointer}
+  .fragment-option:hover{border-color:var(--t-blue-hover)}
+  .fragment-option[aria-pressed="true"]{border-color:var(--blue);background:var(--t-blue-soft)}
+  .fragment-option-formula{font-size:21px;font-weight:800;line-height:1.1;white-space:nowrap}
+  .fragment-option-meta{margin-top:4px;color:var(--ink2);font-size:13px;font-weight:700;white-space:nowrap}
+  .reaction{color:var(--deep);font-size:17px;font-weight:800;text-align:center}
+  .signal-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .signal-info div{padding:7px 9px;border-radius:10px;background:var(--t-panel)}
+  .signal-info small{display:block;color:var(--ink2);font-size:13px;font-weight:700}
+  .signal-info strong{display:block;margin-top:2px;color:var(--deep);font-size:16px}
+  .nmr-coupling-note,.split-stage{color:var(--deep);font-size:14px;font-weight:700;line-height:1.55}
+  .split-stage{text-align:center}
+  .magnet{display:flex;justify-content:center;gap:12px;align-items:center;color:var(--ink2);font-size:14px;font-weight:700}
+  .magnet .arrow{color:var(--orange);font-size:20px}
+  .controls .field input[type="range"]{width:120px;accent-color:var(--blue)}
+  .src{margin-left:auto;color:var(--ink2);font-size:12px}
+  .src a,.reference-links a{color:var(--blue)}
+  /* 振動域の表 */
+  body.lab .ir-reference{flex:0 1 46%;padding:10px 14px;overflow:auto}
+  .ir-reference-head{display:flex;align-items:baseline;justify-content:space-between;gap:2px 12px;flex-wrap:wrap}
+  .ir-reference-chart{display:block;width:100%;height:470px}
+  .reference-links{display:flex;gap:4px 12px;flex-wrap:wrap;margin-top:4px;color:var(--ink2);font-size:13px}
+  /* ⑤未知試料：分子式 → IR → MS → ¹H NMR → 物質の段階式 */
+  .unknown-analysis-tabs{flex:none;display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .unknown-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0;padding:0;list-style:none}
+  .unknown-steps li{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:10px;background:var(--t-panel);color:var(--ink2);font-size:13px;font-weight:700;line-height:1.3;text-align:center}
+  .unknown-steps li span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#94a3b8;color:#fff;font-size:13px}
+  .unknown-steps li.current{background:var(--t-blue-soft);color:var(--deep)}
+  .unknown-steps li.current span{background:var(--blue)}
+  .unknown-steps li.done{background:#ecfdf5;color:var(--green)}
+  .unknown-steps li.done span{background:var(--green)}
+  .unknown-found{display:flex;flex-direction:column;gap:3px;padding:8px 11px;border-radius:10px;background:#f0fbf7;color:var(--deep);font-size:14px;font-weight:700;line-height:1.5}
+  .unknown-question{margin:0;color:var(--deep);font-size:16px;font-weight:800;line-height:1.5}
+  .unknown-choices{display:grid;grid-template-columns:1fr;gap:6px}
+  .unknown-choices.ms{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .unknown-choices button{min-height:40px;padding:7px 11px;border:1px solid var(--t-line-strong);border-radius:9px;background:#fff;color:var(--deep);font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+  .unknown-choices.ms button{padding:7px 4px;text-align:center}
+  .unknown-choices button:hover:not(:disabled){border-color:var(--t-blue-hover)}
+  .unknown-choices button[data-result="correct"]{border-color:var(--green);background:#ecfdf5;color:#0f5f56}
+  .unknown-choices button[data-result="wrong"]{border-color:#dc2626;background:#fef2f2;color:#991b1b}
+  .unknown-choices button:disabled{opacity:.5;cursor:default}
+  .unknown-seed{color:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums}
+  .answer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .answer-structure-svg{display:block;width:100%;height:62px;overflow:visible}
+  /* 授業モード：①〜③の物質名を「試料1〜8」に置き換え、構造式と出典番号を伏せる */
+  body.class-mode #panel-ir .side-card::before,body.class-mode #panel-ms .side-card::before,body.class-mode #panel-nmr .side-card::before{content:'授業モード：物質名を「試料1〜8」に置き換え、構造式を伏せています。';flex:none;padding:9px 12px;border-radius:10px;background:#fff7ed;color:#c2410c;font-size:14px;font-weight:700;line-height:1.5}
+  /* 図の中の線と文字 */
+  .axis{stroke:#53657d;stroke-width:1.4}
+  .grid-line{stroke:#dce5f0;stroke-width:1}
+  .tick-label{fill:#617188;font-size:11px}
+  .axis-label{fill:#35465e;font-size:12px;font-weight:800}
+  .atom-label{fill:#fff;font-size:16px;font-weight:900;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#172033;stroke-width:3px;stroke-linejoin:round}
+  .bond{stroke:#64748b;stroke-width:7;stroke-linecap:round}
+  .motion-arrow{stroke:var(--t-orange);stroke-width:2;fill:none;marker-end:url(#arrowhead)}
+  .stick{cursor:pointer}
+  .stick:hover{stroke:#ea580c}
+  .ms-source-bond{stroke:#8da0b8;stroke-width:5;stroke-linecap:round}
+  .ms-source-bond.kept{stroke:#2563eb}
+  .ms-source-bond.cut{stroke:#ea580c;stroke-width:4;stroke-dasharray:7 6}
+  .ms-source-group{fill:#60728a;font-size:22px;font-weight:900;text-anchor:middle;dominant-baseline:middle}
+  .ms-source-group.kept{fill:#123f83}
+  .ms-source-halo{fill:#f8fbff;stroke:#cbd8e8;stroke-width:2}
+  .ms-source-halo.kept{fill:#dbeafe;stroke:#60a5fa}
+  .ms-source-key span::before{content:'';display:inline-block;width:14px;height:5px;margin-right:4px;border-radius:4px;background:#2563eb;vertical-align:middle}
+  .ms-source-key span:last-child::before{background:repeating-linear-gradient(90deg,#ea580c 0 5px,transparent 5px 8px)}
+  .ms-kekule-fill{fill:#f8fbff;stroke:#cbd8e8;stroke-width:2}
+  .ms-kekule-fill.kept{fill:#dbeafe;stroke:#60a5fa}
+  .ir-map .formula-bond{stroke:#172033;stroke-width:5;stroke-linecap:round}
+  .ir-map .formula-atom{fill:#172033;font-size:25px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+  .ir-map .active-bond{stroke:#2563eb;animation:ir-bond-pulse .8s ease-in-out infinite alternate}
+  .ir-map .active-atom{fill:#1d4ed8;paint-order:stroke;stroke:#dbeafe;stroke-width:8px;stroke-linejoin:round;animation:ir-atom-pulse .8s ease-in-out infinite alternate}
+  .ir-map .bend-mark{fill:none;stroke:#7c3aed;stroke-width:3;stroke-linecap:round;stroke-dasharray:5 4}
+  .range-bar{cursor:pointer}
+  .range-label{fill:#26374f;font-size:11px;font-weight:800;pointer-events:none}
+  .range-value{fill:#617188;font-size:10px;pointer-events:none}
+  .range-highlight{fill:#f97316;fill-opacity:.14;stroke:#ea580c;stroke-width:1.5;stroke-dasharray:5 4}
+  .ir-overlay-bar{cursor:pointer}
+  .ir-overlay-label{fill:var(--ink);font-weight:900;pointer-events:none;paint-order:stroke;stroke:rgba(255,255,255,.88);stroke-width:3px;stroke-linejoin:round}
+  .peak-region-highlight{fill:var(--t-accent);fill-opacity:.10;stroke:var(--t-orange);stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
+  .nmr-region-highlight{fill:var(--violet);fill-opacity:.09;stroke:var(--violet);stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
+  .nmr-overlay-label{fill:var(--ink);font-weight:900;pointer-events:none;paint-order:stroke;stroke:rgba(255,255,255,.9);stroke-width:3px;stroke-linejoin:round}
+  .answer-structure-svg{display:block;width:100%;height:78px;overflow:visible}
+  .answer-structure-svg .answer-bond{stroke:#111827;stroke-width:3.5;stroke-linecap:round}
+  .answer-structure-svg .answer-atom{fill:#0f3d7a;font:900 20px/1 Inter,'Yu Gothic UI',sans-serif;text-anchor:middle;dominant-baseline:middle}
+  .answer-structure-svg .answer-carbon{fill:#111827;font:900 18px/1 Inter,'Yu Gothic UI',sans-serif;text-anchor:middle;dominant-baseline:middle}
+  .zone-label{fill:#64748b;font-size:10px;font-weight:800}
+  .integral{fill:none;stroke:#0f766e;stroke-width:2}
+  .nmr-integral-curve{fill:none;stroke:var(--t-red);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .nmr-integral-label{fill:#dc2626;font-size:11px;font-weight:900;paint-order:stroke;stroke:#fff;stroke-width:4px}
+  .unknown-signal-label{fill:#52657d;font-size:11px;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+  .stick-hit{cursor:pointer}
+  body.class-mode #ir-structure,body.class-mode #panel-ir .ir-guide,body.class-mode #panel-ir .side-card>p.eyebrow:first-of-type,
 body.class-mode #ms-source-map,body.class-mode #panel-ms .ms-source-key,body.class-mode #ms-source-note,body.class-mode #panel-ms .side-card>p.eyebrow:nth-of-type(2),
 body.class-mode #nmr-structure,body.class-mode #panel-nmr .nmr-h-legend,body.class-mode #nmr-coupling-note,body.class-mode #panel-nmr .side-card>p.eyebrow:first-of-type,
 body.class-mode #ir-detail small,body.class-mode #ms-detail small,body.class-mode #nmr-detail small{display:none}
-body.class-mode #panel-ir .side-card::before,body.class-mode #panel-ms .side-card::before,body.class-mode #panel-nmr .side-card::before{content:'授業モード：物質名を「試料1〜8」に置き換え、構造式を伏せています。';grid-column:1/-1;display:block;padding:9px 11px;border-radius:10px;background:#fff7ed;color:#c2410c;font-size:11.5px;font-weight:800;line-height:1.5}
-@media(max-width:560px){.class-mode-long{display:none}.unknown-choices.ms{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.nmr-detailed-structure{display:block;width:100%;height:220px;border:1px solid #dce5f0;border-radius:14px;background:#f8fbff}.nmr-detail-bond{stroke:#1f2937;stroke-width:4;stroke-linecap:round}.nmr-detail-atom{fill:#172033;font-size:24px;font-weight:900;text-anchor:middle;dominant-baseline:middle}.nmr-detail-atom.selected{fill:#1d4ed8}.nmr-detail-halo.selected{fill:#dbeafe;stroke:#3b82f6;stroke-width:2}.nmr-detail-halo.neighbor{fill:#ffedd5;stroke:#f97316;stroke-width:2}.nmr-detail-h.selected{fill:#1d4ed8}.nmr-detail-h.neighbor{fill:#c2410c}.nmr-carbon-index{fill:#1d4ed8;font-size:10px;font-weight:900;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px}.nmr-h-legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;color:var(--ink2);font-size:10px;font-weight:800}.nmr-h-legend span::before{content:'';display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:50%;vertical-align:-2px}.nmr-h-legend .assigned::before{background:#dbeafe;border:2px solid #3b82f6}.nmr-h-legend .coupling::before{background:#ffedd5;border:2px solid #f97316}.nmr-coupling-note{padding:9px 11px;border-radius:9px;background:#f8fbff;color:var(--deep);font-size:11px;font-weight:800;line-height:1.55}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}footer{padding:0 20px 25px;text-align:center;color:#a3adbc;font-size:10px;font-weight:600}
-body.is-fullscreen{height:100vh;overflow:hidden;display:flex;flex-direction:column}body.is-fullscreen header{position:static;padding-top:9px;flex:0 0 auto}body.is-fullscreen .head-row{margin-bottom:7px}body.is-fullscreen h1{font-size:24px}body.is-fullscreen main{max-width:none;width:100%;padding:9px 22px 10px;flex:1;min-height:0;display:flex}body.is-fullscreen .panel.active{width:100%;min-height:0;display:flex;flex-direction:column}body.is-fullscreen .layout,body.is-fullscreen .beer-layout,body.is-fullscreen .quiz-layout{flex:1;min-height:0}body.is-fullscreen .card{min-height:0}body.is-fullscreen .chart{height:100%;min-height:350px}body.is-fullscreen .beer-controls{overflow:auto}body.is-fullscreen .ir-reference{max-height:45vh;overflow:auto;flex:0 0 auto}body.is-fullscreen footer{display:none}
-/* 投影面積をスペクトルへ回す。ヘッダー・タブ・単元見出し・ツールバーを詰め、
-   詰めた分をグラフの高さにする。 */
-body.is-fullscreen header{padding-top:6px}
-body.is-fullscreen .head-row{margin-bottom:6px}
-body.is-fullscreen h1{font-size:20px}
-body.is-fullscreen .site-fullscreen-btn{min-height:32px;padding:5px 10px}
-body.is-fullscreen .tabs button{padding-top:5px;padding-bottom:7px;font-size:12.5px}
-body.is-fullscreen .lesson-title{margin-bottom:5px;font-size:19px}
-body.is-fullscreen .toolbar{margin-bottom:6px}
-body.is-fullscreen .card{padding:9px 11px}
-/* ⑤未知試料は証拠カードと解答ボタンの min-height が積み上がって
-   全画面の高さを 46px 超え、下が切れていた。全画面では下限を外し、
-   収まらない分はカードの中でスクロールさせる。 */
-body.is-fullscreen .quiz-layout > .card{min-height:0;overflow:auto}
-body.is-fullscreen .evidence{min-height:0}
-body.is-fullscreen .locked{min-height:110px}
-body.is-fullscreen .answer-grid button{min-height:88px}
-@media(max-width:900px){header{position:static}.layout,.beer-layout,.quiz-layout{grid-template-columns:1fr}.chart{height:430px}.side-card{display:grid;grid-template-columns:minmax(250px,.7fr) minmax(0,1fr)}.side-card .eyebrow,.side-card .peak-buttons,.side-card .fragment-options{grid-column:1/-1}.vibration,.fragment-box{min-height:210px}.beer-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.beer-controls .equation,.beer-controls .cuvette-stage{grid-column:1/-1}}
-@media(max-width:560px){header{padding:14px 12px 0}.head-row{gap:10px}h1{font-size:21px}.tabs button{padding:8px 11px 10px;font-size:12px}main{padding:14px 10px 30px}.layout,.beer-layout,.quiz-layout{gap:11px}.card{padding:10px}.chart{height:350px;min-height:350px}.side-card{display:flex}.lesson-title{font-size:20px}.beer-controls{display:flex}.signal-info{grid-template-columns:1fr 1fr}.answer-grid{grid-template-columns:1fr}.structure{font-size:21px}.evidence-grid{grid-template-columns:1fr}.field input[type="range"]{width:95px}}
-@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}.solution{transition:none}.ir-map .active-bond,.ir-map .active-atom{animation:none}}
+  .nmr-detail-bond{stroke:#1f2937;stroke-width:4;stroke-linecap:round}
+  .nmr-detail-atom{fill:#172033;font-size:24px;font-weight:900;text-anchor:middle;dominant-baseline:middle}
+  .nmr-detail-atom.selected{fill:#1d4ed8}
+  .nmr-detail-halo.selected{fill:#dbeafe;stroke:#3b82f6;stroke-width:2}
+  .nmr-detail-halo.neighbor{fill:#ffedd5;stroke:#f97316;stroke-width:2}
+  .nmr-detail-h.selected{fill:#1d4ed8}
+  .nmr-detail-h.neighbor{fill:#c2410c}
+  .nmr-carbon-index{fill:#1d4ed8;font-size:10px;font-weight:900;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px}
+  .nmr-h-legend span::before{content:'';display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:50%;vertical-align:-2px}
+  .nmr-h-legend .assigned::before{background:#dbeafe;border:2px solid #3b82f6}
+  .nmr-h-legend .coupling::before{background:#ffedd5;border:2px solid #f97316}
+  .ir-map .active-bond,.ir-map .active-atom{animation:none}
+  @keyframes ir-bond-pulse{from{stroke-width:5;opacity:.65}to{stroke-width:9;opacity:1}}
+  @keyframes ir-atom-pulse{from{opacity:.72}to{opacity:1}}
+  @media(max-width:760px){
+    body.lab .layout{grid-template-columns:minmax(0,1fr)}
+    .chart{flex:none;height:350px}
+    body.lab .side-card,body.lab .ir-reference{overflow:visible}
+    body.lab .ir-reference{overflow-x:auto}
+    .src{margin-left:0}
+  }
+  @media(prefers-reduced-motion:reduce){.ir-map .active-bond,.ir-map .active-atom{animation:none}}
 </style>
 </head>
-<body>
+<body class="lab">
 <header>
   <div class="head-row">
     <div class="title-block"><a class="back-link" href="index.html">← 一覧に戻る</a><h1>機器分析（IR・MS・NMR）</h1></div>
-    <div class="head-actions"><button class="class-mode-btn" id="class-mode-toggle" type="button" aria-pressed="false" title="①〜③の物質名を「試料1〜8」に置き換え、構造式を伏せます">授業モード<span class="class-mode-long">（①〜③の物質名を隠す）</span><span class="class-mode-state">オフ</span></button><button class="site-fullscreen-btn" id="fullscreen" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button></div>
+    <div class="bar-tools"><button class="btn" id="class-mode-toggle" type="button" aria-pressed="false" title="①〜③の物質名を「試料1〜8」に置き換え、構造式を伏せます">授業モード</button></div><button class="site-fullscreen-btn" id="fullscreen" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
   </div>
   <nav class="tabs" id="tabs" role="tablist" aria-label="分析方法">
     <button type="button" role="tab" aria-selected="true" data-tab="ir">① IRスペクトル</button>
@@ -117,57 +177,66 @@ body.is-fullscreen .answer-grid button{min-height:88px}
 </header>
 <main>
   <section class="panel active" id="panel-ir">
-    <h2 class="lesson-title">IRスペクトルと結合振動</h2>
-    <div class="toolbar">
+    <h2 class="sr-only">IRスペクトルと結合振動</h2>
+    <div class="layout">
+      <div class="main-col">
+      <div class="card visual-card"><p class="eyebrow">IR スペクトル</p><svg class="chart" id="ir-chart" role="img" aria-label="赤外吸収スペクトル"></svg><div class="detail ir-overlay-info" id="ir-overlay-info" hidden>半透明の帯を選ぶと、代表範囲と読み取りのポイントを表示します。範囲はIBデータブック（化学資料集）の表の値で、＊の帯はデータブックにない参考の範囲です。</div></div>
+      <section class="card ir-reference" id="ir-reference" hidden>
+        <div class="ir-reference-head"><h3>代表的な結合振動と波数範囲</h3><span class="mini-note">帯を選ぶと、上のスペクトルにも同じ範囲を表示</span></div>
+        <svg class="ir-reference-chart" id="ir-reference-chart" role="img" aria-label="代表的な赤外吸収の波数範囲"></svg>
+        <div class="detail" id="ir-range-detail">帯を選択すると、振動の種類と読み取りのポイントを表示します。</div>
+        <div class="mini-note">数値はIBデータブック（化学資料集）の表に合わせています。＊の帯はデータブックにない参考の範囲です。範囲は官能基・水素結合・共役・測定状態などで移動します。</div>
+        <div class="reference-links"><span>参照：</span><a href="https://openstax.org/books/organic-chemistry/pages/12-7-interpreting-infrared-spectra" target="_blank" rel="noopener">OpenStax IR correlation table</a><a href="https://goldbook.iupac.org/terms/view/08618" target="_blank" rel="noopener">IUPAC Gold Book</a><a href="https://webbook.nist.gov/chemistry/" target="_blank" rel="noopener">NIST Chemistry WebBook</a></div>
+      </section>
+      </div>
+      <aside class="card side-card"><p class="eyebrow">振動している部分</p><svg class="ir-map" id="ir-structure" viewBox="0 0 500 210" role="img" aria-label="選択した吸収に対応する分子の2D構造式"></svg><div class="ir-guide">青く動いている原子・結合が、この吸収に主に関係する部分</div><div class="vibration-kind" id="vibration-kind"></div><p class="eyebrow">結合の振動</p><svg class="vibration" id="vibration" viewBox="0 0 360 210" role="img" aria-label="選択した結合の振動"></svg><div class="vib-caption" id="vib-caption"></div><button class="btn" id="vib-play" type="button" hidden>振動を1回再生</button><div class="peak-buttons" id="ir-peaks"></div><div class="detail" id="ir-detail"></div><div class="mini-note">青：官能基領域　灰：指紋領域。比較線は破線で表示。</div></aside>
+    </div>
+    <div class="controls">
       <label class="field">試料<select id="ir-select"><option value="ethanol">エタノール</option><option value="methanol">メタノール</option><option value="propanol">1-プロパノール</option><option value="isopropanol">2-プロパノール</option><option value="propanal">プロパナール（プロピオンアルデヒド）</option><option value="acetone">プロパノン（アセトン）</option><option value="acetic">エタン酸（酢酸）</option><option value="ethylAcetate">エタン酸エチル（酢酸エチル）</option><option value="acetonitrile">エタンニトリル（アセトニトリル）</option></select></label>
       <label class="field">比較<select id="ir-compare"><option value="">なし</option><option value="ethanol">エタノール</option><option value="methanol">メタノール</option><option value="propanol">1-プロパノール</option><option value="isopropanol">2-プロパノール</option><option value="propanal">プロパナール（プロピオンアルデヒド）</option><option value="acetone">プロパノン（アセトン）</option><option value="acetic">エタン酸（酢酸）</option><option value="ethylAcetate">エタン酸エチル（酢酸エチル）</option><option value="acetonitrile">エタンニトリル（アセトニトリル）</option></select></label>
-      <button class="action" id="ir-reference-toggle" type="button" aria-pressed="false">振動域を重ねる</button>
+      <button class="btn" id="ir-reference-toggle" type="button" aria-pressed="false">振動域を重ねる</button>
       <label class="field">帯の濃さ <input id="ir-overlay-opacity" type="range" min="0.15" max="0.65" step="0.05" value="0.30"><output id="ir-opacity-out">30%</output></label>
-    </div>
-    <section class="card ir-reference" id="ir-reference" hidden>
-      <div class="ir-reference-head"><h3>代表的な結合振動と波数範囲</h3><span class="mini-note">帯を選ぶと、上のスペクトルにも同じ範囲を表示</span></div>
-      <svg class="ir-reference-chart" id="ir-reference-chart" role="img" aria-label="代表的な赤外吸収の波数範囲"></svg>
-      <div class="detail" id="ir-range-detail">帯を選択すると、振動の種類と読み取りのポイントを表示します。</div>
-      <div class="mini-note">数値はIBデータブック（化学資料集）の表に合わせています。＊の帯はデータブックにない参考の範囲です。範囲は官能基・水素結合・共役・測定状態などで移動します。</div>
-      <div class="reference-links"><span>参照：</span><a href="https://openstax.org/books/organic-chemistry/pages/12-7-interpreting-infrared-spectra" target="_blank" rel="noopener">OpenStax IR correlation table</a><a href="https://goldbook.iupac.org/terms/view/08618" target="_blank" rel="noopener">IUPAC Gold Book</a><a href="https://webbook.nist.gov/chemistry/" target="_blank" rel="noopener">NIST Chemistry WebBook</a></div>
-    </section>
-    <div class="layout">
-      <div class="card visual-card"><p class="eyebrow">IR SPECTRUM</p><svg class="chart" id="ir-chart" role="img" aria-label="赤外吸収スペクトル"></svg><div class="detail ir-overlay-info" id="ir-overlay-info" hidden>半透明の帯を選ぶと、代表範囲と読み取りのポイントを表示します。範囲はIBデータブック（化学資料集）の表の値で、＊の帯はデータブックにない参考の範囲です。</div></div>
-      <aside class="card side-card"><p class="eyebrow">VIBRATING PART</p><svg class="ir-map" id="ir-structure" viewBox="0 0 500 210" role="img" aria-label="選択した吸収に対応する分子の2D構造式"></svg><div class="ir-guide">青く動いている原子・結合が、この吸収に主に関係する部分</div><div class="vibration-kind" id="vibration-kind"></div><p class="eyebrow">BOND VIBRATION</p><svg class="vibration" id="vibration" viewBox="0 0 360 210" role="img" aria-label="選択した結合の振動"></svg><div class="vib-caption" id="vib-caption"></div><button class="action" id="vib-play" type="button" hidden>振動を1回再生</button><div class="peak-buttons" id="ir-peaks"></div><div class="detail" id="ir-detail"></div><div class="mini-note">青：官能基領域　灰：指紋領域。比較線は破線で表示。</div></aside>
+      <span class="src">スペクトル参照：<a href="https://sdbs.db.aist.go.jp/SearchInformation.aspx" target="_blank" rel="noopener">SDBSWeb（産業技術総合研究所）</a></span>
     </div>
   </section>
 
   <section class="panel" id="panel-ms">
-    <h2 class="lesson-title">質量スペクトルとフラグメント</h2>
-    <div class="toolbar"><label class="field">試料<select id="ms-select"><option value="ethanol">エタノール</option><option value="methanol">メタノール</option><option value="propanol">1-プロパノール</option><option value="isopropanol">2-プロパノール</option><option value="propanal">プロパナール（プロピオンアルデヒド）</option><option value="acetic">エタン酸（酢酸）</option><option value="acetone">プロパノン（アセトン）</option><option value="toluene">メチルベンゼン（トルエン）</option><option value="dichloromethane">ジクロロメタン（Cl同位体）</option><option value="bromoethane">ブロモエタン（Br同位体）</option></select></label></div>
-    <div class="mini-note">分子イオンのでき方：M + e⁻ → M⁺• + 2e⁻（高速の電子が当たり、分子から電子が1個とれる）。M⁺• がさらに分かれたものがフラグメントイオン。</div>
+    <h2 class="sr-only">質量スペクトルとフラグメント</h2>
     <div class="layout">
-      <div class="card visual-card"><p class="eyebrow">MASS SPECTRUM</p><svg class="chart" id="ms-chart" role="img" aria-label="質量スペクトル"></svg></div>
-      <aside class="card side-card"><p class="eyebrow">SELECT A FRAGMENT ION</p><div class="fragment-options" id="ms-peaks" aria-label="フラグメントイオンを選択"></div><p class="eyebrow">SOURCE IN THE MOLECULE</p><svg class="ms-source-map" id="ms-source-map" viewBox="0 0 440 220" role="img" aria-label="選択したフラグメントイオンが元の分子のどの部分に由来するか"></svg><div class="ms-source-key"><span>イオンに残る部分</span><span>開裂する結合</span></div><div class="ms-source-note" id="ms-source-note"></div><p class="eyebrow">FRAGMENT PATHWAY</p><div class="reaction" id="ms-reaction"></div><div class="detail" id="ms-detail"></div></aside>
+      <div class="card visual-card"><p class="eyebrow">質量スペクトル</p><svg class="chart" id="ms-chart" role="img" aria-label="質量スペクトル"></svg></div>
+      <aside class="card side-card"><p class="eyebrow">フラグメントイオンを選ぶ</p><div class="fragment-options" id="ms-peaks" aria-label="フラグメントイオンを選択"></div><p class="eyebrow">もとの分子のどの部分か</p><svg class="ms-source-map" id="ms-source-map" viewBox="0 0 440 220" role="img" aria-label="選択したフラグメントイオンが元の分子のどの部分に由来するか"></svg><div class="ms-source-key"><span>イオンに残る部分</span><span>開裂する結合</span></div><div class="ms-source-note" id="ms-source-note"></div><p class="eyebrow">開裂の式</p><div class="reaction" id="ms-reaction"></div><div class="detail" id="ms-detail"></div><div class="mini-note">分子イオンのでき方：M + e⁻ → M⁺• + 2e⁻（高速の電子が当たり、分子から電子が1個とれる）。M⁺• がさらに分かれたものがフラグメントイオン。</div></aside>
+    </div>
+    <div class="controls">
+      <label class="field">試料<select id="ms-select"><option value="ethanol">エタノール</option><option value="methanol">メタノール</option><option value="propanol">1-プロパノール</option><option value="isopropanol">2-プロパノール</option><option value="propanal">プロパナール（プロピオンアルデヒド）</option><option value="acetic">エタン酸（酢酸）</option><option value="acetone">プロパノン（アセトン）</option><option value="toluene">メチルベンゼン（トルエン）</option><option value="dichloromethane">ジクロロメタン（Cl同位体）</option><option value="bromoethane">ブロモエタン（Br同位体）</option></select></label>
+      <span class="src">スペクトル参照：<a href="https://sdbs.db.aist.go.jp/SearchInformation.aspx" target="_blank" rel="noopener">SDBSWeb（産業技術総合研究所）</a></span>
     </div>
   </section>
 
   <section class="panel" id="panel-nmr">
-    <h2 class="lesson-title" id="nmr-title">¹H NMR：化学的環境とシグナル</h2>
-    <div class="toolbar"><select id="nmr-nucleus" class="sr-only" tabindex="-1" aria-hidden="true"><option value="h1">¹H NMR</option><option value="c13">¹³C NMR（発展・IB範囲外）</option></select><label class="field">試料<select id="nmr-select"><option value="ethanol">エタノール</option><option value="methanol">メタノール</option><option value="propanol">1-プロパノール</option><option value="isopropanol">2-プロパノール</option><option value="propanal">プロパナール（プロピオンアルデヒド）</option><option value="acetic">エタン酸（酢酸）</option><option value="ethylAcetate">エタン酸エチル（酢酸エチル）</option><option value="acetone">プロパノン（アセトン）</option><option value="toluene">メチルベンゼン（トルエン）</option></select></label><button class="action" id="nmr-range-toggle" type="button" aria-pressed="false">化学シフト範囲を重ねる</button><label class="field" id="nmr-opacity-field">帯の濃さ <input id="nmr-overlay-opacity" type="range" min="0.15" max="0.65" step="0.05" value="0.30"><output id="nmr-opacity-out">30%</output></label></div>
+    <h2 class="sr-only" id="nmr-title">¹H NMR：化学的環境とシグナル</h2>
     <div class="layout">
-      <div class="card visual-card"><p class="eyebrow" id="nmr-spectrum-label">¹H NMR SPECTRUM</p><svg class="chart" id="nmr-chart" role="img" aria-label="プロトンNMRスペクトル"></svg><div class="detail nmr-range-info" id="nmr-range-info" hidden>半透明の帯を選ぶと、化学シフト範囲と代表的な環境を表示します。</div></div>
-      <aside class="card side-card"><p class="eyebrow">CHEMICAL ENVIRONMENT</p><svg class="nmr-detailed-structure" id="nmr-structure" viewBox="0 0 520 250" role="img" aria-label="選択したピークに帰属する水素と分裂に影響する隣接水素"></svg><div class="nmr-h-legend"><span class="assigned">ピークに帰属するH</span><span class="coupling">分裂させる隣接H</span></div><div class="nmr-coupling-note" id="nmr-coupling-note"></div><div class="magnet"><span>B₀ →</span><span class="arrow">⇢</span><span id="shielding-label">局所磁場</span></div><div class="peak-buttons" id="nmr-signals"></div><div class="signal-info" id="signal-info"></div><div class="split-stage" id="split-stage"></div><button class="action" id="split-step" type="button">分裂を段階表示</button><div class="detail" id="nmr-detail"></div></aside>
+      <div class="card visual-card"><p class="eyebrow" id="nmr-spectrum-label">¹H NMR スペクトル</p><svg class="chart" id="nmr-chart" role="img" aria-label="プロトンNMRスペクトル"></svg><div class="detail nmr-range-info" id="nmr-range-info" hidden>半透明の帯を選ぶと、化学シフト範囲と代表的な環境を表示します。</div></div>
+      <aside class="card side-card"><p class="eyebrow">化学的環境</p><svg class="nmr-detailed-structure" id="nmr-structure" viewBox="0 0 520 250" role="img" aria-label="選択したピークに帰属する水素と分裂に影響する隣接水素"></svg><div class="nmr-h-legend"><span class="assigned">ピークに帰属するH</span><span class="coupling">分裂させる隣接H</span></div><div class="nmr-coupling-note" id="nmr-coupling-note"></div><div class="magnet"><span>B₀ →</span><span class="arrow">⇢</span><span id="shielding-label">局所磁場</span></div><div class="peak-buttons" id="nmr-signals"></div><div class="signal-info" id="signal-info"></div><div class="split-stage" id="split-stage"></div><button class="btn" id="split-step" type="button">分裂を段階表示</button><div class="detail" id="nmr-detail"></div></aside>
+    </div>
+    <div class="controls">
+      <select id="nmr-nucleus" class="sr-only" tabindex="-1" aria-hidden="true"><option value="h1">¹H NMR</option><option value="c13">¹³C NMR（発展・IB範囲外）</option></select><label class="field">試料<select id="nmr-select"><option value="ethanol">エタノール</option><option value="methanol">メタノール</option><option value="propanol">1-プロパノール</option><option value="isopropanol">2-プロパノール</option><option value="propanal">プロパナール（プロピオンアルデヒド）</option><option value="acetic">エタン酸（酢酸）</option><option value="ethylAcetate">エタン酸エチル（酢酸エチル）</option><option value="acetone">プロパノン（アセトン）</option><option value="toluene">メチルベンゼン（トルエン）</option></select></label><button class="btn" id="nmr-range-toggle" type="button" aria-pressed="false">化学シフト範囲を重ねる</button><label class="field" id="nmr-opacity-field">帯の濃さ <input id="nmr-overlay-opacity" type="range" min="0.15" max="0.65" step="0.05" value="0.30"><output id="nmr-opacity-out">30%</output></label>
+      <span class="src">スペクトル参照：<a href="https://sdbs.db.aist.go.jp/SearchInformation.aspx" target="_blank" rel="noopener">SDBSWeb（産業技術総合研究所）</a></span>
     </div>
   </section>
 
   <section class="panel" id="panel-unknown">
-    <h2 class="lesson-title">未知試料の構造決定</h2>
-    <div class="toolbar"><label class="field">問題<select id="unknown-select"><option value="u1">未知試料 A</option><option value="u2">未知試料 B</option><option value="u3">未知試料 C</option><option value="u4">未知試料 D</option><option value="u5">未知試料 E</option><option value="u6">未知試料 F</option><option value="u7">未知試料 G</option><option value="u8">未知試料 H</option></select></label><button class="action" id="reset-unknown" type="button">解答をリセット</button><button class="action" id="shuffle-unknown" type="button">問題を入れ替える</button><span class="unknown-seed" id="unknown-seed" title="この番号が入った URL を配ると、生徒の端末でも A〜H の並びと授業モードの試料番号がそろいます"></span></div>
-    <div class="mini-note" style="text-align:center;margin:-6px 0 10px">分子式を手がかりに、IR → 質量分析 → ¹H NMR の順に読み取って構造を決めます。<span id="unknown-order-note"></span></div>
-    <div class="quiz-layout">
-      <div class="card visual-card"><div class="unknown-analysis-tabs" role="group" aria-label="表示する分析結果"><button class="action primary" type="button" data-unknown-spectrum="ir" aria-pressed="true">IR</button><button class="action" type="button" data-unknown-spectrum="ms" aria-pressed="false">質量分析</button><button class="action" type="button" data-unknown-spectrum="nmr" aria-pressed="false">¹H NMR</button><button class="action" id="unknown-hint-toggle" type="button" aria-pressed="false">振動域を重ねる</button></div><p class="eyebrow" id="unknown-spectrum-title">IR SPECTRUM</p><svg class="chart unknown-chart" id="unknown-chart" role="img" aria-label="未知試料の分析スペクトル"></svg></div>
-      <aside class="card side-card unknown-side"><p class="eyebrow">MOLECULAR FORMULA</p><div class="signal-info" id="unknown-formula"></div><div class="mini-note" id="unknown-ihd"></div><ol class="unknown-steps" id="unknown-steps" aria-label="構造決定の段階"></ol><div class="unknown-found" id="unknown-found" hidden></div><p class="eyebrow" id="unknown-step-title">STEP 1　IR SPECTRUM</p><p class="unknown-question" id="unknown-question" tabindex="-1"></p><div class="unknown-choices" id="unknown-choices" role="group" aria-labelledby="unknown-question"></div><div class="answer-grid" id="unknown-answers" hidden></div><div class="detail feedback" id="unknown-feedback" aria-live="polite">選択肢から選んでください。</div><button class="action primary" id="unknown-next" type="button" hidden>次へ</button></aside>
+    <h2 class="sr-only">未知試料の構造決定</h2>
+    <div class="layout">
+      <div class="card visual-card"><div class="unknown-analysis-tabs" role="group" aria-label="表示する分析結果"><button class="btn" type="button" data-unknown-spectrum="ir" aria-pressed="true">IR</button><button class="btn" type="button" data-unknown-spectrum="ms" aria-pressed="false">質量分析</button><button class="btn" type="button" data-unknown-spectrum="nmr" aria-pressed="false">¹H NMR</button><button class="btn" id="unknown-hint-toggle" type="button" aria-pressed="false">振動域を重ねる</button></div><p class="eyebrow" id="unknown-spectrum-title">IR スペクトル</p><svg class="chart unknown-chart" id="unknown-chart" role="img" aria-label="未知試料の分析スペクトル"></svg></div>
+      <aside class="card side-card unknown-side"><p class="eyebrow">分子式</p><div class="signal-info" id="unknown-formula"></div><div class="mini-note" id="unknown-ihd"></div><ol class="unknown-steps" id="unknown-steps" aria-label="構造決定の段階"></ol><div class="unknown-found" id="unknown-found" hidden></div><p class="eyebrow" id="unknown-step-title">1　IR スペクトル</p><p class="unknown-question" id="unknown-question" tabindex="-1"></p><div class="unknown-choices" id="unknown-choices" role="group" aria-labelledby="unknown-question"></div><div class="answer-grid" id="unknown-answers" hidden></div><div class="detail feedback" id="unknown-feedback" aria-live="polite">選択肢から選んでください。</div><button class="btn primary" id="unknown-next" type="button" hidden>次へ</button><div class="mini-note">分子式を手がかりに、IR → 質量分析 → ¹H NMR の順に読み取って構造を決めます。<span id="unknown-order-note"></span></div></aside>
+    </div>
+    <div class="controls">
+      <label class="field">問題<select id="unknown-select"><option value="u1">未知試料 A</option><option value="u2">未知試料 B</option><option value="u3">未知試料 C</option><option value="u4">未知試料 D</option><option value="u5">未知試料 E</option><option value="u6">未知試料 F</option><option value="u7">未知試料 G</option><option value="u8">未知試料 H</option></select></label><button class="btn" id="reset-unknown" type="button">解答をリセット</button><button class="btn" id="shuffle-unknown" type="button">問題を入れ替える</button><span class="unknown-seed" id="unknown-seed" title="この番号が入った URL を配ると、生徒の端末でも A〜H の並びと授業モードの試料番号がそろいます"></span>
+      <span class="src">スペクトル参照：<a href="https://sdbs.db.aist.go.jp/SearchInformation.aspx" target="_blank" rel="noopener">SDBSWeb（産業技術総合研究所）</a></span>
     </div>
   </section>
   <div class="sr-only" id="live" aria-live="polite"></div>
 </main>
-<footer>大阪女学院中学校・高等学校　Yuto Yamaguchi　｜　スペクトル参照：<a href="https://sdbs.db.aist.go.jp/SearchInformation.aspx" target="_blank" rel="noopener">SDBSWeb（産業技術総合研究所）</a></footer>
 <script type="text/plain" id="legacy-script">
 (()=>{
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
@@ -376,7 +445,7 @@ const vibShouldRun=()=>vibActive()&&(!reduceMotion.matches||performance.now()<vi
 function vibTick(){vibRAF=0;if(!vibShouldRun()){syncVibration();return}vibPhase+=.08;drawVibFrame();vibRAF=requestAnimationFrame(vibTick)}
 function syncVibration(){if(vibShouldRun()){if(!vibRAF)vibRAF=requestAnimationFrame(vibTick)}else{if(vibRAF){cancelAnimationFrame(vibRAF);vibRAF=0}if(reduceMotion.matches&&vibPhase){vibPhase=0;drawVibFrame()}}$('vib-play').hidden=!reduceMotion.matches}
 $('ir-select').addEventListener('change',e=>{irKey=e.target.value;irIndex=0;drawIR()});$('ir-compare').addEventListener('change',drawIR);
-const irReferenceToggle=$('ir-reference-toggle');irReferenceToggle.addEventListener('click',()=>{irOverlayVisible=!irOverlayVisible;irReferenceToggle.setAttribute('aria-pressed',irOverlayVisible);irReferenceToggle.textContent=irOverlayVisible?'振動域を隠す':'振動域を重ねる';$('ir-overlay-info').hidden=!irOverlayVisible;if(!irOverlayVisible){irRangeIndex=-1;$('ir-overlay-info').textContent='半透明の帯を選ぶと、代表範囲と読み取りのポイントを表示します。'}drawIR()});$('ir-overlay-opacity').addEventListener('input',e=>{$('ir-opacity-out').textContent=`${Math.round(+e.target.value*100)}%`;if(irOverlayVisible)drawIR()});
+const irReferenceToggle=$('ir-reference-toggle');irReferenceToggle.addEventListener('click',()=>{irOverlayVisible=!irOverlayVisible;irReferenceToggle.setAttribute('aria-pressed',irOverlayVisible);$('ir-overlay-info').hidden=!irOverlayVisible;if(!irOverlayVisible){irRangeIndex=-1;$('ir-overlay-info').textContent='半透明の帯を選ぶと、代表範囲と読み取りのポイントを表示します。'}drawIR()});$('ir-overlay-opacity').addEventListener('input',e=>{$('ir-opacity-out').textContent=`${Math.round(+e.target.value*100)}%`;if(irOverlayVisible)drawIR()});
 
 const MS={
 ethanol:{name:'エタノール',formula:'C₂H₆O⁺•',max:60,peaks:[{mz:15,int:15,formula:'CH₃⁺',neutral:'•CH₂OH',reaction:'C₂H₆O⁺• → CH₃⁺ + •CH₂OH',note:'C–C結合が切れ、メチルカチオンを生じる。'},{mz:29,int:25,formula:'C₂H₅⁺',neutral:'•OH',reaction:'C₂H₆O⁺• → C₂H₅⁺ + •OH',note:'C–O結合の開裂。'},{mz:31,int:100,formula:'CH₂OH⁺',neutral:'•CH₃',reaction:'C₂H₆O⁺• → CH₂OH⁺ + •CH₃',note:'酸素によって安定化される主要フラグメント。基準ピーク。'},{mz:45,int:45,formula:'C₂H₅O⁺',neutral:'H•',reaction:'C₂H₆O⁺• → C₂H₅O⁺ + H•',note:'分子イオンからHラジカルが脱離。'},{mz:46,int:22,formula:'C₂H₆O⁺•',neutral:'—',reaction:'電子衝撃 → C₂H₆O⁺• + 2e⁻',note:'分子イオンピークM。'}]},
@@ -757,7 +826,7 @@ function syncNmrNucleus(){
   nmrIndex=0;splitStep=0;nmrRangeIndex=-1;
   const h1=nmrNucleus.value==='h1',legendItems=$('panel-nmr').querySelectorAll('.nmr-h-legend span');
   $('nmr-title').textContent=h1?'¹H NMR：化学的環境とシグナル':'¹³C NMR（発展）：炭素環境とシグナル';
-  $('nmr-spectrum-label').textContent=h1?'¹H NMR SPECTRUM':'¹³C NMR SPECTRUM';
+  $('nmr-spectrum-label').textContent=h1?'¹H NMR スペクトル':'¹³C NMR スペクトル';
   $('nmr-chart').setAttribute('aria-label',h1?'プロトンNMRスペクトル':'炭素13 NMRスペクトル');
   legendItems[0].textContent=h1?'ピークに帰属するH':'選択した炭素環境';
   legendItems[1].hidden=!h1;
@@ -769,7 +838,7 @@ function syncNmrNucleus(){
 }
 nmrNucleus.addEventListener('change',syncNmrNucleus);
 $('split-step').addEventListener('click',()=>{const s=NMR[nmrKey].h1[nmrIndex],n=Number.isInteger(s.neighbors)?s.neighbors:0;splitStep=splitStep>=n?0:splitStep+1;renderNMRSideBase()});
-const nmrRangeToggle=$('nmr-range-toggle');nmrRangeToggle.addEventListener('click',()=>{nmrOverlayVisible=!nmrOverlayVisible;nmrRangeToggle.setAttribute('aria-pressed',nmrOverlayVisible);nmrRangeToggle.textContent=nmrOverlayVisible?'化学シフト範囲を隠す':'化学シフト範囲を重ねる';$('nmr-range-info').hidden=!nmrOverlayVisible;if(!nmrOverlayVisible){nmrRangeIndex=-1;$('nmr-range-info').textContent=nmrNucleus.value==='h1'?'半透明の帯を選ぶと、¹Hの化学シフト範囲と代表的な環境を表示します。':'半透明の帯を選ぶと、¹³Cの化学シフト範囲と代表的な炭素環境を表示します。'}drawNMR()});$('nmr-overlay-opacity').addEventListener('input',e=>{$('nmr-opacity-out').textContent=`${Math.round(+e.target.value*100)}%`;if(nmrOverlayVisible)drawNMR()});
+const nmrRangeToggle=$('nmr-range-toggle');nmrRangeToggle.addEventListener('click',()=>{nmrOverlayVisible=!nmrOverlayVisible;nmrRangeToggle.setAttribute('aria-pressed',nmrOverlayVisible);$('nmr-range-info').hidden=!nmrOverlayVisible;if(!nmrOverlayVisible){nmrRangeIndex=-1;$('nmr-range-info').textContent=nmrNucleus.value==='h1'?'半透明の帯を選ぶと、¹Hの化学シフト範囲と代表的な環境を表示します。':'半透明の帯を選ぶと、¹³Cの化学シフト範囲と代表的な炭素環境を表示します。'}drawNMR()});$('nmr-overlay-opacity').addEventListener('input',e=>{$('nmr-opacity-out').textContent=`${Math.round(+e.target.value*100)}%`;if(nmrOverlayVisible)drawNMR()});
 
 const UNKNOWN={
 u1:{answer:'ethylAcetate',formula:'C₄H₈O₂',irKey:'ethylAcetate',nmrKey:'ethylAcetate',ms:{max:100,sdbsPeaks:SDBS_MS.ethylAcetate.peaks,peaks:SDBS_MS.ethylAcetate.peaks.map(([mz,int])=>({mz,int}))},reason:'IRのエステルC=OとC–O、分子イオンm/z 88、¹H NMRの面積比 2:3:3（δ の大きい左から、O–CH₂ の四重線・C=O 隣の CH₃ の一重線・CH₃ の三重線）が一致する。'},
@@ -857,9 +926,9 @@ function nmrExplain(q,f){
 }
 const nmrHint=f=>`積分曲線（階段状の線）の段の高さを比べよう。段の高さの比が H の数の比になる。シグナルの数は、δ の数字が付いたピークのまとまりの数。合計が分子式の H の数 ${f.H} になるかも確かめよう。`;
 function unknownQuiz(q,f){return[
-  {title:'STEP 1　IR SPECTRUM',step:'IR',question:'IR スペクトルから分かる主な官能基（functional group）は？',view:'ir',options:IR_CHOICES,correct:irCategory(q.irKey),explain:()=>irExplain(q),hint:IR_HINT,next:'次へ：質量分析',result:id=>IR_CHOICES.find(c=>c.id===id).label},
-  {title:'STEP 2　MASS SPECTRUM',step:'MS',question:'分子イオン（molecular ion, M⁺）の m/z は？',view:'ms',options:msOptions(q,f.M).map(v=>({id:String(v),label:`m/z ${v}`})),correct:String(f.M),explain:()=>msExplain(q,f),hint:msHint(f),next:'次へ：¹H NMR',result:id=>`分子イオン m/z ${id}`},
-  {title:'STEP 3　¹H NMR SPECTRUM',step:'¹H NMR',question:'シグナルの数と面積比（左から順に）は？',view:'nmr',options:nmrOptions(q).map(p=>({id:p.join(':'),label:patternLabel(p)})),correct:nmrPattern(q.nmrKey).join(':'),explain:()=>nmrExplain(q,f),hint:nmrHint(f),next:'次へ：物質を選ぶ',result:id=>patternLabel(id.split(':').map(Number))}]}
+  {title:'1　IR スペクトル',step:'IR',question:'IR スペクトルから分かる主な官能基（functional group）は？',view:'ir',options:IR_CHOICES,correct:irCategory(q.irKey),explain:()=>irExplain(q),hint:IR_HINT,next:'次へ：質量分析',result:id=>IR_CHOICES.find(c=>c.id===id).label},
+  {title:'2　質量スペクトル',step:'MS',question:'分子イオン（molecular ion, M⁺）の m/z は？',view:'ms',options:msOptions(q,f.M).map(v=>({id:String(v),label:`m/z ${v}`})),correct:String(f.M),explain:()=>msExplain(q,f),hint:msHint(f),next:'次へ：¹H NMR',result:id=>`分子イオン m/z ${id}`},
+  {title:'3　¹H NMR スペクトル',step:'¹H NMR',question:'シグナルの数と面積比（左から順に）は？',view:'nmr',options:nmrOptions(q).map(p=>({id:p.join(':'),label:patternLabel(p)})),correct:nmrPattern(q.nmrKey).join(':'),explain:()=>nmrExplain(q,f),hint:nmrHint(f),next:'次へ：物質を選ぶ',result:id=>patternLabel(id.split(':').map(Number))}]}
 function drawUnknownIRHint(svg,c){
   const d=c.d,x=c.sx,lane=c.ph/IR_RANGES.length,fs=bandFont(lane);
   IR_RANGES.forEach((r,i)=>{
@@ -890,21 +959,21 @@ function drawUnknownSpectrum(){
     pts.forEach(({px,py})=>c.avoid({x0:px-2,x1:px+2,y0:py-2,y1:py+2}));
     pts.forEach(({p,px,py})=>{s+=peakLabel(c,px,py,p.wn)});
     Chart2D.append(svg,s);
-    $('unknown-spectrum-title').textContent='IR SPECTRUM';
+    $('unknown-spectrum-title').textContent='IR スペクトル';
     label=`${uname}のIRスペクトル（横軸 波数 4000〜400 cm⁻¹、縦軸 透過率）`;
   }else if(unknownSpectrum==='ms'){
     const data=q.ms,plot=msPlotOf(data),c=msChart(svg,data,data.max>80?20:10);
     // 分子イオンの棒（分子式から出した M）は強度が小さくても必ず m/z を書く。M の棒がないとき（2-プロパノールなど）は、3%以上のうち m/z が最大の棒に書く。ほかのラベルと重なるときは上へずらす
     const M=formulaInfo(q).M,tall=plot.filter(([,v])=>v>=3),mTop=plot.some(([mz])=>mz===M)?M:(tall.length?tall:plot).reduce((a,b)=>b[0]>a[0]?b:a)[0];
     Chart2D.append(svg,c.axes()+msBars(c,plot,data.max>100?1.6:2,null)+msLabels(c,plot,(mz,int)=>int>=35||mz===mTop,null));
-    $('unknown-spectrum-title').textContent='MASS SPECTRUM';
+    $('unknown-spectrum-title').textContent='質量スペクトル';
     label=`${uname}の質量スペクトル（横軸 m/z、縦軸 相対強度）`;
   }else{
     const signals=NMR[q.nmrKey].h1,c=nmrChart(svg,true);
     Chart2D.append(svg,c.axes());
     if(unknownHint)drawUnknownNMRHint(svg,c);
     Chart2D.append(svg,nmrSticks(c,signals,true,-1)+nmrIntegral(c,signals)+nmrIntegralLegend(c));
-    $('unknown-spectrum-title').textContent='¹H NMR SPECTRUM';
+    $('unknown-spectrum-title').textContent='¹H NMR スペクトル';
     label=`${uname}の¹H NMRスペクトル（横軸 化学シフト δ ppm、積分曲線つき）`;
   }
   finishChart(svg,label);
@@ -961,14 +1030,14 @@ function renderUnknown(){
     fb.innerHTML=picked===null?'選択肢から選んでください。':solved?`<strong>正解。</strong><br>${s.explain()}`:`<strong>もう一度。</strong><br>${s.hint}`;
     next.hidden=!solved;next.textContent=s.next;
   }else{
-    $('unknown-step-title').textContent='STEP 4　IDENTIFICATION';$('unknown-question').textContent='分かったことに合う物質を、候補から選ぼう。';
+    $('unknown-step-title').textContent='4　物質を決める';$('unknown-question').textContent='分かったことに合う物質を、候補から選ぼう。';
     choices.hidden=true;host.hidden=false;next.hidden=true;
     ANSWERS.forEach(({key,name,structure,mass})=>{const b=document.createElement('button'),formula=el('svg',{viewBox:'0 0 290 100',class:'answer-structure-svg','aria-hidden':'true'}),mw=document.createElement('span');b.type='button';b.className='fragment-option answer-choice';b.setAttribute('aria-pressed',key===unknownAnswer);b.setAttribute('aria-label',`${name}、${structure}、分子量 ${mass}`);drawAnswerStructure(formula,key);mw.className='fragment-option-meta';mw.textContent=`分子量 ${mass}`;b.append(formula,mw);b.addEventListener('click',()=>{unknownAnswer=key;renderUnknown()});host.append(b)});
     const chosen=ANSWERS.find(a=>a.key===unknownAnswer);
     fb.innerHTML=!chosen?'候補を選んでください。':chosen.key===q.answer?`<strong>正解：${chosen.name}。</strong><br>${q.reason}`:'<strong>不正解。</strong><br>IRの官能基、MSの分子イオン、NMRのシグナル数と積分比をもう一度対応させよう。';
   }
   document.querySelectorAll('[data-unknown-spectrum]').forEach(b=>{const open=STAGE_VIEWS.indexOf(b.dataset.unknownSpectrum)<=reach,on=b.dataset.unknownSpectrum===unknownSpectrum;b.disabled=!open;b.title=open?'':'前の段階に正解すると見られます';b.setAttribute('aria-pressed',on);b.classList.toggle('primary',on)});
-  hint.hidden=unknownSpectrum==='ms';hint.setAttribute('aria-pressed',unknownHint);hint.textContent=unknownSpectrum==='nmr'?(unknownHint?'化学シフト領域を隠す':'化学シフト領域を重ねる'):(unknownHint?'振動域を隠す':'振動域を重ねる');
+  hint.hidden=unknownSpectrum==='ms';hint.setAttribute('aria-pressed',unknownHint);hint.textContent=unknownSpectrum==='nmr'?'化学シフト領域を重ねる':'振動域を重ねる';
   drawUnknownSpectrum();
 }
 document.querySelectorAll('[data-unknown-spectrum]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;unknownSpectrum=b.dataset.unknownSpectrum;unknownHint=false;renderUnknown()}));
@@ -1022,7 +1091,7 @@ function applyClassSelects(){
 }
 function setClassMode(on,save=true){
   classMode=on;document.body.classList.toggle('class-mode',on);
-  const b=$('class-mode-toggle');b.setAttribute('aria-pressed',on);b.querySelector('.class-mode-state').textContent=on?'オン':'オフ';
+  const b=$('class-mode-toggle');b.setAttribute('aria-pressed',on);
   applyClassSelects();
   classObserver.disconnect();drawIR();drawMS();drawNMR();if(on)maskClassAll()
   if(save){try{localStorage.setItem(CLASS_MODE_KEY,on?'1':'0')}catch(_){}}

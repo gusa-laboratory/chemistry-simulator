@@ -51,20 +51,25 @@
     return tex;
   }
 
+  /* 描画機の色・影・霧を、このサイトの見た目に合わせる。返り値は映り込みの絵（scene.environment に入れる） */
+  function look(renderer) {
+    renderer.outputEncoding = T.sRGBEncoding;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    // r128 の霧は smoothstep で、奥行きの差が小さいとほとんど付かない。距離に比例する形に替える
+    T.ShaderChunk.fog_fragment = T.ShaderChunk.fog_fragment.replace(/smoothstep\(\s*fogNear,\s*fogFar,\s*fogDepth\s*\)/, 'clamp( ( fogDepth - fogNear ) / ( fogFar - fogNear ), 0.0, 1.0 )');
+    return makeEnv(renderer);
+  }
+
   function init() {
     const canvas = document.createElement('canvas');
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, failIfMajorPerformanceCaveat: true });
-    renderer.outputEncoding = T.sRGBEncoding;
     renderer.setPixelRatio(1);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     const clip = new T.Plane(new T.Vector3(0, 0, 1), 1e6);   // z ≥ −constant だけを描く
     renderer.clippingPlanes = [clip];
     const scene = new T.Scene();
-    scene.environment = makeEnv(renderer);
-    // r128 の霧は smoothstep で、奥行きの差が小さいとほとんど付かない。距離に比例する形に替える
-    T.ShaderChunk.fog_fragment = T.ShaderChunk.fog_fragment.replace(/smoothstep\(\s*fogNear,\s*fogFar,\s*fogDepth\s*\)/, 'clamp( ( fogDepth - fogNear ) / ( fogFar - fogNear ), 0.0, 1.0 )');
+    scene.environment = look(renderer);
     scene.fog = new T.Fog(0xffffff, 1, 1e6);
     const camera = new T.PerspectiveCamera(30, 1, .1, 100);
     const key = new T.DirectionalLight(0xffffff, .72);
@@ -280,6 +285,6 @@
     };
   }
 
-  C3.gl = { ready, render, fail() { failed = true; }, get failed() { return failed; } };
+  C3.gl = { ready, render, look, fail() { failed = true; }, get failed() { return failed; } };
   C3.redrawAll();
 })(typeof window !== 'undefined' ? window : globalThis);

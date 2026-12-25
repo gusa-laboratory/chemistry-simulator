@@ -8,175 +8,46 @@
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="tokens.css">
-<style>
-  /* ページ側の :root は tokens.css への別名を持つ。
-     `統一候補:` が付いた値は他ページとズレているもの。移行段階では
-     見た目を変えないため literal のまま残してある。 */
-  :root{
-    --blue:var(--t-blue); --blue-deep:var(--t-blue-deep); --blue-soft:var(--t-blue-soft);
-    --orange:var(--t-orange); --ink3:var(--t-ink3); --bg:var(--t-bg); --card:var(--t-card);
-    --line:var(--t-line); --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
-
-    --teal:#0f766e;  /* この教材固有 */
-    --ink:#162033;   /* 統一候補: var(--t-ink) #172033 */
-    --ink2:#526079;  /* 統一候補: var(--t-ink2) #526078 */
-  }
-  *{box-sizing:border-box}
-  html{min-width:320px;background:var(--bg)}
-  body{margin:0;min-height:100vh;color:var(--ink);font-family:Inter,'Yu Gothic UI','Yu Gothic',Meiryo,sans-serif;-webkit-font-smoothing:antialiased;background:radial-gradient(circle at 5% -4%,rgba(37,99,235,.13),transparent 27rem),radial-gradient(circle at 97% 2%,rgba(14,165,233,.09),transparent 25rem),linear-gradient(180deg,#f6f9fd 0,var(--bg) 30rem)}
-  button{font:inherit}
-  button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(37,99,235,.34);outline-offset:3px}
-  header{padding:20px clamp(16px,4vw,54px) 0;background:rgba(250,252,255,.94);border-bottom:1px solid rgba(203,215,230,.92);box-shadow:0 4px 18px rgba(31,55,89,.05);position:sticky;top:0;z-index:20}
-  .head-row{display:flex;max-width:1480px;margin:0 auto 14px;gap:22px;align-items:flex-start;justify-content:space-between}
-  .title-block{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-  .back-link{display:inline-flex;align-items:center;height:34px;padding:0 14px;border:1px solid #cdd9ea;border-radius:10px;background:#fff;color:#3a4d6b;text-decoration:none;font-size:13.5px;font-weight:800;box-shadow:0 2px 8px rgba(31,55,89,.06)}
-  .back-link:hover{color:var(--blue);border-color:#8fb0df}
-  h1{margin:0;color:var(--blue-deep);font-size:clamp(22px,2.5vw,32px);line-height:1.25;font-weight:850;letter-spacing:-.035em}
-  .head-actions{display:flex;gap:8px;flex:0 0 auto}
-  #fullscreenBtn{height:34px;padding-top:0;padding-bottom:0}
-  .outline-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid #bfd0e7;border-radius:12px;background:#fff;color:var(--blue-deep);box-shadow:var(--shadow-sm);font-size:13px;font-weight:800;cursor:pointer;transition:transform .16s ease,border-color .16s ease,color .16s ease}
-  .outline-btn:hover{color:var(--blue);border-color:#8fb0df;transform:translateY(-1px)}
-  .tabs{display:flex;gap:6px;max-width:1480px;margin:0 auto;overflow-x:auto;scrollbar-width:thin}
-  .tabs button{appearance:none;flex:0 0 auto;border:1px solid transparent;border-bottom:0;border-radius:11px 11px 0 0;background:transparent;cursor:pointer;padding:10px 14px 12px;font-size:13px;font-weight:760;color:#59677c;transition:background .16s ease,color .16s ease}
-  .tabs button:hover{color:var(--blue);background:rgba(237,244,255,.82)}
-  .tabs button[aria-selected="true"]{border-color:#cfd9e6;background:var(--bg);color:var(--blue);box-shadow:inset 0 3px 0 var(--blue)}
-  main{max-width:1560px;margin:0 auto;padding:22px clamp(16px,4vw,54px) 50px}
-  .toolbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
-  .view-switch{display:inline-grid;grid-template-columns:repeat(3,auto);padding:4px;border:1px solid #cfdae8;border-radius:14px;background:#e4ebf4;box-shadow:inset 0 1px 2px rgba(31,55,89,.06)}
-  .view-switch button{border:0;border-radius:10px;background:transparent;color:var(--ink2);padding:8px 14px;cursor:pointer;font-size:12.5px;font-weight:800;transition:background .16s ease,color .16s ease,box-shadow .16s ease}
-  .view-switch button[aria-pressed="true"]{background:#fff;color:var(--blue-deep);box-shadow:0 2px 8px rgba(31,55,89,.14)}
-  .guide-toggle,.electron-toggle,.repulsion-toggle{min-width:118px;justify-content:center;box-shadow:none;background:rgba(255,255,255,.82)}
-  .guide-toggle[aria-pressed="true"]{border-color:#ef9a9a;background:#fff1f2;color:#b91c1c}
-  .electron-toggle[aria-pressed="true"]{border-color:#67e8f9;background:#ecfeff;color:#0e7490}
-  .repulsion-toggle[aria-pressed="true"]{border-color:#fdba74;background:#fff7ed;color:#c2410c}
-  .guide-toggle[hidden],.electron-toggle[hidden],.repulsion-toggle[hidden]{display:none}
-  .panel{display:none}.panel.active{display:block}
-  .lesson-head{margin-bottom:12px;text-align:center}
-  .lesson-head h2{margin:0;color:var(--blue-deep);font-size:clamp(21px,2.4vw,29px);letter-spacing:-.025em}
-  .compare-tools{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 14px;flex-wrap:wrap}.compare-label{margin-right:3px;color:var(--ink2);font-size:12px;font-weight:800}
-  .compare-tools button{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink2);padding:7px 11px;font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:var(--shadow-sm);transition:.16s ease}
-  .compare-tools button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}.compare-tools button:hover{border-color:#9db9df;color:var(--blue)}.compare-tools button[aria-pressed="true"]:hover{color:#fff}
-  .molecules{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:15px;align-items:stretch}
-  .panel.single-display .molecules{grid-template-columns:minmax(0,1fr)!important}
-  .panel.single-display .molecule-card:not([hidden]){grid-column:1/-1}
-  .panel.single-display .two-d,.panel.single-display .three-d,.panel.single-display .mol-canvas{min-height:clamp(420px,56vh,640px);height:clamp(420px,56vh,640px)}
-  .panel.single-display .two-d svg{height:clamp(380px,52vh,600px)}
-  .molecule-card{min-width:0;border:1px solid rgba(210,221,236,.95);border-top:4px solid var(--accent,var(--teal));border-radius:20px;background:linear-gradient(145deg,#fff 0%,#fbfdff 100%);box-shadow:var(--shadow);padding:14px;transition:opacity .18s ease,transform .18s ease,filter .18s ease}
-  .molecule-card[hidden]{display:none!important}
-  .molecule-card[data-group="dichloro11"]{grid-column:1/-1}
-  .comparison-panel .molecule-card.compare-active{order:0}
-  .comparison-panel .molecule-card.compare-inactive{order:1;align-self:end;opacity:.58;filter:saturate(.58);transform:scale(.985);padding:10px 14px}
-  .comparison-panel .molecule-card.compare-inactive .molecule-title{margin:0}
-  .comparison-panel .molecule-card.compare-inactive .molecule-display{display:none}
-  .molecule-title{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin:0 2px 10px}.molecule-title h3{margin:0;color:var(--blue-deep);font-size:15px}.config{color:var(--orange);font:850 11px/1.4 Inter,Arial,sans-serif;white-space:nowrap}
-  /* 環反転（1,4-ジメチルシクロヘキサン）。ボタンは .compare-tools button と同じ書式 */
-  .flip-bar{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin:-2px 2px 8px}
-  .flip-states{color:var(--ink3);font:850 12px/1.4 Inter,Arial,sans-serif}.flip-states b{padding:2px 7px;border-radius:7px;font-weight:850}.flip-states b.on{background:var(--blue);color:#fff}
-  .flip-btn{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink2);padding:7px 13px;font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:var(--shadow-sm);transition:.16s ease}.flip-btn:hover{border-color:#9db9df;color:var(--blue)}
-  .flip-note{margin:0 2px 10px;padding:7px 11px;border-left:4px solid var(--orange);border-radius:9px;background:#fff7ed;color:#7c2d12;font-size:11.5px;font-weight:750;line-height:1.6}
-  .vsepr-facts{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:-2px 2px 10px}.vsepr-fact{padding:4px 8px;border:1px solid #cfe0ee;border-radius:999px;background:#f7fbff;color:#526079;font-size:10px;font-weight:800;white-space:nowrap}.vsepr-fact.emphasis{border-color:#9bdce8;background:#ecfeff;color:#0e7490}
-  .molecule-display{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0}
-  .view-block{min-width:0;position:relative;border:1px solid #e0e7f0;border-radius:14px;background:radial-gradient(circle at 50% 40%,#fff,#edf3fa);overflow:hidden}
-  .view-label{position:absolute;z-index:2;top:8px;left:9px;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.88);color:var(--ink3);font:850 9px/1.2 Inter,Arial,sans-serif;letter-spacing:.09em;pointer-events:none}
-  .two-d{min-height:clamp(330px,42vh,480px);display:grid;place-items:center;padding:30px 8px 8px}.two-d svg{width:100%;height:clamp(295px,38vh,440px);display:block}
-  .three-d{min-height:clamp(330px,42vh,480px)}.mol-canvas{display:block;width:100%;height:clamp(330px,42vh,480px);cursor:grab;touch-action:none}.mol-canvas:active{cursor:grabbing}
-  .canvas-help{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);color:#74859d;background:rgba(255,255,255,.82);border-radius:7px;padding:3px 7px;font-size:9.5px;font-weight:700;white-space:nowrap;pointer-events:none}
-  .position-legend{position:absolute;z-index:2;left:50%;bottom:31px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:14px;padding:6px 11px;border:1px solid rgba(203,213,225,.9);border-radius:9px;background:rgba(255,255,255,.9);box-shadow:0 3px 10px rgba(31,55,89,.08);font-size:11px;font-weight:850;white-space:nowrap;pointer-events:none}
-  .position-key{display:inline-flex;align-items:center;gap:5px}.position-swatch{width:12px;height:12px;border:2px solid rgba(15,23,42,.18);border-radius:50%}.position-swatch.axial{background:#dc2626}.position-swatch.equatorial{background:#2563eb}
-  .reset-view{position:absolute;z-index:3;right:7px;top:7px;width:30px;height:30px;border:1px solid #d8e1ed;border-radius:9px;background:rgba(255,255,255,.9);color:var(--blue-deep);cursor:pointer;font-size:15px;font-weight:900}.reset-view:hover{color:var(--blue);border-color:#9db9df}
-  /* 向き表示（x・y・z）の切り替え。視点リセットの左 */
-  .axes-view{position:absolute;z-index:3;right:42px;top:7px;height:30px;padding:0 7px;border:1px solid #d8e1ed;border-radius:9px;background:rgba(255,255,255,.9);color:var(--ink3);font:850 11px Inter,Arial,sans-serif;cursor:pointer}.axes-view:hover{color:var(--blue);border-color:#9db9df}.axes-view[aria-pressed="true"]{color:var(--blue-deep);border-color:#9db9df}
-  body[data-view="2d"] .three-d{display:none}body[data-view="2d"] .molecule-display{grid-template-columns:1fr}
-  body[data-view="3d"] .two-d{display:none}body[data-view="3d"] .molecule-display{grid-template-columns:1fr}
-  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-  footer{padding:0 20px 28px;text-align:center;color:#a3adbc;font-size:10px;font-weight:600;letter-spacing:.04em}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]){height:100vh;overflow:hidden;display:flex;flex-direction:column}
-  body.is-fullscreen header{position:static;padding:9px clamp(14px,2.5vw,34px) 0;flex:0 0 auto}
-  body.is-fullscreen .head-row{margin-bottom:7px}
-  body.is-fullscreen .back-link{display:none}
-  body.is-fullscreen h1{font-size:clamp(20px,2vw,27px)}
-  body.is-fullscreen .tabs button{padding-top:7px;padding-bottom:9px}
-  body.is-fullscreen main{padding:8px clamp(12px,2vw,30px) 10px;max-width:none;width:100%;flex:1;min-height:0;display:flex;flex-direction:column}
-  body.is-fullscreen footer{display:none}
-  body.is-fullscreen .toolbar{flex:0 0 auto;margin-bottom:8px}
-  /* 投影面積を図へ回す。全画面ではヘッダー・タブ・見出し・バッジを詰める。
-     ここで詰めた分がそのまま立体モデルの高さになる。 */
-  body.is-fullscreen header{padding-top:6px}
-  body.is-fullscreen .head-row{margin-bottom:4px}
-  body.is-fullscreen h1{font-size:20px}
-  body.is-fullscreen .tabs button{padding-top:5px;padding-bottom:7px;font-size:12.5px}
-  body.is-fullscreen .toolbar{margin-bottom:5px}
-  body.is-fullscreen .view-switch button,
-  body.is-fullscreen .toolbar .outline-btn{padding-top:6px;padding-bottom:6px}
-  body.is-fullscreen .lesson-head{margin-bottom:4px}
-  body.is-fullscreen .lesson-head h2{font-size:20px}
-  body.is-fullscreen .facts{gap:5px}
-  body.is-fullscreen .fact{padding:2px 7px;font-size:10px}
-  body.is-fullscreen .site-fullscreen-btn{min-height:32px;padding:5px 10px}
-  body.is-fullscreen .vsepr-facts{margin-bottom:4px}
-  body.is-fullscreen .vsepr-fact{padding:2px 6px;font-size:9.5px}
-  body.is-fullscreen .compare-tools{margin-bottom:5px}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) #panels{display:flex;flex:1;min-height:0;flex-direction:column}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .panel.active{flex:1;min-height:0}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .panel.active{display:flex;flex-direction:column}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .lesson-head{flex:0 0 auto;margin-bottom:7px}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .lesson-head h2{font-size:clamp(19px,1.8vw,25px)}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) :is(.molecule-select,.substance-select){flex:0 0 auto;margin-bottom:7px}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .molecules{flex:1;min-height:0}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .molecule-card{height:100%;min-height:0;display:flex;flex-direction:column;padding:10px}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .molecule-title{flex:0 0 auto;margin-bottom:7px}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .vsepr-facts{flex:0 0 auto;margin-bottom:7px}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .molecule-display{flex:1;min-height:0}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .view-block{min-height:0;height:100%}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .three-d,body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .mol-canvas{height:100%;min-height:0}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .two-d{height:100%;min-height:0;padding-top:26px}
-  body.is-fullscreen:not([data-tab="relations"]):not([data-tab="meso"]) .two-d svg{height:100%;min-height:0}
-  body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]){overflow:auto}
-  @media(max-width:1050px){.molecules[style*="--cols:2"] .molecule-display{grid-template-columns:1fr}.molecules[style*="--cols:2"] .two-d,.molecules[style*="--cols:2"] .three-d{min-height:clamp(320px,40vh,440px)}.molecules[style*="--cols:2"] .mol-canvas{height:clamp(320px,40vh,440px)}}
-  @media(max-width:760px){header{position:static}.molecules{grid-template-columns:1fr!important}.molecule-display{grid-template-columns:1fr 1fr!important}body.is-fullscreen{height:auto!important;overflow:auto!important;display:block!important}body.is-fullscreen .panel.active{display:block!important}body.is-fullscreen .molecule-card{height:auto!important}body.is-fullscreen .view-block,body.is-fullscreen .three-d,body.is-fullscreen .mol-canvas{height:clamp(340px,46vh,480px)!important}}
-  @media(max-width:520px){header{padding-top:14px}.head-actions .btn-text{display:none}.outline-btn{padding:9px 11px}.tabs button{padding:9px 11px 11px;font-size:12px}main{padding-top:16px}.view-switch{width:100%;grid-template-columns:repeat(3,1fr)}.view-switch button{padding:8px 5px}.molecule-display{grid-template-columns:1fr!important}.two-d{min-height:330px}.two-d svg{height:300px}.three-d,.mol-canvas{height:340px}.lesson-head h2{font-size:22px}}
-  .panel.foundation .two-d,.panel.foundation .three-d{min-height:clamp(380px,52vh,600px)}
-  .panel.foundation .two-d{background:#fff}
-  .panel.foundation .mol-canvas{height:clamp(380px,52vh,600px)}
-  .panel.foundation .two-d svg{height:clamp(350px,48vh,560px);max-width:100%}
-  .comparison-panel .two-d,.comparison-panel .three-d{min-height:clamp(380px,48vh,600px)}
-  .comparison-panel .mol-canvas{height:clamp(380px,48vh,600px)}
-  .comparison-panel .two-d svg{height:clamp(350px,44vh,560px);max-width:100%}
-  @media(min-width:761px){
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]){height:100vh;overflow:hidden;display:flex;flex-direction:column}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) #panels{display:flex;flex:1;min-height:0;flex-direction:column}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .panel.active{display:flex;flex:1;min-height:0;flex-direction:column}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .lesson-head{flex:0 0 auto;margin-bottom:6px}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .lesson-head h2{font-size:clamp(19px,1.8vw,25px)}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .compare-tools{flex:0 0 auto;margin-bottom:7px}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .molecules{flex:1;min-height:0;grid-template-rows:repeat(2,minmax(0,1fr));gap:10px}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .molecule-card{height:100%;min-height:0;display:flex;flex-direction:column;padding:10px}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .molecule-title{flex:0 0 auto;margin-bottom:7px}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .comparison-panel.active .molecule-display{flex:1;min-height:0}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .comparison-panel.active .view-block{height:100%;min-height:0}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .comparison-panel.active .three-d,body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .comparison-panel.active .mol-canvas{height:100%;min-height:0}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .comparison-panel.active .two-d{height:100%;min-height:0;padding-top:26px}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .comparison-panel.active .two-d svg{height:100%;min-height:0}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .comparison-panel.active.compare-focus .molecules{grid-template-rows:minmax(0,1fr) auto}
-    body.is-fullscreen:is([data-tab="relations"],[data-tab="meso"]) .comparison-panel.active .molecule-card.compare-inactive{height:auto;min-height:0;align-self:end}
-  }
-  @media(max-width:760px){.panel.foundation .two-d,.panel.foundation .three-d,.panel.foundation .mol-canvas{min-height:clamp(340px,46vh,480px);height:clamp(340px,46vh,480px)}.panel.foundation .two-d svg{height:clamp(315px,43vh,450px)}}
-  @media(max-width:760px){.comparison-panel .two-d,.comparison-panel .three-d,.comparison-panel .mol-canvas{min-height:clamp(340px,46vh,480px);height:clamp(340px,46vh,480px)}.comparison-panel .two-d svg{height:clamp(315px,43vh,450px)}}
-  @media(max-width:520px){.panel.foundation .two-d,.panel.foundation .three-d,.panel.foundation .mol-canvas{min-height:380px;height:380px}.panel.foundation .two-d svg{height:350px}}
-  @media(max-width:520px){.comparison-panel .two-d,.comparison-panel .three-d,.comparison-panel .mol-canvas{min-height:380px;height:380px}.comparison-panel .two-d svg{height:350px}}
-  @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition-duration:.01ms!important}}
-  @media(prefers-contrast:more){:root{--ink2:#344055;--line:#aebaca}.molecule-card,.view-block{border-color:#aebaca}}
-</style>
 <link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
+  /* 5つの表示のうち選んだ2つを見せる。選んでいないものは出さない */
+  .comparison-panel .molecule-card.compare-inactive{display:none}
+  .comparison-panel:not(.compare-focus) .molecule-title{padding:6px 12px}
+  .panel.single-display .molecules{grid-template-columns:minmax(0,1fr)!important}
+  .molecule-card[data-group="dichloro11"]{grid-column:1/-1}
+  /* 環反転（1,4-ジメチルシクロヘキサン） */
+  .flip-bar{flex:none;display:flex;align-items:center;gap:12px;padding:8px 14px 0}
+  .flip-states{color:var(--t-ink2);font-size:16px;font-weight:800}
+  .flip-states b{padding:3px 9px;border-radius:8px}
+  .flip-states b.on{background:var(--t-blue);color:#fff}
+  .flip-note{margin:0;color:var(--t-ink2);font-size:14px;font-weight:500;line-height:1.6}
+  .mol-facts .emphasis{color:#c2410c}
+  /* 色の意味。右上のボタンの下に置く */
+  .position-legend{position:absolute;z-index:2;left:14px;top:12px;display:flex;flex-direction:column;gap:3px;color:var(--t-ink2);font-size:14px;font-weight:800;pointer-events:none}
+  .position-swatch{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:50%;vertical-align:-1px}
+  .position-swatch.axial{background:#dc2626}.position-swatch.equatorial{background:#2563eb}
+</style>
 </head>
-<body data-view="both" data-tab="alkane">
+<body class="lab tabs-below" data-view="both" data-tab="alkane">
 <header>
   <div class="head-row">
     <div class="title-block">
       <a class="back-link" href="index.html">← 一覧に戻る</a>
       <h1>有機化合物の立体構造</h1>
     </div>
-    <div class="head-actions"><button class="outline-btn site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button></div>
+    <div class="bar-tools">
+      <div class="seg view-switch" role="group" aria-label="表示方法">
+        <button type="button" data-view="2d" aria-pressed="false">2D</button>
+        <button type="button" data-view="both" aria-pressed="true">2D＋3D</button>
+        <button type="button" data-view="3d" aria-pressed="false">3D</button>
+      </div>
+      <button class="btn" id="guideToggle" type="button" aria-pressed="true">補助図形</button>
+      <button class="btn" id="electronToggle" type="button" aria-pressed="true">共有電子対</button>
+      <button class="btn" id="repulsionToggle" type="button" aria-pressed="true">反発の矢印</button>
+    </div>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
   </div>
   <nav class="tabs" role="tablist" aria-label="有機化学の単元">
     <button role="tab" id="tab-alkane" aria-controls="panel-alkane" aria-selected="true" tabindex="0" data-tab="alkane">① アルカン</button>
@@ -191,20 +62,9 @@
   </nav>
 </header>
 <main>
-  <div class="toolbar">
-    <div class="view-switch" role="group" aria-label="表示方法">
-      <button type="button" data-view="2d" aria-pressed="false">2Dのみ</button>
-      <button type="button" data-view="both" aria-pressed="true">2D＋3D</button>
-      <button type="button" data-view="3d" aria-pressed="false">3Dのみ</button>
-    </div>
-    <button class="outline-btn guide-toggle" id="guideToggle" type="button" aria-pressed="true">補助図形 ON</button>
-    <button class="outline-btn electron-toggle" id="electronToggle" type="button" aria-pressed="true">共有電子対 ON</button>
-    <button class="outline-btn repulsion-toggle" id="repulsionToggle" type="button" aria-pressed="true">反発矢印 ON</button>
-  </div>
-  <div id="panels"></div>
+  <div id="panels" style="height:100%"></div>
   <div class="sr-only" id="live" aria-live="polite"></div>
 </main>
-<footer>大阪女学院中学校・高等学校　Yuto Yamaguchi</footer>
 <script src="three-r128.min.js"></script>
 <script src="chem3d.js"></script>
 <script src="chem3d-gl.js"></script>
@@ -371,12 +231,12 @@ const lessons=[
 const label2D=(m,svg)=>svg.replace(/aria-label="([^"]*)"/,(all,old)=>old.includes(m.name)?all:`aria-label="${m.name}${m.config?'（'+m.config+'）':''}の${old.includes('省略')?'省略立体構造式':old.includes('立体構造式')?'立体構造式':'構造式'}"`);
 lessons.forEach(l=>l.mols.forEach(m=>{m.svg=label2D(m,m.svg)}));
 const panels=document.getElementById('panels');
-function cardHTML(m){const guideText=m.model.guide?'。補助図形を切り替え可能':'',electronText=m.model.electrons?'。共有電子対と反発矢印を切り替え可能':'',freeText=m.model.trackball?'。ドラッグ方向に追従して自由回転':m.model.freeRotation?'。Shift＋ドラッグで傾き方向にも回転':'',help=m.model.trackball?'ドラッグ：自由回転　ホイール：拡大':m.model.freeRotation?'回転　⇧ドラッグ：傾き　ホイール：拡大':'ドラッグ：回転　ホイール：拡大',vsepr=m.vsepr?`<div class="vsepr-facts" aria-label="VSEPR則による分子形の情報">${m.vsepr.map(f=>`<span class="vsepr-fact${f.includes('結合も1組')?' emphasis':''}">${f}</span>`).join('')}</div>`:'',flipBar=m.flip?`<div class="flip-bar"><span class="flip-states">${m.flip.map((st,k)=>`<b data-flip-state="${k}"${k===0?' class="on"':''}>${st.tag}</b>`).join(' ⇄ ')}</span><button type="button" class="flip-btn" data-flip="${m.id}" aria-label="${m.name}の環を反転">環を反転</button></div><p class="flip-note">${m.flip[0].note}</p>`:'',positionLegend=m.model.positionLegend?'<div class="position-legend" aria-label="置換基の位置の凡例"><span class="position-key"><i class="position-swatch axial" aria-hidden="true"></i>赤・a：アキシャル位</span><span class="position-key"><i class="position-swatch equatorial" aria-hidden="true"></i>青・e：エクアトリアル位</span></div>':'';return `<article class="molecule-card" data-mol="${m.id}" data-group="${m.group||''}"><div class="molecule-title"><h3>${m.name}</h3><span class="config">${m.config}</span></div>${flipBar}${vsepr}<div class="molecule-display"><section class="view-block two-d"><span class="view-label">2D 構造式</span>${m.svg}</section><section class="view-block three-d"><span class="view-label">3D 球棒モデル</span><canvas class="mol-canvas" data-model="${m.id}" tabindex="0" aria-label="${m.name}の3Dモデル${guideText}${electronText}${freeText}。ドラッグまたは矢印キーで回転"></canvas><button class="reset-view" type="button" aria-label="${m.name}の視点をリセット" data-reset="${m.id}">↺</button>${positionLegend}<span class="canvas-help">${help}</span></section></div></article>`}
-function compareHTML(l){return `<div class="compare-tools" role="group" aria-label="比較する立体異性体"><span class="compare-label">比較：</span>${l.compareOptions.map(([pair,label],i)=>`<button type="button" aria-pressed="${i===0}" data-pair="${pair}">${label}</button>`).join('')}</div>`}
-function selectHTML(l){return `<div class="compare-tools molecule-select" role="group" aria-label="表示する分子">${l.mols.map((m,i)=>`<button type="button" aria-pressed="${i===0}" data-molecule="${m.id}">${m.name}</button>`).join('')}</div>`}
-function substanceHTML(l){return `<div class="compare-tools substance-select" role="group" aria-label="${l.substanceLabel||'表示する例'}を選択">${l.substances.map(([id,label],i)=>`<button type="button" aria-pressed="${i===0}" data-substance="${id}">${label}</button>`).join('')}</div>`}
-function displayHTML(l){return `<div class="compare-tools display-select" role="group" aria-label="表示する配座">${l.displayOptions.map(([id,label],i)=>`<button type="button" aria-pressed="${i===l.displayOptions.length-1}" data-display-molecule="${id}">${label}</button>`).join('')}</div>`}
-lessons.forEach((l,i)=>{const el=document.createElement('section');el.className='panel'+(i<4?' foundation':'')+(l.compare?' comparison-panel':'')+(i===0?' active':'');el.id=`panel-${l.id}`;el.setAttribute('role','tabpanel');el.setAttribute('aria-labelledby',`tab-${l.id}`);el.hidden=i!==0;el.innerHTML=`<div class="lesson-head"><h2>${l.title}</h2></div>${l.select?selectHTML(l):l.substances?substanceHTML(l):l.compare?compareHTML(l):l.displayOptions?displayHTML(l):''}<div class="molecules" style="--cols:${l.cols||1}">${l.mols.map(cardHTML).join('')}</div>`;if(l.select)el.querySelectorAll('.molecule-card').forEach((card,n)=>card.hidden=n!==0);if(l.substances){const first=l.substances[0][0];el.querySelectorAll('.molecule-card').forEach(card=>card.hidden=card.dataset.group!==first)}panels.appendChild(el)});
+function cardHTML(m){const guideText=m.model.guide?'。補助図形を切り替え可能':'',electronText=m.model.electrons?'。共有電子対と反発矢印を切り替え可能':'',freeText=m.model.trackball?'。ドラッグ方向に追従して自由回転':m.model.freeRotation?'。Shift＋ドラッグで傾き方向にも回転':'',help=m.model.trackball?'ドラッグ：自由回転　ホイール：拡大':m.model.freeRotation?'回転　⇧ドラッグ：傾き　ホイール：拡大':'ドラッグ：回転　ホイール：拡大',vsepr=m.vsepr?`<div class="mol-facts" role="group" aria-label="VSEPR則による分子形の情報">${m.vsepr.map(f=>`<span${f.includes('結合も1組')?' class="emphasis"':''}>${f}</span>`).join('')}</div>`:'',flipBar=m.flip?`<div class="flip-bar"><span class="flip-states">${m.flip.map((st,k)=>`<b data-flip-state="${k}"${k===0?' class="on"':''}>${st.tag}</b>`).join(' ⇄ ')}</span><button type="button" class="btn flip-btn" data-flip="${m.id}" aria-label="${m.name}の環を反転">環を反転</button></div>`:'',flipNote=m.flip?`<div class="mol-facts"><p class="flip-note">${m.flip[0].note}</p></div>`:'',positionLegend=m.model.positionLegend?'<div class="position-legend" aria-label="置換基の位置の凡例"><span class="position-key"><i class="position-swatch axial" aria-hidden="true"></i>赤・a：アキシャル位</span><span class="position-key"><i class="position-swatch equatorial" aria-hidden="true"></i>青・e：エクアトリアル位</span></div>':'';return `<article class="molecule-card" data-mol="${m.id}" data-group="${m.group||''}"><div class="molecule-title"><h3>${m.name}</h3><span class="config">${m.config}</span></div>${flipBar}<div class="molecule-display"><section class="view-block two-d">${m.svg}</section><section class="view-block three-d stage"><canvas class="mol-canvas" data-model="${m.id}" tabindex="0" aria-label="${m.name}の3Dモデル${guideText}${electronText}${freeText}。ドラッグまたは矢印キーで回転"></canvas><button class="reset-view" type="button" aria-label="${m.name}の視点をリセット" data-reset="${m.id}">↺</button>${positionLegend}<span class="canvas-help">${help}</span></section></div>${vsepr}${flipNote}</article>`}
+function compareHTML(l){return `<div class="seg compare-tools" role="group" aria-label="比較する立体異性体">${l.compareOptions.map(([pair,label],i)=>`<button type="button" aria-pressed="${i===0}" data-pair="${pair}">${label}</button>`).join('')}</div>`}
+function selectHTML(l){return `<div class="seg compare-tools molecule-select" role="group" aria-label="表示する分子">${l.mols.map((m,i)=>`<button type="button" aria-pressed="${i===0}" data-molecule="${m.id}">${m.name}</button>`).join('')}</div>`}
+function substanceHTML(l){return `<div class="seg compare-tools substance-select" role="group" aria-label="${l.substanceLabel||'表示する例'}を選択">${l.substances.map(([id,label],i)=>`<button type="button" aria-pressed="${i===0}" data-substance="${id}">${label}</button>`).join('')}</div>`}
+function displayHTML(l){return `<div class="seg compare-tools display-select" role="group" aria-label="表示する配座">${l.displayOptions.map(([id,label],i)=>`<button type="button" aria-pressed="${i===l.displayOptions.length-1}" data-display-molecule="${id}">${label}</button>`).join('')}</div>`}
+lessons.forEach((l,i)=>{const el=document.createElement('section');el.className='panel'+(i<4?' foundation':'')+(l.compare?' comparison-panel':'')+(i===0?' active':'');el.id=`panel-${l.id}`;el.setAttribute('role','tabpanel');el.setAttribute('aria-labelledby',`tab-${l.id}`);el.hidden=i!==0;el.innerHTML=`<h2 class="sr-only">${l.title}</h2><div class="molecules" style="--cols:${l.cols||1}">${l.mols.map(cardHTML).join('')}</div><div class="controls">${l.select?selectHTML(l):l.substances?substanceHTML(l):l.compare?compareHTML(l):l.displayOptions?displayHTML(l):''}</div>`;if(l.select)el.querySelectorAll('.molecule-card').forEach((card,n)=>card.hidden=n!==0);if(l.substances){const first=l.substances[0][0];el.querySelectorAll('.molecule-card').forEach(card=>card.hidden=card.dataset.group!==first)}panels.appendChild(el)});
 
 const modelMap=new Map();lessons.flatMap(l=>l.mols).forEach(m=>modelMap.set(m.id,m.model));
 const colors={C:'#374151',H:'#f8fafc',O:'#ef4444',F:'#a3e635',Cl:'#22c55e',Br:'#a16207',I:'#7c3aed'};const outlines={C:'#111827',H:'#94a3b8',O:'#b91c1c',F:'#4d7c0f',Cl:'#15803d',Br:'#713f12',I:'#4c1d95'};const radii={C:12,H:8,O:11,F:11,Cl:15,Br:17,I:18};const atomLabels={},ringHydrogenColors={axial:{highlight:'#fee2e2',base:'#ef4444',outline:'#991b1b'},equatorial:{highlight:'#dbeafe',base:'#3b82f6',outline:'#1d4ed8'}},stericHydrogenColor={highlight:'#ffedd5',base:'#f97316',outline:'#9a3412'};
@@ -538,9 +398,9 @@ const ro=new ResizeObserver(()=>views.forEach(v=>v.resize()));ro.observe(documen
 const guideToggle=document.getElementById('guideToggle'),electronToggle=document.getElementById('electronToggle'),repulsionToggle=document.getElementById('repulsionToggle');
 function activeModel(tabId){const card=document.querySelector(`#panel-${tabId} .molecule-card:not([hidden])`);return card?modelMap.get(card.dataset.mol):null}
 function syncGuideToggle(tabId){const lesson=lessons.find(l=>l.id===tabId),model=activeModel(tabId);guideToggle.hidden=!lesson?.mols.some(m=>m.model.guide);electronToggle.hidden=!model?.electrons;repulsionToggle.hidden=!model?.electrons}
-guideToggle.addEventListener('click',()=>{guidesVisible=!guidesVisible;guideToggle.setAttribute('aria-pressed',guidesVisible);guideToggle.textContent=`補助図形 ${guidesVisible?'ON':'OFF'}`;document.getElementById('live').textContent=`補助図形を${guidesVisible?'表示':'非表示'}にしました`;views.forEach(v=>v.draw())});
-electronToggle.addEventListener('click',()=>{electronPairsVisible=!electronPairsVisible;electronToggle.setAttribute('aria-pressed',electronPairsVisible);electronToggle.textContent=`共有電子対 ${electronPairsVisible?'ON':'OFF'}`;document.getElementById('live').textContent=`共有電子対を${electronPairsVisible?'表示':'非表示'}にしました`;views.forEach(v=>v.draw())});
-repulsionToggle.addEventListener('click',()=>{repulsionVisible=!repulsionVisible;repulsionToggle.setAttribute('aria-pressed',repulsionVisible);repulsionToggle.textContent=`反発矢印 ${repulsionVisible?'ON':'OFF'}`;document.getElementById('live').textContent=`反発矢印を${repulsionVisible?'表示':'非表示'}にしました`;views.forEach(v=>v.draw())});
+guideToggle.addEventListener('click',()=>{guidesVisible=!guidesVisible;guideToggle.setAttribute('aria-pressed',guidesVisible);document.getElementById('live').textContent=`補助図形を${guidesVisible?'表示':'非表示'}にしました`;views.forEach(v=>v.draw())});
+electronToggle.addEventListener('click',()=>{electronPairsVisible=!electronPairsVisible;electronToggle.setAttribute('aria-pressed',electronPairsVisible);document.getElementById('live').textContent=`共有電子対を${electronPairsVisible?'表示':'非表示'}にしました`;views.forEach(v=>v.draw())});
+repulsionToggle.addEventListener('click',()=>{repulsionVisible=!repulsionVisible;repulsionToggle.setAttribute('aria-pressed',repulsionVisible);document.getElementById('live').textContent=`反発矢印を${repulsionVisible?'表示':'非表示'}にしました`;views.forEach(v=>v.draw())});
 function activateTab(btn){document.body.dataset.tab=btn.dataset.tab;document.querySelectorAll('[role="tab"]').forEach(b=>{const on=b===btn;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});document.querySelectorAll('.panel').forEach(p=>{const on=p.id===`panel-${btn.dataset.tab}`;p.classList.toggle('active',on);p.hidden=!on});syncGuideToggle(btn.dataset.tab);btn.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest',inline:'center'});document.getElementById('live').textContent=`${btn.textContent.trim()}を表示しました`;requestAnimationFrame(initVisible)}
 document.querySelectorAll('[role="tab"]').forEach((btn,i,arr)=>{btn.addEventListener('click',()=>activateTab(btn));btn.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight')n=(i+1)%arr.length;else if(e.key==='ArrowLeft')n=(i-1+arr.length)%arr.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=arr.length-1;if(n!==undefined){e.preventDefault();arr[n].focus();activateTab(arr[n])}})});
 document.querySelectorAll('.view-switch [data-view]').forEach(btn=>btn.addEventListener('click',()=>{document.body.dataset.view=btn.dataset.view;document.querySelectorAll('.view-switch button').forEach(b=>b.setAttribute('aria-pressed',b===btn));document.getElementById('live').textContent=`表示を${btn.textContent.trim()}に切り替えました`;requestAnimationFrame(()=>views.forEach(v=>v.resize()))}));

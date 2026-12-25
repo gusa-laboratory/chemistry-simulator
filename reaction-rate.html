@@ -8,80 +8,41 @@
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="tokens.css">
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
 <style>
-  /* ページ側の :root は tokens.css への別名だけを持つ。
-     色そのものをここで決めない（値の一次情報源は tokens.css）。 */
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
   :root{
     --blue:var(--t-blue); --deep:var(--t-blue-deep); --ink:var(--t-ink); --ink2:var(--t-ink2); --ink3:var(--t-ink3);
     --bg:var(--t-bg); --card:var(--t-card); --line:var(--t-line); --accent:var(--t-accent);
-    --grid:var(--t-grid); --axis:var(--t-axis);
+    --grid:var(--t-grid); --axis:var(--t-axis); --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
+
     /* 化学種の色。この教材固有なのでトークンには上げない。
        HI は赤。オレンジ（--t-orange）だと強調色 --accent（--t-accent）と見分けにくい */
     --h2:var(--t-sky); --i2:var(--t-violet); --hi:var(--t-red); --n2:var(--t-blue); --nh3:var(--t-green);
     --ok:var(--t-green); --no:var(--t-mute);
-    --shadow:var(--t-shadow); --shadow-sm:var(--t-shadow-sm);
   }
-
-  .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(292px,.92fr);gap:14px;align-items:start}
-  .chart-card{position:relative;min-width:0;padding:10px 14px 14px;overflow:hidden;border-top:4px solid var(--t-cyan)}
-  .tooltip{position:absolute;z-index:5;display:none;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.97);box-shadow:var(--shadow-sm);color:var(--ink);font-size:11.5px;font-weight:700;line-height:1.5;pointer-events:none;white-space:nowrap}
-  .card h2{margin:0 0 9px;color:var(--deep);font-size:13px;font-weight:850;letter-spacing:.01em}
-  .eqline{color:var(--deep);font-size:16px;font-weight:850;letter-spacing:.02em}
-  .diagram-block{margin-top:9px;padding-top:9px;border-top:1px dashed var(--t-line-dash)}
-  .diagram-label{display:block;margin-bottom:3px;color:var(--ink3);font:850 9px/1.3 Inter,Arial,sans-serif;letter-spacing:.11em}
-  .diagram-block svg{display:block;width:100%;height:auto}
-
-  .ctrl{margin-bottom:9px}
-  .btn{padding:7px 12px;border:1px solid var(--t-line-strong);border-radius:10px;background:var(--card);color:var(--ink2);font-size:11.5px;font-weight:850;cursor:pointer}
-  .btn:hover:not(:disabled){color:var(--blue);border-color:var(--t-blue-hover)}
-  .btn.primary{border-color:var(--t-blue-hover);background:var(--t-blue-tint);color:var(--blue)}
-  .btn:disabled{opacity:.42;cursor:not-allowed}
-  .verdict:empty{display:none}
-  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;color:var(--ink2);font-size:10.5px;font-weight:800}
-  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-  table.log{width:100%;border-collapse:collapse;font-size:10.5px;font-variant-numeric:tabular-nums}
-  table.log th,table.log td{padding:4px 5px;border-bottom:1px solid var(--t-line-soft);text-align:right;font-weight:800}
-  table.log th{color:var(--ink3);font-size:9.5px;letter-spacing:.04em}
-  table.log td{color:var(--deep)}
-  table.log td.kv{color:var(--accent)}
-  table.log tr.empty td{text-align:center;color:var(--ink3);font-weight:700}
-  /* スライダーの値（見やすくした模型の値）とは別に、実際の反応の値を小さく添える */
-  .real-note{margin:9px 0 0;padding-top:8px;border-top:1px dashed var(--t-line-dash);color:var(--ink3);font-size:10.5px;font-weight:700;line-height:1.6}
-  .real-note b{color:var(--ink2);font-weight:850}
-
-  /* 大きく見せるカウンタ（授業投影で後ろの席から読める） */
-  .tally{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-  .tally div{padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--t-panel);text-align:center}
-  .tally .t-k{display:block;color:var(--ink3);font-size:10px;font-weight:850;letter-spacing:.05em}
-  .tally .t-v{display:block;margin-top:2px;color:var(--deep);font-size:23px;font-weight:850;font-variant-numeric:tabular-nums;line-height:1.15}
+  .diagram-block{margin-top:8px}
+  .diagram-label{display:block;margin-bottom:4px;color:var(--t-ink2);font-size:14px;font-weight:800}
   .tally .t-v.hit{color:var(--hi)}
-
-  /* 授業投影モード */
-  /* align-items:start のままだと右カラムが内容の高さになり overflow:auto が効かず、
-     カードが増えたタブで画面からあふれる。全画面では行の高さに合わせる */
-  body.is-fullscreen .layout{flex:1;min-height:0;align-items:stretch;grid-template-columns:minmax(0,1.75fr) minmax(300px,.85fr)}
-  body.is-fullscreen .tally .t-v{font-size:27px}
-
-  @media(max-width:560px){
-    .tally .t-v{font-size:20px}
-  }
-  @media(max-width:1000px){
-    .layout{grid-template-columns:1fr}
-    body.is-fullscreen{height:auto;overflow:auto;display:block}
-    body.is-fullscreen .layout{grid-template-columns:1fr}
-  }
+  table.log{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+  table.log th,table.log td{padding:5px 4px;border-bottom:1px solid var(--t-line-soft);text-align:right;font-weight:700}
+  table.log th{color:var(--t-ink2);font-size:13px}
+  table.log td.kv{color:var(--accent)}
+  table.log tr.empty td{text-align:center;color:var(--t-ink2);font-weight:500}
+  /* スライダーの値（見やすくした模型の値）とは別に、実際の反応の値を小さく添える */
+  .real-note{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--t-line-soft);color:var(--t-ink2);font-size:13px;line-height:1.6}
+  .btn.is-on{border-color:var(--t-blue)!important;background:var(--t-blue-soft)!important;color:var(--t-blue)!important}
 </style>
-<link rel="stylesheet" href="site-shell.css">
 </head>
-<body>
+<body class="lab tabs-below">
 <header>
   <div class="header-row">
     <div class="title-block">
       <a class="back-link" href="index.html">← 一覧に戻る</a>
       <h1>反応速度と化学平衡</h1>
     </div>
-    <button class="outline-btn site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
   </div>
   <nav class="tabs" id="tabs" role="tablist" aria-label="学習テーマ">
     <button type="button" role="tab" aria-selected="true"  aria-controls="panel-collide" id="tab-collide" data-tab="collide">① 衝突しても反応しない</button>
@@ -102,7 +63,7 @@
   <!-- ① 衝突しても反応しない -->
   <section class="panel active" id="panel-collide" role="tabpanel" aria-labelledby="tab-collide">
     <div class="layout">
-      <div class="chart-card" data-label="PARTICLE MODEL" id="chartwrap-collide">
+      <div class="chart-card" id="chartwrap-collide">
         <svg id="chart-collide" viewBox="0 0 760 480" role="img" aria-label="H2とI2の衝突。エネルギーが活性化エネルギーを超えた衝突だけが反応する"></svg>
       </div>
       <div class="side">
@@ -115,23 +76,22 @@
           </div>
         </div>
         <div class="card">
-          <h2>ぶつける</h2>
-          <div class="row">
-            <button class="btn primary" id="col-1" type="button">1回</button>
-            <button class="btn" id="col-10" type="button">10回</button>
-            <button class="btn" id="col-100" type="button">100回</button>
-            <button class="btn" id="col-reset" type="button">初期値</button>
-          </div>
-        </div>
-        <div class="card">
           <h2>数えた結果</h2>
           <div class="tally">
-            <div><span class="t-k">ぶつかった回数</span><span class="t-v" id="col-n">0</span></div>
+            <div><span class="t-k">調べた衝突の回数</span><span class="t-v" id="col-n">0</span></div>
             <div><span class="t-k">反応した回数</span><span class="t-v hit" id="col-r">0</span></div>
           </div>
-          <div class="readout" id="col-readout" style="margin-top:10px"></div>
+          <div class="readout" id="col-readout"></div>
           <div class="verdict" id="col-verdict"></div>
         </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="row">
+        <button class="btn primary" id="col-1" type="button">1回</button>
+        <button class="btn" id="col-10" type="button">10回</button>
+        <button class="btn" id="col-100" type="button">100回</button>
+        <button class="btn" id="col-reset" type="button">初期値</button>
       </div>
     </div>
   </section>
@@ -139,7 +99,7 @@
   <!-- ② 活性化エネルギー -->
   <section class="panel" id="panel-energy" role="tabpanel" aria-labelledby="tab-energy">
     <div class="layout">
-      <div class="chart-card" data-label="ENERGY DIAGRAM" id="chartwrap-energy">
+      <div class="chart-card" id="chartwrap-energy">
         <svg id="chart-energy" viewBox="0 0 760 480" role="img" aria-label="反応の進み方とエネルギーの関係。活性化エネルギーの山と反応エンタルピー"></svg>
         <div class="tooltip" id="tip-energy"></div>
       </div>
@@ -147,28 +107,10 @@
         <div class="card law">
           <div class="eqline">H₂ + I₂ ⇄ 2HI</div>
           <div class="diagram-block">
-            <span class="diagram-label">MOLECULE</span>
+            <span class="diagram-label">いまの分子</span>
             <svg id="cont-energy" viewBox="0 0 300 96" role="img" aria-label="いまの分子のエネルギーと山の高さの比較"></svg>
           </div>
           <p class="real-note"><b>実際の値</b>　E<sub>a</sub> 約 174 kJ/mol（正反応）、ΔH 約 −9 kJ（HI 2 mol ができるとき）。スライダーの値は、図を見やすくした模型の値。</p>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>分子のもつエネルギー <span class="val"><span id="en-e-val">10.0</span> kJ/mol</span></label>
-            <input type="range" id="en-e" min="0" max="120" step="0.5" value="10">
-          </div>
-          <div class="ctrl">
-            <label><span>活性化エネルギー E<sub>a</sub></span> <span class="val"><span id="en-ea-val">60.0</span> kJ/mol</span></label>
-            <input type="range" id="en-ea" min="10" max="120" step="1" value="60">
-          </div>
-          <div class="ctrl">
-            <label>反応エンタルピー ΔH <span class="val"><span id="en-dh-val">−50.0</span> kJ/mol</span></label>
-            <input type="range" id="en-dh" min="-100" max="60" step="1" value="-50">
-          </div>
-          <div class="row">
-            <button class="btn" id="en-reset" type="button">初期値</button>
-          </div>
         </div>
         <div class="card">
           <h2>現在の状態</h2>
@@ -177,35 +119,37 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label>分子のもつエネルギー <span class="val"><span id="en-e-val">10.0</span> kJ/mol</span></label>
+        <input type="range" id="en-e" min="0" max="120" step="0.5" value="10">
+      </div>
+      <div class="ctrl">
+        <label><span>活性化エネルギー E<sub>a</sub></span> <span class="val"><span id="en-ea-val">60.0</span> kJ/mol</span></label>
+        <input type="range" id="en-ea" min="10" max="120" step="1" value="60">
+      </div>
+      <div class="ctrl">
+        <label>反応エンタルピー ΔH <span class="val"><span id="en-dh-val">−50.0</span> kJ/mol</span></label>
+        <input type="range" id="en-dh" min="-100" max="60" step="1" value="-50">
+      </div>
+      <div class="row">
+        <button class="btn" id="en-reset" type="button">初期値</button>
+      </div>
+    </div>
   </section>
 
   <!-- ③ 温度とエネルギー分布 -->
   <section class="panel" id="panel-dist" role="tabpanel" aria-labelledby="tab-dist">
     <div class="layout">
-      <div class="chart-card" data-label="ENERGY DISTRIBUTION" id="chartwrap-dist">
+      <div class="chart-card" id="chartwrap-dist">
         <svg id="chart-dist" viewBox="0 0 760 480" role="img" aria-label="分子のエネルギー分布。活性化エネルギーより右の面積が反応できる分子"></svg>
         <div class="tooltip" id="tip-dist"></div>
       </div>
       <div class="side">
         <div class="card law">
-          <div class="diagram-block" style="margin-top:0;padding-top:0;border-top:0">
-            <span class="diagram-label">200 MOLECULES</span>
+          <div class="diagram-block">
+            <span class="diagram-label">200個の分子</span>
             <svg id="cont-dist" viewBox="0 0 300 132" role="img" aria-label="200個の分子のうち、活性化エネルギーを超えているものが色つき"></svg>
-          </div>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>温度 T <span class="val"><span id="di-t-val">500</span> K</span></label>
-            <input type="range" id="di-t" min="300" max="1200" step="10" value="500">
-          </div>
-          <div class="ctrl">
-            <label><span>活性化エネルギー E<sub>a</sub></span> <span class="val"><span id="di-ea-val">15.0</span> kJ/mol</span></label>
-            <input type="range" id="di-ea" min="5" max="60" step="1" value="15">
-          </div>
-          <div class="row">
-            <button class="btn" id="di-reset" type="button">初期値</button>
-            <button class="btn" id="di-real" type="button">実際の反応</button>
           </div>
         </div>
         <div class="card">
@@ -215,36 +159,34 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label>温度 T <span class="val"><span id="di-t-val">500</span> K</span></label>
+        <input type="range" id="di-t" min="300" max="1200" step="10" value="500">
+      </div>
+      <div class="ctrl">
+        <label><span>活性化エネルギー E<sub>a</sub></span> <span class="val"><span id="di-ea-val">15.0</span> kJ/mol</span></label>
+        <input type="range" id="di-ea" min="5" max="60" step="1" value="15">
+      </div>
+      <div class="row">
+        <button class="btn" id="di-reset" type="button">初期値</button>
+        <button class="btn" id="di-real" type="button">実際の反応</button>
+      </div>
+    </div>
   </section>
   <!-- ④ 濃度と反応の速さ -->
   <section class="panel" id="panel-conc" role="tabpanel" aria-labelledby="tab-conc">
     <div class="layout">
-      <div class="chart-card" data-label="PARTICLE MODEL" id="chartwrap-conc">
+      <div class="chart-card" id="chartwrap-conc">
         <svg id="chart-conc" viewBox="0 0 760 480" role="img" aria-label="箱の中の分子の数と、出会う組み合わせの数の関係"></svg>
       </div>
       <div class="side">
         <div class="card law">
           <div class="eqline">v = k[H₂][I₂]</div>
           <div class="diagram-block">
-            <span class="diagram-label">RATE vs CONCENTRATION</span>
+            <span class="diagram-label">濃度と反応の速さ</span>
             <svg id="cont-conc" viewBox="0 0 300 150" role="img" aria-label="H2の数と反応の速さの関係。原点を通る直線"></svg>
           </div>
-        </div>
-        <div class="card">
-          <h2>分子の数</h2>
-          <div class="row">
-            <span style="font-size:12px;font-weight:850;color:var(--ink2);min-width:34px">H₂</span>
-            <button class="btn" id="cn-a-minus" type="button">−</button>
-            <span class="val" id="cn-a-val" style="min-width:26px;text-align:center;font-weight:850;color:var(--deep)">4</span>
-            <button class="btn" id="cn-a-plus" type="button">＋</button>
-          </div>
-          <div class="row">
-            <span style="font-size:12px;font-weight:850;color:var(--ink2);min-width:34px">I₂</span>
-            <button class="btn" id="cn-b-minus" type="button">−</button>
-            <span class="val" id="cn-b-val" style="min-width:26px;text-align:center;font-weight:850;color:var(--deep)">4</span>
-            <button class="btn" id="cn-b-plus" type="button">＋</button>
-          </div>
-          <div class="row"><button class="btn" id="cn-reset" type="button">初期値</button></div>
         </div>
         <div class="card">
           <h2>数えた結果</h2>
@@ -252,52 +194,41 @@
             <div><span class="t-k">出会う組み合わせ</span><span class="t-v" id="cn-pairs">16</span></div>
             <div><span class="t-k">はじめの何倍</span><span class="t-v hit" id="cn-times">1.0</span></div>
           </div>
-          <div class="readout" id="cn-readout" style="margin-top:10px"></div>
+          <div class="readout" id="cn-readout"></div>
           <div class="verdict" id="cn-verdict"></div>
         </div>
       </div>
+    </div>
+    <div class="controls">
+      <div class="row">
+        <span class="stepper-label">H₂</span>
+        <button class="btn step" id="cn-a-minus" type="button">−</button>
+        <span class="stepper-val" id="cn-a-val">4</span>
+        <button class="btn step" id="cn-a-plus" type="button">＋</button>
+      </div>
+      <div class="row">
+        <span class="stepper-label">I₂</span>
+        <button class="btn step" id="cn-b-minus" type="button">−</button>
+        <span class="stepper-val" id="cn-b-val">4</span>
+        <button class="btn step" id="cn-b-plus" type="button">＋</button>
+      </div>
+      <div class="row"><button class="btn" id="cn-reset" type="button">初期値</button></div>
     </div>
   </section>
 
   <!-- ⑤ 触媒 -->
   <section class="panel" id="panel-cat" role="tabpanel" aria-labelledby="tab-cat">
-    <div class="panel-tools">
-      <div class="switch" role="group" aria-label="触媒の有無">
-        <button type="button" data-cat="off" aria-pressed="true">触媒なし</button>
-        <button type="button" data-cat="on" aria-pressed="false">触媒あり</button>
-      </div>
-      <div class="switch" role="group" aria-label="グラフの表示内容">
-        <button type="button" data-catview="energy" aria-pressed="true">エネルギー図</button>
-        <button type="button" data-catview="conc" aria-pressed="false">平衡への到達</button>
-      </div>
-    </div>
     <div class="layout">
-      <div class="chart-card" data-label="ENERGY DIAGRAM" id="chartwrap-cat">
+      <div class="chart-card" id="chartwrap-cat">
         <svg id="chart-cat" viewBox="0 0 760 480" role="img" aria-label="触媒があるときとないときのエネルギー図の比較"></svg>
       </div>
       <div class="side">
         <div class="card law">
-          <div class="diagram-block" style="margin-top:0;padding-top:0;border-top:0">
-            <span class="diagram-label">ENERGY DISTRIBUTION</span>
+          <div class="diagram-block">
+            <span class="diagram-label">エネルギー分布</span>
             <svg id="cont-cat" viewBox="0 0 300 150" role="img" aria-label="触媒によって山を越えられる分子が増えることを示す分布図"></svg>
           </div>
           <p class="real-note"><b>実際の値（H₂ + I₂ → 2HI、触媒なし）</b>　E<sub>a</sub> 約 174 kJ/mol、ΔH 約 −9 kJ（HI 2 mol ができるとき）。このタブの E<sub>a</sub>・ΔH・K は、変化を見やすくした模型の値。</p>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label><span>触媒なしの E<sub>a</sub></span> <span class="val"><span id="ct-ea0-val">60.0</span> kJ/mol</span></label>
-            <input type="range" id="ct-ea0" min="30" max="120" step="1" value="60">
-          </div>
-          <div class="ctrl">
-            <label><span>触媒ありの E<sub>a</sub></span> <span class="val"><span id="ct-ea1-val">35.0</span> kJ/mol</span></label>
-            <input type="range" id="ct-ea1" min="10" max="119" step="1" value="35">
-          </div>
-          <div class="ctrl">
-            <label>温度 T <span class="val"><span id="ct-t-val">500</span> K</span></label>
-            <input type="range" id="ct-t" min="300" max="900" step="10" value="500">
-          </div>
-          <div class="row"><button class="btn" id="ct-reset" type="button">初期値</button></div>
         </div>
         <div class="card">
           <h2>現在の状態</h2>
@@ -306,12 +237,37 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <div class="seg" role="group" aria-label="触媒の有無">
+          <button type="button" data-cat="off" aria-pressed="true">触媒なし</button>
+          <button type="button" data-cat="on" aria-pressed="false">触媒あり</button>
+        </div>
+        <div class="seg" role="group" aria-label="グラフの表示内容">
+          <button type="button" data-catview="energy" aria-pressed="true">エネルギー図</button>
+          <button type="button" data-catview="conc" aria-pressed="false">平衡への到達</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <label><span>触媒なしの E<sub>a</sub></span> <span class="val"><span id="ct-ea0-val">60.0</span> kJ/mol</span></label>
+        <input type="range" id="ct-ea0" min="30" max="120" step="1" value="60">
+      </div>
+      <div class="ctrl">
+        <label><span>触媒ありの E<sub>a</sub></span> <span class="val"><span id="ct-ea1-val">35.0</span> kJ/mol</span></label>
+        <input type="range" id="ct-ea1" min="10" max="119" step="1" value="35">
+      </div>
+      <div class="ctrl">
+        <label>温度 T <span class="val"><span id="ct-t-val">500</span> K</span></label>
+        <input type="range" id="ct-t" min="300" max="900" step="10" value="500">
+      </div>
+      <div class="row"><button class="btn" id="ct-reset" type="button">初期値</button></div>
+    </div>
   </section>
 
   <!-- ⑥ 速さと平衡 -->
   <section class="panel" id="panel-eqrate" role="tabpanel" aria-labelledby="tab-eqrate">
     <div class="layout">
-      <div class="chart-card" data-label="FORWARD vs REVERSE RATE" id="chartwrap-eqrate">
+      <div class="chart-card" id="chartwrap-eqrate">
         <svg id="chart-eqrate" viewBox="0 0 760 480" role="img" aria-label="正反応と逆反応の速さの時間変化。2本が重なったところが平衡"></svg>
         <div class="tooltip" id="tip-eqrate"></div>
       </div>
@@ -319,34 +275,13 @@
         <div class="card law">
           <div class="eqline">H₂ + I₂ ⇄ 2HI</div>
           <div class="diagram-block">
-            <span class="diagram-label">PARTICLE MODEL</span>
+            <span class="diagram-label">粒子のようす</span>
             <svg id="cont-eqrate" viewBox="0 0 300 130" role="img" aria-label="その時刻の分子の様子"></svg>
           </div>
         </div>
         <div class="card">
-          <h2>時間を進める</h2>
-          <div class="ctrl">
-            <label>時刻 t <span class="val"><span id="eq-t-val">0.0</span> s</span></label>
-            <input type="range" id="eq-t" min="0" max="12" step="0.05" value="0">
-          </div>
-          <div class="row">
-            <button class="btn play" id="eq-play" type="button">▶ 再生</button>
-            <div class="switch" role="group" aria-label="再生の速さ">
-              <button type="button" data-eqspeed="1" aria-pressed="true">等倍</button>
-              <button type="button" data-eqspeed="0.1" aria-pressed="false">0.1倍速</button>
-            </div>
-          </div>
-          <div class="row">
-            <button class="btn" id="eq-start" type="button">はじめ</button>
-            <button class="btn" id="eq-end" type="button">平衡まで</button>
-          </div>
-        </div>
-        <div class="card">
           <h2>入れ替わり</h2>
-          <div class="row">
-            <button class="btn primary" id="eq-step" type="button">少しだけ時間を進める</button>
-          </div>
-          <div class="tally" style="margin-top:10px">
+          <div class="tally">
             <div><span class="t-k">入れ替わった回数</span><span class="t-v hit" id="eq-swaps">0</span></div>
             <div><span class="t-k">HI の数</span><span class="t-v" id="eq-nhi">0</span></div>
           </div>
@@ -358,35 +293,36 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label>時刻 t <span class="val"><span id="eq-t-val">0.0</span> s</span></label>
+        <input type="range" id="eq-t" min="0" max="12" step="0.05" value="0">
+      </div>
+      <div class="row">
+        <button class="btn play" id="eq-play" type="button">▶ 再生</button>
+        <div class="seg" role="group" aria-label="再生の速さ">
+          <button type="button" data-eqspeed="1" aria-pressed="true">等倍</button>
+          <button type="button" data-eqspeed="0.1" aria-pressed="false">0.1倍速</button>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn" id="eq-start" type="button">はじめ</button>
+        <button class="btn" id="eq-end" type="button">平衡まで</button>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="eq-step" type="button">少しだけ時間を進める</button>
+      </div>
+    </div>
   </section>
   <!-- ⑦ 平衡定数 K -->
   <section class="panel" id="panel-kconst" role="tabpanel" aria-labelledby="tab-kconst">
     <div class="layout">
-      <div class="chart-card" data-label="PARTICLE MODEL" id="chartwrap-kconst">
+      <div class="chart-card" id="chartwrap-kconst">
         <svg id="chart-kconst" viewBox="0 0 760 480" role="img" aria-label="初濃度を変えても平衡定数が変わらないことを示す粒子モデルと計算"></svg>
       </div>
       <div class="side">
         <div class="card law">
           <div class="eqline">K = [HI]² ÷ ([H₂][I₂])</div>
-        </div>
-        <div class="card">
-          <h2>はじめの濃度</h2>
-          <div class="row">
-            <span style="font-size:12px;font-weight:850;color:var(--ink2);min-width:34px">H₂</span>
-            <button class="btn" id="kc-a-minus" type="button">−</button>
-            <span class="val" id="kc-a-val" style="min-width:48px;text-align:center;font-weight:850;color:var(--deep)">1.00</span>
-            <button class="btn" id="kc-a-plus" type="button">＋</button>
-          </div>
-          <div class="row">
-            <span style="font-size:12px;font-weight:850;color:var(--ink2);min-width:34px">I₂</span>
-            <button class="btn" id="kc-b-minus" type="button">−</button>
-            <span class="val" id="kc-b-val" style="min-width:48px;text-align:center;font-weight:850;color:var(--deep)">1.00</span>
-            <button class="btn" id="kc-b-plus" type="button">＋</button>
-          </div>
-          <div class="row">
-            <button class="btn primary" id="kc-record" type="button">記録する</button>
-            <button class="btn" id="kc-clear" type="button">消す</button>
-          </div>
         </div>
         <div class="card">
           <h2>記録</h2>
@@ -395,31 +331,38 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="row">
+        <span class="stepper-label">H₂</span>
+        <button class="btn step" id="kc-a-minus" type="button">−</button>
+        <span class="stepper-val" id="kc-a-val">1.00</span>
+        <button class="btn step" id="kc-a-plus" type="button">＋</button>
+      </div>
+      <div class="row">
+        <span class="stepper-label">I₂</span>
+        <button class="btn step" id="kc-b-minus" type="button">−</button>
+        <span class="stepper-val" id="kc-b-val">1.00</span>
+        <button class="btn step" id="kc-b-plus" type="button">＋</button>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="kc-record" type="button">記録する</button>
+        <button class="btn" id="kc-clear" type="button">消す</button>
+      </div>
+    </div>
   </section>
 
   <!-- ⑧ 濃度による移動 -->
   <section class="panel" id="panel-shiftc" role="tabpanel" aria-labelledby="tab-shiftc">
     <div class="layout">
-      <div class="chart-card" data-label="PARTICLE MODEL" id="chartwrap-shiftc">
+      <div class="chart-card" id="chartwrap-shiftc">
         <svg id="chart-shiftc" viewBox="0 0 760 480" role="img" aria-label="物質を加えたときに平衡が移動する様子"></svg>
       </div>
       <div class="side">
         <div class="card law">
           <div class="eqline">H₂ + I₂ ⇄ 2HI</div>
           <div class="diagram-block">
-            <span class="diagram-label">Q AND K</span>
+            <span class="diagram-label">Q と K の大小</span>
             <svg id="line-shiftc" viewBox="0 0 300 84" role="img" aria-label="QとKの大小関係を示す数直線"></svg>
-          </div>
-        </div>
-        <div class="card">
-          <h2>加える</h2>
-          <div class="row">
-            <button class="btn" id="sc-add-h2" type="button">H₂ を加える</button>
-            <button class="btn" id="sc-add-hi" type="button">HI を加える</button>
-          </div>
-          <div class="row">
-            <button class="btn primary" id="sc-step" type="button">反応を進める</button>
-            <button class="btn" id="sc-reset" type="button">はじめに戻す</button>
           </div>
         </div>
         <div class="card">
@@ -429,30 +372,28 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="row">
+        <button class="btn" id="sc-add-h2" type="button">H₂ を加える</button>
+        <button class="btn" id="sc-add-hi" type="button">HI を加える</button>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="sc-step" type="button">反応を進める</button>
+        <button class="btn" id="sc-reset" type="button">はじめに戻す</button>
+      </div>
+    </div>
   </section>
 
   <!-- ⑨ 圧力・体積による移動 -->
   <section class="panel" id="panel-shiftv" role="tabpanel" aria-labelledby="tab-shiftv">
     <div class="layout">
-      <div class="chart-card" data-label="PARTICLE MODEL" id="chartwrap-shiftv">
+      <div class="chart-card" id="chartwrap-shiftv">
         <svg id="chart-shiftv" viewBox="0 0 760 480" role="img" aria-label="体積を変えたときの平衡の移動。分子数が減る反応と変わらない反応の比較"></svg>
       </div>
       <div class="side">
         <div class="card law">
-          <div class="eqline" style="font-size:14px">N₂ + 3H₂ ⇄ 2NH₃　（4→2）</div>
-          <div class="eqline" style="font-size:14px;margin-top:4px">H₂ + I₂ ⇄ 2HI　（2→2）</div>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>体積 V <span class="val"><span id="sv-V-val">8.0</span> L</span></label>
-            <input type="range" id="sv-V" min="1" max="20" step="0.5" value="8">
-          </div>
-          <div class="row">
-            <button class="btn" id="sv-press" type="button">圧縮する</button>
-            <button class="btn" id="sv-expand" type="button">膨張させる</button>
-            <button class="btn" id="sv-reset" type="button">初期値</button>
-          </div>
+          <div class="eqline small">N₂ + 3H₂ ⇄ 2NH₃　（4→2）</div>
+          <div class="eqline small">H₂ + I₂ ⇄ 2HI　（2→2）</div>
         </div>
         <div class="card">
           <h2>現在の状態</h2>
@@ -461,40 +402,33 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label>体積 V <span class="val"><span id="sv-V-val">8.0</span> L</span></label>
+        <input type="range" id="sv-V" min="1" max="20" step="0.5" value="8">
+      </div>
+      <div class="row">
+        <button class="btn" id="sv-press" type="button">圧縮する</button>
+        <button class="btn" id="sv-expand" type="button">膨張させる</button>
+        <button class="btn" id="sv-reset" type="button">初期値</button>
+      </div>
+    </div>
   </section>
 
   <!-- ⑩ 温度による移動 -->
   <section class="panel" id="panel-shiftt" role="tabpanel" aria-labelledby="tab-shiftt">
-    <div class="panel-tools">
-      <div class="switch" role="group" aria-label="反応の種類">
-        <button type="button" data-heat="exo" aria-pressed="true">発熱反応</button>
-        <button type="button" data-heat="endo" aria-pressed="false">吸熱反応</button>
-      </div>
-    </div>
     <div class="layout">
-      <div class="chart-card" data-label="PARTICLE MODEL" id="chartwrap-shiftt">
+      <div class="chart-card" id="chartwrap-shiftt">
         <svg id="chart-shiftt" viewBox="0 0 760 480" role="img" aria-label="温度を変えたときの平衡の移動"></svg>
       </div>
       <div class="side">
         <div class="card law">
           <div class="eqline">H₂ + I₂ ⇄ 2HI</div>
           <div class="diagram-block">
-            <span class="diagram-label">YIELD (%) vs TEMPERATURE</span>
+            <span class="diagram-label">温度と HI の割合（%）</span>
             <svg id="cont-shiftt" viewBox="0 0 300 150" role="img" aria-label="温度と HI の割合の関係"></svg>
           </div>
           <p class="real-note"><b>このタブの反応は模型</b>　発熱・吸熱の切り替えと反応エンタルピーの大きさは、温度による移動を見るための模型の値。実際の H₂ + I₂ → 2HI は ΔH 約 −9 kJ（HI 2 mol ができるとき）。</p>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>温度 T <span class="val"><span id="st-T-val">400</span> K</span></label>
-            <input type="range" id="st-T" min="250" max="800" step="5" value="400">
-          </div>
-          <div class="ctrl">
-            <label>反応エンタルピーの大きさ <span class="val"><span id="st-H-val">50</span> kJ/mol</span></label>
-            <input type="range" id="st-H" min="10" max="120" step="5" value="50">
-          </div>
-          <div class="row"><button class="btn" id="st-reset" type="button">初期値</button></div>
         </div>
         <div class="card">
           <h2>現在の状態</h2>
@@ -503,12 +437,29 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="panel-tools">
+        <div class="seg" role="group" aria-label="反応の種類">
+          <button type="button" data-heat="exo" aria-pressed="true">発熱反応</button>
+          <button type="button" data-heat="endo" aria-pressed="false">吸熱反応</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <label>温度 T <span class="val"><span id="st-T-val">400</span> K</span></label>
+        <input type="range" id="st-T" min="250" max="800" step="5" value="400">
+      </div>
+      <div class="ctrl">
+        <label>反応エンタルピーの大きさ <span class="val"><span id="st-H-val">50</span> kJ/mol</span></label>
+        <input type="range" id="st-H" min="10" max="120" step="5" value="50">
+      </div>
+      <div class="row"><button class="btn" id="st-reset" type="button">初期値</button></div>
+    </div>
   </section>
 
   <!-- ⑪ ハーバー・ボッシュ法 -->
   <section class="panel" id="panel-haber" role="tabpanel" aria-labelledby="tab-haber">
     <div class="layout">
-      <div class="chart-card" data-label="AMMONIA YIELD" id="chartwrap-haber">
+      <div class="chart-card" id="chartwrap-haber">
         <svg id="chart-haber" viewBox="0 0 760 480" role="img" aria-label="圧力と温度によるアンモニアの収率"></svg>
         <div class="tooltip" id="tip-haber"></div>
       </div>
@@ -516,23 +467,8 @@
         <div class="card law">
           <div class="eqline">N₂ + 3H₂ ⇄ 2NH₃</div>
           <div class="diagram-block">
-            <span class="diagram-label">PARTICLE MODEL</span>
+            <span class="diagram-label">粒子のようす</span>
             <svg id="cont-haber" viewBox="0 0 300 130" role="img" aria-label="その条件での気体の内訳"></svg>
-          </div>
-        </div>
-        <div class="card">
-          <h2>変数（スライダーで操作）</h2>
-          <div class="ctrl">
-            <label>温度 T <span class="val"><span id="hb-T-val">450</span> ℃</span></label>
-            <input type="range" id="hb-T" min="200" max="700" step="10" value="450">
-          </div>
-          <div class="ctrl">
-            <label>全圧 P <span class="val"><span id="hb-P-val">2.00×10⁷</span> Pa</span></label>
-            <input type="range" id="hb-P" min="10" max="600" step="10" value="200">
-          </div>
-          <div class="row">
-            <button class="btn" id="hb-real" type="button">実際の条件</button>
-            <button class="btn" id="hb-low" type="button">低温にしてみる</button>
           </div>
         </div>
         <div class="card">
@@ -542,12 +478,25 @@
         </div>
       </div>
     </div>
+    <div class="controls">
+      <div class="ctrl">
+        <label>温度 T <span class="val"><span id="hb-T-val">450</span> ℃</span></label>
+        <input type="range" id="hb-T" min="200" max="700" step="10" value="450">
+      </div>
+      <div class="ctrl">
+        <label>全圧 P <span class="val"><span id="hb-P-val">2.00×10⁷</span> Pa</span></label>
+        <input type="range" id="hb-P" min="10" max="600" step="10" value="200">
+      </div>
+      <div class="row">
+        <button class="btn" id="hb-real" type="button">実際の条件</button>
+        <button class="btn" id="hb-low" type="button">低温にしてみる</button>
+      </div>
+    </div>
   </section>
 </main>
 
-<footer>大阪女学院中学校・高等学校　Yuto Yamaguchi</footer>
-
 <script src="chart2d.js"></script>
+<script src="motion.js"></script>
 <script>
 /* ============================================================
    共通の道具（gas-laws / equilibrium と同じ作法）
@@ -578,14 +527,6 @@ function setReadout(el, rows) {
   el.innerHTML = rows.map(r => `<span class="k">${r[0]}</span><span class="v${r[2] ? ' dep' : ''}">${r[1]}</span>`).join('');
 }
 
-// 決定的疑似乱数（seed 固定）。再描画で粒子の散らばりが飛ばないようにする
-const PARTS = [];
-(() => {
-  let s = 20260812;
-  const r = () => { s = (s * 16807) % 2147483647; return (s % 1000) / 1000; };
-  for (let i = 0; i < 80; i++) PARTS.push([r(), r()]);
-})();
-
 function makeRnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
 function shuffled(n, seed) {
@@ -598,52 +539,16 @@ function shuffled(n, seed) {
   return a;
 }
 
-// 箱を格子に切って1マス1分子。マス内の余白の範囲だけ位置をずらすので重なりは起こらない
-function gridLayout(x, y, w, h, n, wf, hf, baseR) {
-  if (n <= 0) return { slots: [], r: baseR };
-  let best = null;
-  for (let cols = 1; cols <= n; cols++) {
-    const rows = Math.ceil(n / cols);
-    const cw = w / cols, ch = h / rows;
-    const r = Math.min(cw / wf, ch / hf);
-    if (!best || r > best.r) best = { cols, rows, cw, ch, r };
-  }
-  const r = Math.min(baseR, best.r);
-  const slots = [];
-  for (let i = 0; i < n; i++) {
-    slots.push({
-      cx: x + best.cw * ((i % best.cols) + 0.5),
-      cy: y + best.ch * (Math.floor(i / best.cols) + 0.5),
-      fx: Math.max(0, best.cw - wf * r) / 2,
-      fy: Math.max(0, best.ch - hf * r) / 2,
-    });
-  }
-  return { slots, r };
-}
-
-// 箱の中に分子を重ならないように並べる。specs:[{n, draw(cx,cy,r)}]
-function drawMolecules(x, y, w, h, specs, o) {
+// 箱の中を動く分子。specs:[{n, m, draw(cx,cy,r)}]（m は分子量。同じ温度なら軽い分子ほど速い）
+// 分子の大きさは、混みすぎない範囲で決める。o.r を渡すとその大きさに固定する
+function molBox(key, svg, [x, y, w, h], specs, o) {
   const total = specs.reduce((sum, sp) => sum + sp.n, 0);
-  const { slots, r } = gridLayout(x, y, w, h, total, o.wf, o.hf, o.baseR);
-  if (!slots.length) return '';
-  const order = shuffled(total, 20260812);   // 種類が偏って並ばないように席を散らす
-  let s = '', i = 0;
-  for (const sp of specs) {
-    for (let k = 0; k < sp.n; k++, i++) {
-      const slot = slots[order[i]];
-      const j = i % PARTS.length;
-      s += sp.draw(slot.cx + (PARTS[j][0] - 0.5) * 2 * slot.fx, slot.cy + (PARTS[j][1] - 0.5) * 2 * slot.fy, r);
-    }
-  }
-  return s;
-}
-
-// 反応した分子を囲む枠。二原子分子の見かけ（横 約3.7r・縦 約2r）に合わせた角丸で、
-// 円で囲むと縦にはみ出す（狭い箱では枠外へ出てしまう）
-function highlightBox(cx, cy, r, color) {
-  const w = r * 3.9, h = r * 2.5;
-  return `<rect x="${fmt(cx - w / 2,1)}" y="${fmt(cy - h / 2,1)}" width="${fmt(w,1)}" height="${fmt(h,1)}" rx="${fmt(r * 0.7,1)}"`
-       + ` fill="none" stroke="${color}" stroke-width="2.4" stroke-dasharray="5 4"/>`;
+  const r = o.r || Math.min(o.baseR, 0.22 * Math.sqrt(w * h / Math.max(1, total)), w / 4.2);
+  return Motion.box(key, Object.assign({
+    svg, rect: [x, y, w, h], ring: 'var(--accent)',
+    speed: 283 * (o.v || 1) * Math.sqrt((o.T || 400) / 400),      // 400 K の H₂ で 200 px/s
+    kinds: specs.map(sp => ({ n: sp.n, m: sp.m, a: r * (o.hit || 1.5), ext: r * 1.85, draw: sp.draw(0, 0, r) })),
+  }, o.box));
 }
 
 function diatomic(cx, cy, c1, c2, rr) {
@@ -695,69 +600,57 @@ function sampleEnergy(g, T) {
 /* ============================================================
    ① 衝突しても反応しない
    ============================================================ */
-// 席は 24 個に固定し、中身だけ入れ替える（H₂+I₂→2HI は分子の総数が変わらない）
+// H₂+I₂→2HI は分子の総数が変わらないので、24 個のうちの内訳だけを持つ
 const COL_N = 24, COL_T = 500, COL_EA = 15, COL_EMAX = 45;
-const col = {
-  ids: [],            // 0=H₂ 1=I₂ 2=HI
-  hits: 0, tries: 0,
-  lastE: null, lastOk: false, lastSeats: [],
-  gauss: null, pick: null,
-  layout: null,
-};
+const col = { n: [], hits: 0, tries: 0, lastE: null, lastOk: false, gauss: null };
 
 function colReset() {
-  col.ids = Array.from({ length: COL_N }, (_, i) => (i % 2 === 0 ? 0 : 1));
-  col.hits = 0; col.tries = 0;
-  col.lastE = null; col.lastOk = false; col.lastSeats = [];
+  Motion.drop('col');                                  // 飛んでいる途中の1回も取り消す
+  col.n = [COL_N / 2, COL_N / 2, 0];
+  col.hits = 0; col.tries = 0; col.batch = null;
+  col.lastE = null; col.lastOk = false;
   col.gauss = makeGauss(makeRnd(20260812));
-  col.pick = makeRnd(98765);
 }
 
-const colCount = () => col.ids.reduce((c, v) => (c[v]++, c), [0, 0, 0]);
-
-function colSeatOf(kind) {
-  const seats = [];
-  for (let i = 0; i < COL_N; i++) if (col.ids[i] === kind) seats.push(i);
-  if (!seats.length) return -1;
-  return seats[Math.floor(col.pick() * seats.length) % seats.length];
-}
-
-// 1回ぶつける。エネルギーが Ea を超えたときだけ反応する
-function colCollide() {
-  const a = colSeatOf(0), b = colSeatOf(1);
-  if (a < 0 || b < 0) return false;
-  const E = sampleEnergy(col.gauss, COL_T);
+// 1回ぶつけた結果を数に入れる。エネルギーが Ea を超えたときだけ反応する
+function colApply(E) {
   col.tries++;
   col.lastE = E;
-  col.lastSeats = [a, b];
   col.lastOk = E >= COL_EA;
-  if (col.lastOk) { col.hits++; col.ids[a] = 2; col.ids[b] = 2; }
-  return true;
+  if (col.lastOk) { col.hits++; col.n[0]--; col.n[1]--; col.n[2] += 2; }
 }
 
 function colRun(n) {
-  for (let i = 0; i < n; i++) if (!colCollide()) break;
+  const box = Motion.get('col');
+  box.finish();                                        // 前の1回が飛んでいる途中なら、先に結果を出す
+  if (!col.n[0] || !col.n[1]) return;
+  col.batch = null;
+  if (n === 1) {
+    const E = sampleEnergy(col.gauss, COL_T);
+    const done = pair => {
+      colApply(E);
+      if (col.lastOk) box.convert(pair, [2, 2], 'var(--hi)');
+      else box.ring(pair, 'var(--no)');
+      drawCollide();
+    };
+    // エネルギーが大きいほど、速くぶつかる
+    if (Motion.running()) box.meet(0, 1, clamp(0.7 * Math.sqrt(COL_EA / E), 0.4, 1.4), done);
+    else done(box.group([0, 1]));
+    return;
+  }
+  const t0 = col.tries, h0 = col.hits;
+  for (let i = 0; i < n && col.n[0] && col.n[1]; i++) colApply(sampleEnergy(col.gauss, COL_T));
+  col.batch = [col.tries - t0, col.hits - h0];
   drawCollide();
 }
 
 function drawCollide() {
   const BX = 44, BY = 34, BW = W - 88, BH = 268;
-  if (!col.layout) col.layout = gridLayout(BX + 10, BY + 10, BW - 20, BH - 20, COL_N, 3.5, 2.6, 27);
-  const { slots, r } = col.layout;
-
   let s = `<rect x="${BX}" y="${BY}" width="${BW}" height="${BH}" rx="16" fill="#f7fafe" stroke="var(--line)" stroke-width="1.5"/>`;
 
-  const flash = new Set(col.lastSeats);
-  for (let i = 0; i < COL_N; i++) {
-    const slot = slots[i], j = i % PARTS.length;
-    const cx = slot.cx + (PARTS[j][0] - 0.5) * 2 * slot.fx;
-    const cy = slot.cy + (PARTS[j][1] - 0.5) * 2 * slot.fy;
-    if (flash.has(i)) s += highlightBox(cx, cy, r, col.lastOk ? 'var(--hi)' : 'var(--no)');
-    const id = col.ids[i];
-    s += id === 0 ? diatomic(cx, cy, 'var(--h2)', 'var(--h2)', r)
-       : id === 1 ? diatomic(cx, cy, 'var(--i2)', 'var(--i2)', r)
-       :            diatomic(cx, cy, 'var(--h2)', 'var(--hi)', r);
-  }
+  s += molBox('col', 'chart-collide', [BX + 3, BY + 3, BW - 6, BH - 6], [
+    { n: col.n[0], m: 2, draw: glyphH2 }, { n: col.n[1], m: 254, draw: glyphI2 }, { n: col.n[2], m: 128, draw: glyphHI },
+  ], { baseR: 19, T: COL_T, box: { ring: 'var(--hi)' } });
 
   // 下段：このぶつかり方のエネルギーと山の高さ
   const GX0 = 96, GX1 = W - 56, GY = 396;
@@ -776,7 +669,7 @@ function drawCollide() {
     s += `<rect x="${GX0}" y="${GY + 4}" width="${fmt(gx(col.lastE) - GX0,1)}" height="22" rx="5" fill="${c}" opacity=".85"/>`;
     s += `<text x="${fmt(Math.min(gx(col.lastE) + 8, GX1 - 4),1)}" y="${GY + 21}" text-anchor="${gx(col.lastE) > GX1 - 90 ? 'end' : 'start'}" font-size="13" font-weight="850" fill="${c}">${fmt(col.lastE, 1)}</text>`;
   } else {
-    s += `<text x="${GX0}" y="${GY + 21}" font-size="13" font-weight="700" fill="var(--ink3)">ボタンを押すと1回ぶつかります</text>`;
+    s += `<text x="${GX0}" y="${GY + 21}" font-size="13" font-weight="700" fill="var(--ink3)">ボタンを押すと、衝突を1回ずつ調べます</text>`;
   }
   // 活性化エネルギーの線（越えられるかどうかの境目）
   s += `<line x1="${fmt(gx(COL_EA),1)}" y1="${GY - 16}" x2="${fmt(gx(COL_EA),1)}" y2="${GY + 34}" stroke="var(--blue)" stroke-width="2.4"/>`;
@@ -785,7 +678,7 @@ function drawCollide() {
   showFixed('chart-collide', s);
 
   // 数えた結果
-  const c = colCount();
+  const c = col.n;
   $('col-n').textContent = col.tries;
   $('col-r').textContent = col.hits;
   const rate = col.tries ? col.hits / col.tries : 0;
@@ -799,7 +692,9 @@ function drawCollide() {
   const stopped = c[0] === 0 || c[1] === 0;
   $('col-verdict').textContent = stopped
     ? 'H₂ と I₂ がなくなったので、これ以上は反応しない。'
-    : (col.lastE === null ? '' : (col.lastOk ? '山を越えた。反応した。' : '山を越えられず、はねかえった。'));
+    : (col.lastE === null ? '' : col.batch
+      ? `${col.batch[0]} 回のうち ${col.batch[1]} 回反応した。${col.batch[1] ? '囲んだ分子が、新しくできた HI。' : ''}棒は最後の1回のエネルギー。`
+      : (col.lastOk ? '山を越えた。反応した。' : '山を越えられず、はねかえった。'));
   for (const id of ['col-1', 'col-10', 'col-100']) $(id).disabled = stopped;
 }
 
@@ -1030,6 +925,9 @@ function drawDist() {
    ============================================================ */
 const CN_MIN = 1, CN_MAX = 12, CN_BASE = 4 * 4;
 const conc = { a: 4, b: 4 };
+// 動いている粒子で、H₂ と I₂ が実際に出会った回数を数える
+const meet = { key: '', n: 0, t: 0, shown: -1 };
+const meetText = () => meet.t < 5 && !Motion.running() ? '粒子を動かすと数えます' : meet.t < 5 ? '数えています' : `${fmt(meet.n / meet.t, 1)} 回`;
 
 function drawConc() {
   const { a, b } = conc;
@@ -1040,10 +938,19 @@ function drawConc() {
 
   const BX = 44, BY = 34, BW = W - 88, BH = 268;
   let s = `<rect x="${BX}" y="${BY}" width="${BW}" height="${BH}" rx="16" fill="#f7fafe" stroke="var(--line)" stroke-width="1.5"/>`;
-  s += drawMolecules(BX + 12, BY + 12, BW - 24, BH - 24, [
-    { n: a, draw: (cx, cy, r) => diatomic(cx, cy, 'var(--h2)', 'var(--h2)', r) },
-    { n: b, draw: (cx, cy, r) => diatomic(cx, cy, 'var(--i2)', 'var(--i2)', r) },
-  ], { wf: 3.5, hf: 2.6, baseR: 27 });
+  // 分子の大きさは固定する（数で大きさが変わると、出会う回数の比べ方が狂う）。
+  // ぶつかる距離も短くする。長いと分子どうしが場所をふさぎ合い、回数が個数の積より多くなる
+  if (meet.key !== a + '/' + b) Object.assign(meet, { key: a + '/' + b, n: 0, t: 0 });
+  s += molBox('conc', 'chart-conc', [BX + 3, BY + 3, BW - 6, BH - 6], [
+    { n: a, m: 2, draw: glyphH2 }, { n: b, m: 254, draw: glyphI2 },
+  ], { r: 11, hit: .8, box: {
+    onHit: (p, q) => { if (p.k !== q.k) { meet.n++; Motion.get('conc').ring([p, q], 'var(--accent)', true); } },
+    onStep: dt => {
+      meet.t += dt;
+      const el = $('cn-rate'), sec = Math.floor(meet.t);
+      if (el && sec !== meet.shown) { meet.shown = sec; el.textContent = meetText(); }
+    },
+  } });
 
   // 出会う組み合わせの数を棒で見せる（はじめの 4×4 を基準にした比）
   const pairs = a * b, times = pairs / CN_BASE;
@@ -1077,6 +984,7 @@ function drawConc() {
     ['H₂ の数', String(a)],
     ['I₂ の数', String(b)],
     ['v = k[H₂][I₂]', `k × ${a} × ${b}`, true],
+    ['粒子が出会った回数（1秒あたり）', `<span id="cn-rate">${meetText()}</span>`],
   ]);
   $('cn-verdict').textContent = `H₂ が ${a} 個、I₂ が ${b} 個なら、出会い方は ${a}×${b} = ${pairs} 通り。`;
 }
@@ -1284,24 +1192,23 @@ const vF = c => EQ_KF * c[0] * c[1];
 const vR = c => EQ_KR * c[2] * c[2];
 
 const EQ_N = 24;
-const eqOrder = shuffled(EQ_N, 31415);
 
 /* --- 動的平衡のしくみ -----------------------------------------------------
-   席を24個に固定し、中身だけを入れ替える。席の状態は「時刻 t の関数」にしてある。
+   分子を24個に固定し、種類だけを入れ替える。24個の種類は「時刻 t の関数」にしてある。
    各コマで2つのことを起こす。
      (1) 正味の変化：ODE から出した目標の個数に合わせる（＝濃度が動く分）
      (2) 入れ替え  ：正反応1回と逆反応1回を必ず対で起こす（＝差し引きゼロ）
    平衡に達すると (1) は起こらなくなるが (2) は止まらない。
    だから時間を進めるだけで「個数は変わらないのに分子は入れ替わり続ける」が見える。
-   全コマを最初に作り置きするので、再描画しても同じ絵になり、
-   requestAnimationFrame を使わずに済む（＝プレビューでも検証できる）。 */
+   全コマを最初に作り置きするので、どの時刻に動かしても個数と入れ替えの回数は同じになる。
+   箱の中の分子の位置は motion.js が決め、再生している間だけ動く。 */
 const EQ_STEP = 0.05;                    // スライダーの刻みと同じ
 const EQ_NFRAME = Math.round(EQ_TMAX / EQ_STEP);
 const EQ_CHURN = 90;                     // 速さを「1秒あたり何回の入れ替え」に見せるかの倍率
 const EQ_CHURN_MAX = 2;                  // 1コマで起こす入れ替えの上限（多すぎると目で追えない）
 
 const EQ_FRAMES = (() => {
-  const unit = (EQ_A0 + EQ_B0) / EQ_N;   // 席1つぶんの濃度
+  const unit = (EQ_A0 + EQ_B0) / EQ_N;   // 分子1つぶんの濃度
   const rnd = makeRnd(13579);
   let ids = Array.from({ length: EQ_N }, (_, i) => (i < EQ_N / 2 ? 0 : 1));
   const count = () => ids.reduce((a, v) => (a[v]++, a), [0, 0, 0]);
@@ -1354,22 +1261,21 @@ const EQ_FRAMES = (() => {
 const eqFrameAt = t => EQ_FRAMES[clamp(Math.round(t / EQ_STEP), 0, EQ_NFRAME)];
 
 function drawEqBox(t) {
-  const fr = eqFrameAt(t);
-  const flash = new Set(fr.flash);
-  const lay = gridLayout(6, 6, 288, 118, EQ_N, 3.5, 2.6, 20);
-  let m = '';
-  for (let i = 0; i < EQ_N; i++) {
-    const slot = lay.slots[eqOrder[i]], j = i % PARTS.length;
-    const cx = slot.cx + (PARTS[j][0] - 0.5) * 2 * slot.fx;
-    const cy = slot.cy + (PARTS[j][1] - 0.5) * 2 * slot.fy;
-    if (flash.has(i)) m += highlightBox(cx, cy, lay.r, 'var(--accent)');
-    const id = fr.ids[i];
-    m += id === 0 ? diatomic(cx, cy, 'var(--h2)', 'var(--h2)', lay.r)
-       : id === 1 ? diatomic(cx, cy, 'var(--i2)', 'var(--i2)', lay.r)
-       :            diatomic(cx, cy, 'var(--h2)', 'var(--hi)', lay.r);
-  }
-  showFixed('cont-eqrate', m);
+  const k = clamp(Math.round(t / EQ_STEP), 0, EQ_NFRAME), fr = EQ_FRAMES[k];
   const c = fr.ids.reduce((a, v) => (a[v]++, a), [0, 0, 0]);
+  const box = Motion.get('eq');
+  // 1コマ進んだときは、起きた反応の回数だけ、近くの分子どうしを反応させる
+  if (box && k === eq.k + 1) {
+    if (!eq.playing) box.ring([]);      // コマ送りでは、前のコマの輪を消してから反応させる
+    const was = EQ_FRAMES[k - 1].ids;
+    const n = (a, b) => fr.ids.reduce((m, v, i) => m + (was[i] === a && v === b ? 1 : 0), 0);
+    for (let i = n(0, 2); i > 0; i--) box.react([0, 1], [2, 2], 'var(--accent)');
+    for (let i = n(2, 0); i > 0; i--) box.react([2, 2], [0, 1], 'var(--accent)');
+  }
+  eq.k = k;
+  showFixed('cont-eqrate', molBox('eq', 'cont-eqrate', [2, 2, 296, 126], [
+    { n: c[0], m: 2, draw: glyphH2 }, { n: c[1], m: 254, draw: glyphI2 }, { n: c[2], m: 128, draw: glyphHI },
+  ], { baseR: 16, v: .6, box: { ringSec: .12, active: () => eq.playing, rate: () => eq.speed } }));
   $('eq-swaps').textContent = fr.churn;
   $('eq-nhi').textContent = c[2];
   return c;
@@ -1379,7 +1285,7 @@ function drawEqBox(t) {
    時刻は eq.t（JS変数）で持ち、スライダーは表示専用にしてある。
    range の value は step（0.05）に丸められるので、1フレーム分の細かい増分
    （等倍・60fps なら 0.017 秒）を足しても消えてしまい、再生が1ミリも進まない。 */
-const eq = { t: 0, playing: false, speed: 1, timer: 0 };
+const eq = { t: 0, k: 0, playing: false, speed: 1, timer: 0 };
 
 // 1コマぶん進める。タイマーから切り離してあるので単体で検証できる
 function eqAdvance(dt) {
@@ -1404,7 +1310,8 @@ function eqStart() {
   eq.playing = true;
   $('eq-play').textContent = '■ 停止';
   $('eq-play').classList.add('primary');
-  eq.timer = setInterval(() => eqAdvance(EQ_STEP), EQ_STEP * 1000 / eq.speed);
+  Motion.kick();
+  eq.timer = setInterval(() => { if (!document.hidden) eqAdvance(EQ_STEP); }, EQ_STEP * 1000 / eq.speed);
 }
 
 function drawEqrate() {
@@ -1517,8 +1424,17 @@ function stackBar(x, y, w, h, specs) {
    ⑦ 平衡定数 K
    ============================================================ */
 // K = 49 はセミナー化学 基本例題16（H₂ + I₂ ⇄ 2HI）の値。実際の HI の平衡定数も 400〜450 ℃ で約 50〜60
-// 粒子の数。0 より多く残る物質は、四捨五入で 0 個になっても 1 個は描く（ごく少量でも残ることを見せる）
-const dotCount = (v, unit) => v > 1e-6 ? Math.max(1, Math.round(v / unit)) : 0;
+// H₂+I₂⇄2HI の粒子の数。1つずつ四捨五入すると H と I の原子の数が合わなくなるので、
+// 原子の数を先に決め、HI を2個きざみで選んで残りを H₂ と I₂ に割り振る
+function hiCounts([a, b, c], unit) {
+  const H = Math.round((2 * a + c) / unit), I = Math.round((2 * b + c) / unit), odd = H % 2;
+  const most = Math.min(H - (a > 1e-6 ? 2 : 0), I - (b > 1e-6 ? 2 : 0));
+  // 0 より多く残る物質は、四捨五入で 0 個になっても 1 個は描く（ごく少量でも残ることを見せる）
+  const hi = Math.max(odd, Math.min(most, odd + 2 * Math.round((c / unit - odd) / 2)));
+  return [(H - hi) / 2, (I - hi) / 2, hi];
+}
+// N₂+3H₂⇄2NH₃ の粒子の数。はじめの N₂ 10個・H₂ 30個から、x（0〜1）だけ反応が進んだところ
+function nh3Counts(x) { const k = Math.round(10 * x); return [10 - k, 30 - 3 * k, 2 * k]; }
 const KC_K = 49, KC_MIN = 0.4, KC_MAX = 2.0, KC_STEP = 0.2;
 const kc = { a: 1.0, b: 1.0, log: [] };
 
@@ -1543,16 +1459,16 @@ function drawKconst() {
   $('kc-a-minus').disabled = kc.a <= KC_MIN + 1e-9; $('kc-a-plus').disabled = kc.a >= KC_MAX - 1e-9;
   $('kc-b-minus').disabled = kc.b <= KC_MIN + 1e-9; $('kc-b-plus').disabled = kc.b >= KC_MAX - 1e-9;
 
-  // 平衡での粒子（1席 = 0.1 mol/L）
+  // 平衡での粒子（1個 = 0.1 mol/L）
   const unit = 0.1;
-  const n = e.map(v => dotCount(v, unit));
+  const n = hiCounts(e, unit);
   const tiny = e.some(v => v > 1e-6 && v / unit < 0.5);
   const BX = 44, BY = 34, BW = W - 88, BH = 238;
   let s = `<rect x="${BX}" y="${BY}" width="${BW}" height="${BH}" rx="16" fill="#f7fafe" stroke="var(--line)" stroke-width="1.5"/>`;
-  s += drawMolecules(BX + 12, BY + 12, BW - 24, BH - 24, [
-    { n: n[0], draw: glyphH2 }, { n: n[1], draw: glyphI2 }, { n: n[2], draw: glyphHI },
-  ], { wf: 3.5, hf: 2.6, baseR: 22 });
-  if (tiny) s += `<text x="${BX + BW - 10}" y="${BY + BH - 10}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ink3)">※ ごく少量しか残らない物質も1個で描いている</text>`;
+  s += molBox('kc', 'chart-kconst', [BX + 3, BY + 3, BW - 6, BH - 6], [
+    { n: n[0], m: 2, draw: glyphH2 }, { n: n[1], m: 254, draw: glyphI2 }, { n: n[2], m: 128, draw: glyphHI },
+  ], { baseR: 20 });
+  if (tiny) s += `<text x="${BX + BW - 10}" y="${BY + BH - 10}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ink3)" stroke="#f7fafe" stroke-width="5" paint-order="stroke">※ ごく少量しか残らない物質も1個で描いている</text>`;
 
   // 計算を数字のまま見せる
   const sh = kcShown(e);
@@ -1616,13 +1532,13 @@ function drawShiftc() {
   const Q = a > 0 && b > 0 ? c * c / (a * b) : Infinity;
   const dir = Q < SC_K * 0.995 ? 'right' : Q > SC_K * 1.005 ? 'left' : 'none';
 
-  const unit = 0.1;
-  const n = [a, b, c].map(v => dotCount(v, unit));
+  const unit = 0.05;
+  const n = hiCounts([a, b, c], unit);
   const BX = 44, BY = 34, BW = W - 88, BH = 268;
   let s = `<rect x="${BX}" y="${BY}" width="${BW}" height="${BH}" rx="16" fill="#f7fafe" stroke="var(--line)" stroke-width="1.5"/>`;
-  s += drawMolecules(BX + 12, BY + 12, BW - 24, BH - 24, [
-    { n: n[0], draw: glyphH2 }, { n: n[1], draw: glyphI2 }, { n: n[2], draw: glyphHI },
-  ], { wf: 3.5, hf: 2.6, baseR: 21 });
+  s += molBox('sc', 'chart-shiftc', [BX + 3, BY + 3, BW - 6, BH - 6], [
+    { n: n[0], m: 2, draw: glyphH2 }, { n: n[1], m: 254, draw: glyphI2 }, { n: n[2], m: 128, draw: glyphHI },
+  ], { baseR: 20 });
   s += stackBar(140, 350, W - 280, 32, [
     { v: a, color: 'var(--h2)', label: 'H₂' },
     { v: b, color: 'var(--i2)', label: 'I₂' },
@@ -1666,6 +1582,7 @@ function drawShiftc() {
     : dir === 'right' ? 'Q が K より小さい。HI が増える向きに進む。'
     : 'Q が K より大きい。HI が減る向きに進む。';
   $('sc-step').disabled = dir === 'none';
+  $('sc-add-h2').disabled = $('sc-add-hi').disabled = n[0] + n[1] + n[2] >= 120;   // 箱が混みすぎないように止める
 }
 
 /* ============================================================
@@ -1696,25 +1613,24 @@ function drawShiftv() {
   // 面積を体積に比例させると、体積が小さいとき箱ごと縮んで分子が読めなくなる
   const BH = 250, BTOP = 78, MAXW = 288, MINW = 46;
   const bw = MINW + (MAXW - MINW) * (V / 20);
-  const unit = 0.2;                        // 1席あたりの物質量（mol）
-  const box = (cx, label, specs, pct, note) => {
+  const unit = 0.2;                        // 右の箱の、1個あたりの物質量（mol）
+  const box = (key, cx, label, specs, pct, note) => {
     const x = cx - bw / 2;
     let t = `<text x="${cx}" y="${BTOP - 16}" text-anchor="middle" font-size="15" font-weight="850" fill="var(--deep)">${label}</text>`;
     t += `<rect x="${fmt(x,1)}" y="${BTOP}" width="${fmt(bw,1)}" height="${BH}" rx="10" fill="#f7fafe" stroke="var(--line)" stroke-width="1.5"/>`;
-    t += drawMolecules(x + 6, BTOP + 6, bw - 12, BH - 12, specs, { wf: 3.4, hf: 2.6, baseR: 20 });
+    t += molBox(key, 'chart-shiftv', [x + 2, BTOP + 2, bw - 5, BH - 4], specs, { baseR: 14 });
     // ピストン（体積を動かしている側の面）
     t += `<rect x="${fmt(x + bw - 3,1)}" y="${BTOP - 6}" width="7" height="${BH + 12}" rx="3" fill="#c9d8ea" stroke="#9fb3cc" stroke-width="1"/>`;
     t += `<text x="${cx}" y="${BTOP + BH + 40}" text-anchor="middle" font-size="24" font-weight="850" fill="var(--accent)">${fmt(pct, 1)} ％</text>`;
     t += `<text x="${cx}" y="${BTOP + BH + 62}" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--ink3)">${note}</text>`;
     return t;
   };
-  const nA = A.amounts.map(v => Math.max(0, Math.round(v / unit)));
-  const nB = B.amounts.map(v => Math.max(0, Math.round(v / unit)));
-  let s = box(196, 'N₂ + 3H₂ ⇄ 2NH₃',
-    [{ n: nA[0], draw: glyphN2 }, { n: nA[1], draw: glyphH2 }, { n: nA[2], draw: (cx, cy, r) => ammoniaGlyph(cx, cy, r * .8) }],
+  const nA = nh3Counts(A.amounts[2] / 2 / SV_N1), nB = hiCounts(B.amounts, unit);
+  let s = box('svA', 196, 'N₂ + 3H₂ ⇄ 2NH₃',
+    [{ n: nA[0], m: 28, draw: glyphN2 }, { n: nA[1], m: 2, draw: glyphH2 }, { n: nA[2], m: 17, draw: (cx, cy, r) => ammoniaGlyph(cx, cy, r * .8) }],
     A.pct, '分子の数が減る反応');
-  s += box(564, 'H₂ + I₂ ⇄ 2HI',
-    [{ n: nB[0], draw: glyphH2 }, { n: nB[1], draw: glyphI2 }, { n: nB[2], draw: glyphHI }],
+  s += box('svB', 564, 'H₂ + I₂ ⇄ 2HI',
+    [{ n: nB[0], m: 2, draw: glyphH2 }, { n: nB[1], m: 254, draw: glyphI2 }, { n: nB[2], m: 128, draw: glyphHI }],
     B.pct, '分子の数が変わらない反応');
   showFixed('chart-shiftv', s);
 
@@ -1756,15 +1672,15 @@ function drawShiftt() {
   const cur = stYield(T), ref = stYield(ST_TREF), exo0 = st.heat === 'exo';
 
   const unit = 0.1;
-  const n = cur.eq.map(v => dotCount(v, unit));
+  const n = hiCounts(cur.eq, unit);
   const BX = 44, BY = 34, BW = W - 88, BH = 250;
   // 温度で箱の色を変える（寒色↔暖色）
   const warm = clamp((T - 250) / 550, 0, 1);
   const bg = lerpColor([234, 243, 252], [254, 235, 219], warm);
   let s = `<rect x="${BX}" y="${BY}" width="${BW}" height="${BH}" rx="16" fill="${bg}" stroke="var(--line)" stroke-width="1.5"/>`;
-  s += drawMolecules(BX + 12, BY + 12, BW - 24, BH - 24, [
-    { n: n[0], draw: glyphH2 }, { n: n[1], draw: glyphI2 }, { n: n[2], draw: glyphHI },
-  ], { wf: 3.5, hf: 2.6, baseR: 21 });
+  s += molBox('st', 'chart-shiftt', [BX + 3, BY + 3, BW - 6, BH - 6], [
+    { n: n[0], m: 2, draw: glyphH2 }, { n: n[1], m: 254, draw: glyphI2 }, { n: n[2], m: 128, draw: glyphHI },
+  ], { baseR: 20, T });
   s += stackBar(140, 316, W - 280, 32, [
     { v: cur.eq[0], color: 'var(--h2)', label: 'H₂' },
     { v: cur.eq[1], color: 'var(--i2)', label: 'I₂' },
@@ -1870,14 +1786,12 @@ function drawHaber() {
   show('chart-haber', s, { chart: c, label: `圧力とアンモニアの割合の関係。いまの温度 ${fmt(Tc, 0)} ℃ と、参考の 300・450・600 ℃` });
 
   // 気体の内訳
-  const x = cur.pct / 100, xn = (1 - x) / 4, xh = 3 * (1 - x) / 4;
-  const N = 24;
-  const nA = Math.round(x * N), nN = Math.round(xn * N), nH = N - nA - nN;
-  let m = drawMolecules(6, 6, 288, 118, [
-    { n: Math.max(0, nN), draw: glyphN2 },
-    { n: Math.max(0, nH), draw: glyphH2 },
-    { n: Math.max(0, nA), draw: (cx, cy, r) => ammoniaGlyph(cx, cy, r * .8) },
-  ], { wf: 3.5, hf: 2.6, baseR: 20 });
+  const x = cur.pct / 100, [nN, nH, nA] = nh3Counts(2 * x / (1 + x));   // 割合 x を、反応の進み具合に直す
+  const m = molBox('hb', 'cont-haber', [2, 2, 296, 126], [
+    { n: Math.max(0, nN), m: 28, draw: glyphN2 },
+    { n: Math.max(0, nH), m: 2, draw: glyphH2 },
+    { n: Math.max(0, nA), m: 17, draw: (cx, cy, r) => ammoniaGlyph(cx, cy, r * .8) },
+  ], { baseR: 16, v: .5, T: Tc + 273 });
   showFixed('cont-haber', m);
 
   const rate = relRate(Tc);
@@ -1961,7 +1875,8 @@ $('cn-a-minus').addEventListener('click', () => cnStep('a', -1));
 $('cn-a-plus').addEventListener('click', () => cnStep('a', 1));
 $('cn-b-minus').addEventListener('click', () => cnStep('b', -1));
 $('cn-b-plus').addEventListener('click', () => cnStep('b', 1));
-$('cn-reset').addEventListener('click', () => { conc.a = 4; conc.b = 4; drawConc(); });
+$('cn-reset').addEventListener('click', () => { conc.a = 4; conc.b = 4; meet.key = ''; drawConc(); });
+document.addEventListener('motionchange', () => { const el = $('cn-rate'); if (el) el.textContent = meetText(); });
 
 document.querySelectorAll('[data-cat]').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -1987,7 +1902,7 @@ $('ct-reset').addEventListener('click', () => {
 $('eq-t').addEventListener('input', () => { eqStop(); eq.t = +$('eq-t').value; drawEqrate(); });
 $('eq-start').addEventListener('click', () => { eqStop(); eq.t = 0; drawEqrate(); });
 $('eq-end').addEventListener('click', () => { eqStop(); eq.t = EQ_TMAX; drawEqrate(); });
-// 席の状態は t の関数なので、時刻を1コマ進めれば入れ替えも1コマ分だけ進む
+// 分子の種類は t の関数なので、時刻を1コマ進めれば入れ替えも1コマ分だけ進む
 $('eq-step').addEventListener('click', () => { eqStop(); eqAdvance(EQ_STEP); });
 $('eq-play').addEventListener('click', () => { eq.playing ? eqStop() : eqStart(); });
 document.querySelectorAll('[data-eqspeed]').forEach(btn => {
@@ -2057,6 +1972,11 @@ document.addEventListener('fullscreenchange', () => {
   fsBtn.querySelector('.btn-text').textContent = on ? '全画面を終了' : '全画面表示';
   Object.values(DRAW).forEach(fn => fn());
 });
+
+// 粒子を止める・ゆっくり動かすボタン（⑥は再生ボタンで動かすので付けない）
+for (const id of ['chart-collide', 'chart-conc', 'chart-kconst', 'chart-shiftc', 'chart-shiftv', 'chart-shiftt', 'cont-haber']) {
+  $(id).closest('.panel').querySelector('.controls').append(...Motion.buttons('btn'));
+}
 
 // 初期描画
 colReset();
