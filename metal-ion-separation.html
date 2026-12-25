@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>金属イオンの沈殿と分離｜Interactive Lab</title>
+<meta name="description" content="12種類の金属イオンに試薬を加え、沈殿の色、過剰の試薬に溶けるかどうか、硫化物と液性、系統分離の順番を確かめる授業用教材。中身を隠した試料を当てる問題つき。">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="print.css" media="print">
+<style>
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
+  .kind{display:block;color:var(--t-blue-deep);font-size:22px;font-weight:800;line-height:1.35}
+  body.lab .side .eqline{margin-top:6px;font-size:16px;line-height:1.6;overflow-wrap:anywhere}
+  [data-ion]{cursor:pointer}
+  svg [data-ion]:focus-visible{outline:3px solid var(--t-focus);outline-offset:1px}
+  body.lab #quiz-t{flex:0 1 auto}
+  @media (max-width:767px){ body.lab .controls .field{flex-wrap:wrap;max-width:100%} }
+  .cands{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  body.lab .cands .btn{min-width:0;padding:0 4px}
+  body.lab .cands .btn.out{opacity:.35;text-decoration:line-through}
+  body.lab .cands .btn.hit{border-color:#15803d;background:#dcfce7;color:#166534;opacity:1}
+  body.lab .cands .btn.miss{border-color:#dc2626;background:#fee2e2;color:#991b1b}
+</style>
+</head>
+<body class="lab tabs-below">
+<header>
+  <div class="header-row">
+    <div class="title-block">
+      <a class="back-link" href="index.html">← 一覧に戻る</a>
+      <h1>金属イオンの沈殿と分離</h1>
+    </div>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="学習テーマ">
+    <button type="button" role="tab" aria-selected="true"  data-tab="ppt">① 沈殿をつくる</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="ex">② 溶け直す</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="sul">③ 硫化水素と液性</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="sep">④ 系統分離</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="quiz">⑤ 未知試料を当てる</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ① 沈殿をつくる -->
+  <section class="panel active" id="panel-ppt">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-ppt" viewBox="0 0 760 450" role="group" aria-label="12種類の金属イオンの水溶液。試薬を加えると沈殿ができる"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="ppt-h"></h2><span class="kind" id="ppt-name"></span><p class="eqline" id="ppt-eq"></p><p class="note" id="ppt-note"></p></div>
+        <div class="card"><h2>この試薬のまとめ</h2><p class="verdict" id="ppt-verdict" aria-live="polite" style="margin-top:0"></p></div>
+      </div>
+    </div>
+    <div class="controls"><div class="field">加える試薬 <div class="seg" id="ppt-r" role="group" aria-label="加える試薬"></div></div></div>
+  </section>
+
+  <!-- ② 過剰に加える -->
+  <section class="panel" id="panel-ex">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-ex" viewBox="0 0 760 450" role="group" aria-label="水酸化ナトリウム水溶液とアンモニア水を、少量から過剰まで加えたときの比較"></svg></div>
+      <div class="side">
+        <div class="card"><h2>水酸化ナトリウム水溶液</h2><p class="eqline" id="ex-a"></p></div>
+        <div class="card"><h2>アンモニア水</h2><p class="eqline" id="ex-b"></p></div>
+        <div class="card"><p class="verdict" id="ex-verdict" aria-live="polite" style="margin-top:0"></p></div>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="field">イオン <select id="ex-ion"></select></label>
+      <div class="ctrl"><label for="ex-t">加える量 <span class="val" data-for="ex-t"></span></label><input type="range" id="ex-t" min="0" max="100" step="1" value="0"></div>
+      <button class="btn" id="ex-next" type="button">次のイオン</button>
+      <button class="btn" id="ex-all" type="button">表をぜんぶ見る</button>
+    </div>
+  </section>
+
+  <!-- ③ 硫化水素と液性 -->
+  <section class="panel" id="panel-sul">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-sul" viewBox="0 0 760 500" role="group" aria-label="12種類の金属イオンの水溶液に硫化水素を通じたときの沈殿"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="sul-h"></h2><span class="kind" id="sul-name"></span><p class="eqline" id="sul-eq"></p><p class="note" id="sul-note"></p></div>
+        <div class="card"><h2>液性で変わる理由</h2><p class="verdict" id="sul-verdict" aria-live="polite" style="margin-top:0"></p></div>
+      </div>
+    </div>
+    <div class="controls"><div class="field">硫化水素を通じる水溶液 <div class="seg" id="sul-r" role="group" aria-label="水溶液の液性"></div></div></div>
+  </section>
+
+  <!-- ④ 系統分離 -->
+  <section class="panel" id="panel-sep">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-sep" viewBox="0 0 760 500" role="group" aria-label="混合溶液に試薬を順に加え、沈殿とろ液に分けていく流れ図"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="sep-h"></h2><span class="kind" id="sep-name"></span><p class="verdict" id="sep-verdict" aria-live="polite"></p></div>
+        <div class="card"><h2>沈殿の見分け方</h2><p class="note" id="sep-note" style="margin-top:0"></p></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="sep-next" type="button"></button>
+      <button class="btn" id="sep-back" type="button">1つ戻る</button>
+      <button class="btn" id="sep-reset" type="button">最初から</button>
+      <div class="field">混ぜるイオン <div class="seg" id="sep-set" role="group" aria-label="混ぜるイオン"></div></div>
+    </div>
+  </section>
+
+  <!-- ⑤ 未知試料 -->
+  <section class="panel" id="panel-quiz">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-quiz" viewBox="0 0 760 450" role="img"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="quiz-h"></h2><p class="verdict" id="quiz-verdict" aria-live="polite" style="margin-top:0"></p></div>
+        <div class="card"><h2>答えを選ぶ</h2><div class="cands" id="quiz-c"></div><p class="note">1種類だけ入っている。試薬は、毎回新しく取り分けた試料に加える。</p></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="row" id="quiz-t"></div>
+      <button class="btn" id="quiz-cut" type="button">合わない候補を消す</button>
+      <button class="btn primary" id="quiz-new" type="button">新しい試料</button>
+    </div>
+  </section>
+</main>
+
+<script src="ui.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = k => { k = clamp(k); return k * k * (3 - 2 * k); };
+const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), clamp(k))).toString(16).padStart(2, '0')).join('');
+const INK = '#172033', INK2 = '#526078', DEEP = '#173b75', MARK = '#ea580c';
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---- データ ----
+   色と「過剰に加えると溶けるか」は、高校の教科書の範囲に合わせた。
+   照合した資料：LibreTexts "Characteristic Reactions of Select Metal Ions"、ウィキブックス「金属イオンの系統分離」など。
+   沈殿 = [化学式, 名前, 色の名前, 色, 反応式]。溶ける場合は [錯イオン, 名前, 液の色の名前, 液の色, 反応式] */
+const CLEAR = '#e6eff9';                         // 無色の水溶液
+const W = '#ffffff', BLACK = '#26262b', BROWN = '#7a4a2b', YEL = '#facc15';
+const ION = {
+  Ag: { s: 'Ag⁺', n: '銀イオン', c: ['無色', CLEAR], flame: null,
+    hcl: ['AgCl', '塩化銀', '白', W, 'Ag⁺ + Cl⁻ → AgCl'], naoh: ['Ag₂O', '酸化銀', '褐', BROWN, '2Ag⁺ + 2OH⁻ → Ag₂O + H₂O'], nh3: ['Ag₂O', '酸化銀', '褐', BROWN, '2Ag⁺ + 2NH₃ + H₂O → Ag₂O + 2NH₄⁺'],
+    nh3x: ['[Ag(NH₃)₂]⁺', 'ジアンミン銀(I)イオン', '無色', CLEAR, 'Ag₂O + 4NH₃ + H₂O → 2[Ag(NH₃)₂]⁺ + 2OH⁻'], cro4: ['Ag₂CrO₄', 'クロム酸銀', '赤褐', '#a33a22', '2Ag⁺ + CrO₄²⁻ → Ag₂CrO₄'],
+    h2s: ['Ag₂S', '硫化銀', '黒', BLACK, '2Ag⁺ + H₂S → Ag₂S + 2H⁺'], acid: 1, note: { hcl: 'AgCl はアンモニア水に溶ける。光が当たると分解して黒っぽくなる。', naoh: 'AgOH は不安定で、すぐに Ag₂O になる。', nh3: 'AgOH は不安定で、すぐに Ag₂O になる。' } },
+  Pb: { s: 'Pb²⁺', n: '鉛(II)イオン', c: ['無色', CLEAR], flame: null,
+    hcl: ['PbCl₂', '塩化鉛(II)', '白', W, 'Pb²⁺ + 2Cl⁻ → PbCl₂'], so4: ['PbSO₄', '硫酸鉛(II)', '白', W, 'Pb²⁺ + SO₄²⁻ → PbSO₄'], naoh: ['Pb(OH)₂', '水酸化鉛(II)', '白', W, 'Pb²⁺ + 2OH⁻ → Pb(OH)₂'],
+    naohx: ['[Pb(OH)₄]²⁻', 'テトラヒドロキシド鉛(II)酸イオン', '無色', CLEAR, 'Pb(OH)₂ + 2OH⁻ → [Pb(OH)₄]²⁻'], nh3: ['Pb(OH)₂', '水酸化鉛(II)', '白', W, 'Pb²⁺ + 2NH₃ + 2H₂O → Pb(OH)₂ + 2NH₄⁺'],
+    cro4: ['PbCrO₄', 'クロム酸鉛(II)', '黄', YEL, 'Pb²⁺ + CrO₄²⁻ → PbCrO₄'], h2s: ['PbS', '硫化鉛(II)', '黒', BLACK, 'Pb²⁺ + H₂S → PbS + 2H⁺'], acid: 1, note: { hcl: 'PbCl₂ は熱湯に溶ける。' } },
+  Cu: { s: 'Cu²⁺', n: '銅(II)イオン', c: ['青', '#7cc4f2'], flame: ['青緑', '#14b8a6'],
+    naoh: ['Cu(OH)₂', '水酸化銅(II)', '青白', '#a5d3f2', 'Cu²⁺ + 2OH⁻ → Cu(OH)₂'], nh3: ['Cu(OH)₂', '水酸化銅(II)', '青白', '#a5d3f2', 'Cu²⁺ + 2NH₃ + 2H₂O → Cu(OH)₂ + 2NH₄⁺'],
+    nh3x: ['[Cu(NH₃)₄]²⁺', 'テトラアンミン銅(II)イオン', '深青', '#1d3fae', 'Cu(OH)₂ + 4NH₃ → [Cu(NH₃)₄]²⁺ + 2OH⁻'], h2s: ['CuS', '硫化銅(II)', '黒', BLACK, 'Cu²⁺ + H₂S → CuS + 2H⁺'], acid: 1, note: { naoh: '加熱すると、黒い CuO に変わる。' } },
+  Fe2: { s: 'Fe²⁺', n: '鉄(II)イオン', c: ['淡緑', '#cdeccf'], flame: null,
+    naoh: ['Fe(OH)₂', '水酸化鉄(II)', '緑白', '#b9d3bd', 'Fe²⁺ + 2OH⁻ → Fe(OH)₂'], nh3: ['Fe(OH)₂', '水酸化鉄(II)', '緑白', '#b9d3bd', 'Fe²⁺ + 2NH₃ + 2H₂O → Fe(OH)₂ + 2NH₄⁺'],
+    h2s: ['FeS', '硫化鉄(II)', '黒', BLACK, 'Fe²⁺ + S²⁻ → FeS'], note: { naoh: '空気中で酸化されて、赤褐色に変わっていく。', nh3: '空気中で酸化されて、赤褐色に変わっていく。' } },
+  Fe3: { s: 'Fe³⁺', n: '鉄(III)イオン', c: ['黄褐', '#f0cf7e'], flame: null,
+    naoh: ['Fe(OH)₃', '水酸化鉄(III)', '赤褐', '#a8501f', 'Fe³⁺ + 3OH⁻ → Fe(OH)₃'], nh3: ['Fe(OH)₃', '水酸化鉄(III)', '赤褐', '#a8501f', 'Fe³⁺ + 3NH₃ + 3H₂O → Fe(OH)₃ + 3NH₄⁺'],
+    h2s: ['FeS', '硫化鉄(II)', '黒', BLACK, '2Fe³⁺ + 3S²⁻ → 2FeS + S'], note: { naoh: '沈殿の組成は一定ではなく、FeO(OH) などを含む。', nh3: '沈殿の組成は一定ではなく、FeO(OH) などを含む。' } },
+  Al: { s: 'Al³⁺', n: 'アルミニウムイオン', c: ['無色', CLEAR], flame: null,
+    naoh: ['Al(OH)₃', '水酸化アルミニウム', '白', W, 'Al³⁺ + 3OH⁻ → Al(OH)₃'], naohx: ['[Al(OH)₄]⁻', 'テトラヒドロキシドアルミン酸イオン', '無色', CLEAR, 'Al(OH)₃ + OH⁻ → [Al(OH)₄]⁻'], nh3: ['Al(OH)₃', '水酸化アルミニウム', '白', W, 'Al³⁺ + 3NH₃ + 3H₂O → Al(OH)₃ + 3NH₄⁺'], note: {} },
+  Zn: { s: 'Zn²⁺', n: '亜鉛イオン', c: ['無色', CLEAR], flame: null,
+    naoh: ['Zn(OH)₂', '水酸化亜鉛', '白', W, 'Zn²⁺ + 2OH⁻ → Zn(OH)₂'], naohx: ['[Zn(OH)₄]²⁻', 'テトラヒドロキシド亜鉛(II)酸イオン', '無色', CLEAR, 'Zn(OH)₂ + 2OH⁻ → [Zn(OH)₄]²⁻'], nh3: ['Zn(OH)₂', '水酸化亜鉛', '白', W, 'Zn²⁺ + 2NH₃ + 2H₂O → Zn(OH)₂ + 2NH₄⁺'],
+    nh3x: ['[Zn(NH₃)₄]²⁺', 'テトラアンミン亜鉛(II)イオン', '無色', CLEAR, 'Zn(OH)₂ + 4NH₃ → [Zn(NH₃)₄]²⁺ + 2OH⁻'], h2s: ['ZnS', '硫化亜鉛', '白', W, 'Zn²⁺ + S²⁻ → ZnS'], note: { h2s: '硫化物の多くは黒いが、ZnS は白い。' } },
+  Ni: { s: 'Ni²⁺', n: 'ニッケル(II)イオン', c: ['緑', '#9fdcae'], flame: null,
+    naoh: ['Ni(OH)₂', '水酸化ニッケル(II)', '緑', '#6fc08a', 'Ni²⁺ + 2OH⁻ → Ni(OH)₂'], nh3: ['Ni(OH)₂', '水酸化ニッケル(II)', '緑', '#6fc08a', 'Ni²⁺ + 2NH₃ + 2H₂O → Ni(OH)₂ + 2NH₄⁺'],
+    nh3x: ['[Ni(NH₃)₆]²⁺', 'ヘキサアンミンニッケル(II)イオン', '青紫', '#7c83e0', 'Ni(OH)₂ + 6NH₃ → [Ni(NH₃)₆]²⁺ + 2OH⁻'], h2s: ['NiS', '硫化ニッケル(II)', '黒', BLACK, 'Ni²⁺ + S²⁻ → NiS'], note: {} },
+  Mn: { s: 'Mn²⁺', n: 'マンガン(II)イオン', c: ['淡桃', '#f8e4ec'], flame: null,
+    naoh: ['Mn(OH)₂', '水酸化マンガン(II)', '白', W, 'Mn²⁺ + 2OH⁻ → Mn(OH)₂'], nh3: ['Mn(OH)₂', '水酸化マンガン(II)', '白', W, 'Mn²⁺ + 2NH₃ + 2H₂O → Mn(OH)₂ + 2NH₄⁺'],
+    h2s: ['MnS', '硫化マンガン(II)', '淡桃', '#f3bfae', 'Mn²⁺ + S²⁻ → MnS'], note: { naoh: '空気中で酸化されて、褐色に変わっていく。', nh3: '空気中で酸化されて、褐色に変わっていく。NH₄⁺ が多いと沈みにくい。' } },
+  Ca: { s: 'Ca²⁺', n: 'カルシウムイオン', c: ['無色', CLEAR], flame: ['橙赤', '#f4511e'], so4: ['CaSO₄', '硫酸カルシウム', '白', W, 'Ca²⁺ + SO₄²⁻ → CaSO₄'], note: { so4: 'BaSO₄ より溶けやすいので、薄い水溶液では沈まないことがある。', naoh: '濃い水溶液では、Ca(OH)₂ で白くにごることがある。' } },
+  Ba: { s: 'Ba²⁺', n: 'バリウムイオン', c: ['無色', CLEAR], flame: ['黄緑', '#a3e635'], so4: ['BaSO₄', '硫酸バリウム', '白', W, 'Ba²⁺ + SO₄²⁻ → BaSO₄'], cro4: ['BaCrO₄', 'クロム酸バリウム', '黄', '#fde047', 'Ba²⁺ + CrO₄²⁻ → BaCrO₄'], note: { so4: 'BaSO₄ は、酸にもほとんど溶けない。' } },
+  Na: { s: 'Na⁺', n: 'ナトリウムイオン', c: ['無色', CLEAR], flame: ['黄', '#facc15'], note: {} }
+};
+const KEYS = Object.keys(ION);
+const amb = r => (r === 'cro4' ? ['Cu', 'Fe2', 'Fe3', 'Al', 'Zn', 'Ni', 'Mn'] : []);        // 高校では扱わない組み合わせ
+
+/* ---- SVG の部品 ---- */
+let FK = 1;                                   // 小さい画面で文字だけ大きくする倍率
+const fitFont = (svg, max = 1.45) => { const k = svg.clientWidth / svg.viewBox.baseVal.width; FK = k > 0 ? clamp(.72 / k, 1, max) : 1; };
+const n1 = v => (+v).toFixed(1);
+const txt = (s, x, y, o = {}) => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${o.a || 'middle'}" font-size="${n1((o.size || 15) * (o.fix ? 1 : FK))}" font-weight="${o.w || 800}" fill="${o.fill || INK}" stroke="#fff" stroke-width="${o.sw ?? 4}" stroke-linejoin="round" paint-order="stroke" pointer-events="none">${s}</text>`;
+const seg = (id, labels, on, fn) => { const el = $(id); el.innerHTML = labels.map((l, i) => `<button type="button" data-i="${i}" aria-pressed="${i === on}">${l}</button>`).join(''); el.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; press(id, +b.dataset.i); fn(+b.dataset.i); }; };
+const press = (id, i) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
+/* 試験管。x は中心、y は口の高さ。liq = 液の色、p = {c:沈殿の色, k:量 0〜1, haze:にごりだけ} */
+let tubeId = 0;
+function tube(x, y, w, h, liq, p, lv = .72) {
+  const r = w / 2, id = 't' + (tubeId = (tubeId + 1) % 400), top = y + h * (1 - lv), body = `M${n1(x - r)} ${y}V${n1(y + h - r)}A${r} ${r} 0 0 0 ${n1(x + r)} ${n1(y + h - r)}V${y}`;
+  let g = `<clipPath id="${id}"><path d="${body}Z"/></clipPath><g clip-path="url(#${id})"><rect x="${n1(x - r)}" y="${n1(top)}" width="${w}" height="${n1(h * lv)}" fill="${liq}"/>`;
+  if (p && p.k > 0) {
+    const ph = p.haze ? 0 : h * .33 * p.k, line = p.c === BLACK ? '#000' : mix(p.c, '#334155', .45);
+    g += `<rect x="${n1(x - r)}" y="${n1(top)}" width="${w}" height="${n1(h * lv)}" fill="${p.c}" opacity="${n1(p.k * (p.haze ? .75 : .32))}"/>`;
+    for (let i = 0; i < 16; i++) { const fx = x - r + 5 + ((i + 1) * .618 % 1) * (w - 10), fy = top + 8 + (i + .5) / 16 * (h * lv - ph - 14); if (i < 16 * p.k) g += `<circle cx="${n1(fx)}" cy="${n1(fy)}" r="${n1(w * .035 + .6)}" fill="${p.c}" stroke="${line}" stroke-width=".6"/>`; }
+    if (ph) { const py = y + h - ph; g += `<path d="M${n1(x - r)} ${n1(py + 3)}Q${n1(x - r / 2)} ${n1(py - 5)} ${n1(x)} ${n1(py + 1)}T${n1(x + r)} ${n1(py)}V${n1(y + h)}H${n1(x - r)}Z" fill="${p.c}" stroke="${line}" stroke-width="1.4"/>`; }
+  }
+  return g + `<path d="M${n1(x - r)} ${n1(top)}H${n1(x + r)}" stroke="#7f9cc0" stroke-width="1.2"/></g><path d="${body}" fill="none" stroke="#64748b" stroke-width="2.2"/><path d="M${n1(x - r - 4)} ${y}H${n1(x + r + 4)}" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>`;
+}
+const flame = (x, y, s, c) => `<path d="M${x} ${n1(y - 62 * s)}C${n1(x + 30 * s)} ${n1(y - 26 * s)} ${n1(x + 24 * s)} ${y} ${x} ${y}C${n1(x - 24 * s)} ${y} ${n1(x - 30 * s)} ${n1(y - 26 * s)} ${x} ${n1(y - 62 * s)}Z" fill="${c || '#93c5fd'}" opacity="${c ? .92 : .45}" stroke="${c ? mix(c, '#334155', .35) : '#93c5fd'}" stroke-width="1.2"/><path d="M${x} ${n1(y - 28 * s)}C${n1(x + 11 * s)} ${n1(y - 12 * s)} ${n1(x + 9 * s)} ${y} ${x} ${y}C${n1(x - 9 * s)} ${y} ${n1(x - 11 * s)} ${n1(y - 12 * s)} ${x} ${n1(y - 28 * s)}Z" fill="#dbeafe" opacity=".9"/><rect x="${n1(x - 8 * s)}" y="${y}" width="${n1(16 * s)}" height="${n1(34 * s)}" rx="2" fill="#94a3b8"/>`;
+
+/* 12本の試験管を並べる（①③で共通）。res(k) は沈殿・液の色・下に書く文字を返す */
+function rack(sel, y0, res, k) {
+  return KEYS.map((key, i) => {
+    const x = 68 + (i % 6) * 125, y = y0 + Math.floor(i / 6) * 216, d = ION[key], o = res(key), t = smooth((k - .25) / .75), on = key === sel;
+    return `<g data-ion="${key}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${d.n}。${o.t || '変化なし'}"><rect x="${x - 58}" y="${y - 32}" width="116" height="208" rx="12" fill="${on ? '#fff7ed' : '#fff'}" stroke="${on ? MARK : 'transparent'}" stroke-width="2"/>`
+      + txt(d.s, x, y - 11, { size: 18, fill: DEEP }) + tube(x, y, 46, 128, mix(d.c[1], o.liq || d.c[1], t), o.p && { ...o.p, k: t }) + txt(k > .6 ? o.t || '' : '', x, y + 148, { size: 14, fill: o.off ? '#7c8aa0' : INK }) + txt(k > .6 ? o.u || '' : '', x, y + 166, { size: 13, fill: INK2, w: 700 }) + '</g>';
+  }).join('');
+}
+
+/* ===== ① 沈殿をつくる ===== */
+const REAG = [['', '加える前'], ['hcl', '塩酸 HCl'], ['so4', '硫酸 H₂SO₄'], ['naoh', 'NaOH（少量）'], ['nh3', 'NH₃ 水（少量）'], ['cro4', 'K₂CrO₄']];
+let aR = 0, aSel = 'Ag', aK = 1;
+function resPpt(key) {
+  const r = REAG[aR][0], d = ION[key], p = r && d[r];
+  if (!r) return { t: d.c[0] === '無色' ? '無色' : d.c[0] + '色' };
+  const base = r === 'cro4' ? '#f7ec9a' : null;           // クロム酸カリウム水溶液の黄色が混ざる
+  if (amb(r).includes(key)) return { t: '扱わない', off: 1 };
+  return p ? { p: { c: p[3] }, liq: base || mix(d.c[1], CLEAR, .75), t: p[0], u: `${p[2]}色` } : { t: '沈殿しない', off: 1, liq: base || d.c[1] };
+}
+const drawPpt = () => { const s = $('fig-ppt'); fitFont(s, 1.35); s.innerHTML = rack(aSel, 38, resPpt, aK); };
+function textPpt() {
+  const [r, lab] = REAG[aR], d = ION[aSel], p = r && d[r];
+  $('ppt-h').textContent = r ? `${d.s} に ${lab}` : `${d.s} の水溶液`;
+  $('ppt-name').textContent = !r ? d.n : p ? `${p[0]}　${p[1]}（${p[2]}色）` : amb(r).includes(aSel) ? '高校では扱わない' : '沈殿しない';
+  $('ppt-eq').textContent = p ? p[4] : ''; $('ppt-note').textContent = (r ? d.note[r] : `水溶液は${d.c[0]}${d.c[0] === '無色' ? '' : '色'}。`) || '';
+  $('ppt-verdict').textContent = ['水溶液に色がついているのは、遷移元素のイオン。色だけで見当がつくものもある。', 'Cl⁻ で沈むのは Ag⁺ と Pb²⁺ だけ。', 'SO₄²⁻ で沈むのは Pb²⁺・Ca²⁺・Ba²⁺。どれも白い。', 'アルカリ金属と Ca²⁺・Ba²⁺ のほかは、水酸化物か酸化物になって沈む。', 'NaOH を少量加えたときと、同じ沈殿ができる。違いが出るのは、過剰に加えたとき（②）。', 'CrO₄²⁻ で沈むのは Ag⁺・Pb²⁺・Ba²⁺。Ag₂CrO₄ だけが赤褐色で、あとは黄色。'][aR];
+}
+const setPpt = (i, go) => { aR = i; aK = go && i && !still() ? 0 : 1; textPpt(); drawPpt(); };
+
+/* ===== ② 過剰に加える ===== */
+const EXK = ['Al', 'Zn', 'Pb', 'Cu', 'Ag', 'Ni', 'Fe2', 'Fe3', 'Mn'];
+let eI = 'Al', eSeen = new Set();
+/* 量 t（0〜100）のときの、沈殿の量と液の色 */
+function exAt(d, r, t) {
+  const p = d[r], x = d[r + 'x'], grow = smooth(t / 45), back = x ? smooth((t - 55) / 40) : 0;
+  return { liq: mix(mix(d.c[1], CLEAR, grow * .85), x ? x[3] : CLEAR, x ? back : 0), p: { c: p[3], k: grow * (1 - back) }, back };
+}
+const chip = (s, x, y, w, o = {}) => `<rect x="${n1(x - w / 2)}" y="${n1(y - 14)}" width="${w}" height="28" rx="8" fill="${o.bg || '#fff'}" stroke="${o.line || '#94a3b8'}" stroke-width="${o.lw || 1.2}" opacity="${o.op ?? 1}"/>` + txt(s, x, y + 5.5, { size: 14.5, sw: 0, fill: o.fill || INK });
+function drawEx() {
+  const svg = $('fig-ex'); fitFont(svg, 1.3); const d = ION[eI], t = +$('ex-t').value; let g = '';
+  g += txt(d.s, 190, 34, { size: 24, fill: DEEP });
+  [['naoh', 'NaOH 水溶液', 105], ['nh3', 'NH₃ 水', 275]].forEach(([r, l, x]) => {
+    const o = exAt(d, r, t), p = d[r], xx = d[r + 'x'], lv = lerp(.5, .82, t / 100);
+    g += txt(l, x, 66, { size: 16, fill: INK2 }) + tube(x, 92, 78, 268, o.liq, o.p, lv);
+    if (t > 0 && t < 100) g += `<path d="M${x} 72c5 8 7 11 7 15a7 7 0 0 1 -14 0c0 -4 2 -7 7 -15z" fill="#60a5fa" stroke="#2563eb"/>`;
+    const done = o.back > .5;
+    g += txt(t < 8 ? '加える前' : done ? xx[0] : p[0], x, 392, { size: 18, fill: t < 8 ? INK2 : done ? '#1d4ed8' : INK }) + txt(t < 8 ? '' : done ? `溶けて${xx[2]}${xx[2] === '無色' ? '' : '色'}` : `${p[2]}色の沈殿`, x, 418, { size: 14, fill: INK2, w: 700 });
+  });
+  // 2×2 の表
+  const X = 462, Y = 104, cw = 142, ch = 140;
+  g += `<path d="M385 30V430" stroke="#d8e1ed"/>` + txt('過剰の NaOH に', X + cw, 50, { size: 15, fill: INK2 }) + txt('溶ける', X + cw / 2, 90, { size: 15 }) + txt('溶けない', X + cw * 1.5, 90, { size: 15 });
+  g += `<g transform="rotate(-90 408 ${Y + ch})">${txt('過剰の NH₃ に', 408, Y + ch + 5, { size: 15, fill: INK2 })}</g><g transform="rotate(-90 440 ${Y + ch / 2})">${txt('溶ける', 440, Y + ch / 2 + 5, { size: 15 })}</g><g transform="rotate(-90 440 ${Y + ch * 1.5})">${txt('溶けない', 440, Y + ch * 1.5 + 5, { size: 15 })}</g>`;
+  [0, 1].forEach(r => [0, 1].forEach(c => {
+    const L = EXK.filter(k => !!ION[k].nh3x === !r && !!ION[k].naohx === !c), S = L.filter(k => eSeen.has(k)), here = L.includes(eI) && eSeen.has(eI);
+    g += `<rect x="${X + c * cw}" y="${Y + r * ch}" width="${cw}" height="${ch}" fill="${here ? '#fff7ed' : '#f8fafc'}" stroke="#94a3b8" stroke-width="1.4"/>`;
+    S.forEach((k, i) => { g += `<g data-ion="${k}" role="button" tabindex="0" aria-label="${ION[k].n}">${chip(ION[k].s, X + c * cw + (S.length === 1 ? cw / 2 : 38 + (i % 2) * 66), Y + r * ch + (S.length < 3 ? ch / 2 : 48 + Math.floor(i / 2) * 44), 60, { bg: k === eI ? '#ffedd5' : '#fff', line: k === eI ? MARK : '#94a3b8', lw: k === eI ? 2 : 1.2 })}</g>`; });
+  }));
+  const left = EXK.length - eSeen.size;
+  g += txt(left ? `過剰まで加えると、ここに入る（残り ${left}）` : '9種類がそろった', X + cw - 12, 416, { size: 13, fill: INK2, w: 700 });
+  svg.innerHTML = g;
+}
+function textEx() {
+  const d = ION[eI], t = +$('ex-t').value, a = d.naohx, b = d.nh3x, full = t >= 95;
+  const lines = (r, x) => (t < 8 ? '—' : t < 60 ? d[r][4] : x ? x[4] : '過剰に加えても溶けない');
+  $('ex-a').textContent = lines('naoh', a); $('ex-b').textContent = lines('nh3', b);
+  $('ex-verdict').textContent = !full ? (t < 8 ? '下のスライダーで、試薬を少しずつ加えよう。' : t < 60 ? `少量では、どちらを加えても${d.naoh[2]}色の沈殿ができる。` : '過剰に加えると、差が出てくる。')
+    : a && b ? '両方に溶ける。NaOH では [Zn(OH)₄]²⁻、NH₃ では [Zn(NH₃)₄]²⁺ という別の錯イオンになる。' : a ? '過剰の NaOH にだけ溶ける。両性水酸化物で、酸にも強塩基にも溶ける。NH₃ は弱塩基なので溶かせない。' : b ? `過剰の NH₃ にだけ溶ける。NH₃ が結びついて、${b[2]}${b[2] === '無色' ? '' : '色'}の錯イオンになる。` : 'どちらにも溶けない。' + (d.note.naoh || '');
+}
+const setEx = () => { if (+$('ex-t').value >= 95) eSeen.add(eI); textEx(); drawEx(); };
+const pickEx = (k, t) => { eI = k; $('ex-ion').value = k; ChemUI.setRange('ex-t', t); setEx(); };
+
+/* ===== ③ 硫化水素と液性 ===== */
+let sR = 0, sSel = 'Cu', sK = 1;
+const PH = ['酸性', '中性', '塩基性'];
+const sulOK = (k, r) => ION[k].h2s && (ION[k].acid || r > 0);
+function resSul(key) {
+  const d = ION[key], p = d.h2s;
+  if (sulOK(key, sR)) return { p: { c: p[3] }, liq: CLEAR, t: p[0], u: `${p[2]}色` };
+  if (key === 'Al' && sR === 2) return { p: { c: W }, t: d.nh3[0], u: '白色' };       // 硫化物ではなく水酸化物
+  if (key === 'Fe3') return { p: { c: '#fdfbe6', haze: 1 }, liq: ION.Fe2.c[1], t: 'Fe²⁺ になる', u: '硫黄で白濁' };
+  return { t: '沈殿しない', off: 1 };
+}
+function drawSul() {
+  const svg = $('fig-sul'); fitFont(svg, 1.35); const n = [2, 7, 16][sR]; let g = '';
+  g += txt('H₂S', 60, 36, { size: 20 }) + `<path d="M104 25H${152}l-7 -5M152 35H104l7 5" fill="none" stroke="${INK2}" stroke-width="2.2"/>` + txt('2H⁺', 194, 36, { size: 20, fill: '#dc2626' }) + txt('＋', 236, 36, { size: 18 }) + txt('S²⁻', 274, 36, { size: 20, fill: '#a16207' });
+  g += txt('S²⁻ の量のイメージ', 420, 36, { size: 14, fill: INK2 }); for (let i = 0; i < n; i++) g += `<circle cx="${524 + (i % 8) * 27}" cy="${n > 8 ? 19 + Math.floor(i / 8) * 24 : 30}" r="9" fill="#fde047" stroke="#a16207" stroke-width="1.4"/>`;
+  svg.innerHTML = g + rack(sSel, 92, resSul, sK);
+}
+function textSul() {
+  const d = ION[sSel], p = d.h2s, ok = sulOK(sSel, sR), al = sSel === 'Al' && sR === 2;
+  $('sul-h').textContent = `${d.s} に H₂S（${PH[sR]}）`; $('sul-name').textContent = ok ? `${p[0]}　${p[1]}（${p[2]}色）` : sSel === 'Fe3' ? 'Fe²⁺ に還元される' : al ? 'Al(OH)₃　水酸化アルミニウム（白色）' : '沈殿しない';
+  $('sul-eq').textContent = ok ? p[4] : sSel === 'Fe3' ? '2Fe³⁺ + H₂S → 2Fe²⁺ + S + 2H⁺' : al ? d.naoh[4] : '';
+  $('sul-note').textContent = ok ? (d.acid ? '酸性でも、中性・塩基性でも沈む。' : '中性・塩基性のときだけ沈む。') + (d.note.h2s || '') : sSel === 'Fe3' ? 'H₂S が還元剤としてはたらく。できた硫黄で、液が白くにごる。' : p ? '酸性では S²⁻ が足りない。中性・塩基性にすると沈む。' : sSel === 'Al' ? '硫化物の沈殿はできない。塩基性の水溶液では、OH⁻ と結びついて水酸化物が沈む。' : '硫化物の沈殿はできない。';
+  $('sul-verdict').textContent = ['酸性では H⁺ が多く、平衡が左に寄って S²⁻ が減る。それでも沈むのは、とくに溶けにくい Ag₂S・PbS・CuS。', '酸性のときより S²⁻ が増える。Fe・Zn・Ni・Mn の硫化物も沈むようになる。', 'OH⁻ が H⁺ を減らすので、平衡が右に寄って S²⁻ が増える。MnS は溶けやすいほうなので、塩基性で沈ませることが多い。'][sR];
+}
+const setSul = (i, go) => { sR = i; sK = go && !still() ? 0 : 1; textSul(); drawSul(); };
+
+/* ===== ④ 系統分離 ===== */
+const SEPK = ['Ag', 'Pb', 'Cu', 'Fe3', 'Al', 'Zn', 'Ni', 'Mn', 'Ca', 'Ba', 'Na'];
+const CO3 = { Ca: ['CaCO₃', W], Ba: ['BaCO₃', W] };
+const STEP = [
+  { t: ['Ag', 'Pb'], r: ['希塩酸 HCl'], f: k => ION[k].hcl[0], name: '塩化物を沈める', v: 'Cl⁻ で沈むのは Ag⁺ と Pb²⁺ だけ。', n: '沈殿に熱湯を注ぐと、PbCl₂ だけが溶ける。残った AgCl は、アンモニア水に溶ける。なお PbCl₂ は水に少し溶けるので、Pb²⁺ の一部は次の操作で黒い PbS になる。' },
+  { t: ['Cu'], r: ['H₂S', '（酸性のまま）'], f: k => ION[k].h2s[0], name: '酸性で硫化物を沈める', v: '塩酸を加えたあとなので、酸性。S²⁻ が少なくても沈む CuS だけが沈殿する。', n: '沈殿を硝酸に溶かし、過剰のアンモニア水を加えると深青色になる。ろ液の Fe³⁺ は、H₂S に還元されて Fe²⁺ になっている。' },
+  { t: ['Fe3', 'Al'], r: ['煮沸・HNO₃', 'NH₄Cl と NH₃水'], f: k => ION[k].nh3[0], name: '水酸化物を沈める', v: '煮沸で H₂S を追い出し、硝酸で Fe²⁺ を Fe³⁺ に戻す。Fe(OH)₂ より Fe(OH)₃ のほうが、ずっと沈みやすいから。', n: '沈殿に過剰の NaOH 水溶液を加えると、Al(OH)₃ だけが溶ける。Zn²⁺ と Ni²⁺ は錯イオンになって、ろ液に残る。Mn²⁺ も、NH₄⁺ があると OH⁻ が増えすぎないので残る。' },
+  { t: ['Zn', 'Ni', 'Mn'], r: ['H₂S', '（塩基性）'], f: k => ION[k].h2s[0], name: '塩基性で硫化物を沈める', v: 'アンモニア水を加えたあとなので、塩基性。S²⁻ が増えて、酸性では沈まなかった硫化物が沈む。', n: '色で見当がつく（ZnS は白、NiS は黒、MnS は淡桃色）。希塩酸を加えると、ZnS と MnS は溶け、NiS は溶けにくい。' },
+  { t: ['Ca', 'Ba'], r: ['(NH₄)₂CO₃'], f: k => CO3[k][0], name: '炭酸塩を沈める', v: 'CO₃²⁻ で沈むのは、残ったイオンのうち Ca²⁺ と Ba²⁺。', n: '沈殿を塩酸に溶かして炎色反応を見る。Ca²⁺ は橙赤色、Ba²⁺ は黄緑色。' },
+  { t: ['Na'], r: ['炎色反応'], f: () => '', name: '最後に残ったもの', v: 'Na⁺ は、どの試薬でも沈まない。炎色反応の黄色で確かめる。', n: 'アルカリ金属のイオンは沈殿をつくりにくいので、最後まで残る。' }
+];
+const SETS = [['11種類', SEPK], ['Ni・Mn なし', SEPK.filter(k => k !== 'Ni' && k !== 'Mn')], ['基本の5種類', ['Ag', 'Cu', 'Fe3', 'Zn', 'Ba']]];
+let pS = 0, pK = 1, pIon = new Set(SEPK);
+const pptCol = (k, i) => (i === 0 ? ION[k].hcl[3] : i === 1 || i === 3 ? ION[k].h2s[3] : i === 2 ? ION[k].nh3[3] : W);
+const inSol = i => SEPK.filter(k => pIon.has(k) && !STEP.slice(0, i).some(s => s.t.includes(k)));     // i 回目の操作の前に、液にあるイオン
+const nameAt = (k, i) => (k === 'Fe3' && i === 2 ? 'Fe²⁺' : ION[k].s);
+/* 液の色：いちばん色の濃いイオンに合わせた目安 */
+const solCol = i => { const L = inSol(i); return L.includes('Cu') ? '#b5dcf5' : L.includes('Ni') && i >= 3 && i < 5 ? '#c9ccf3' : L.includes('Fe3') ? (i === 2 ? '#e0f2e0' : '#f7e4b4') : L.includes('Ni') ? '#d3eedb' : '#eef4fb'; };
+function drawSep() {
+  const svg = $('fig-sep'); fitFont(svg, 1.3); const H = 80, y0 = 26; let g = txt('ろ液（溶けているイオン）', 172, 17, { size: 14, fill: INK2 }) + txt('沈殿', 630, 17, { size: 14, fill: INK2 }), mv = '';
+  for (let i = 0; i <= Math.min(pS, 5); i++) {
+    const y = y0 + i * H, L = i ? inSol(i) : SEPK, cur = i === pS - 1, k = cur ? smooth(pK) : 1, late = i === pS && pS > 0 ? smooth((pK - .55) / .45) : 1, pos = {}, st = STEP[i], done = i < pS;
+    g += `<g opacity="${n1(late)}"><rect x="14" y="${y}" width="316" height="66" rx="12" fill="${solCol(i)}" stroke="#94a3b8" stroke-width="1.4"/>`;
+    L.forEach((q, j) => { const x = 14 + (L.length > 6 ? 30 + (j % 6) * 51 : 316 * (j + .5) / L.length), yy = L.length > 6 ? y + 19 + Math.floor(j / 6) * 30 : y + 33, has = pIon.has(q); pos[q] = [x, yy]; const c = chip(nameAt(q, i), x, yy, 48, { op: has ? (done && st.t.includes(q) ? .35 : 1) : .3, fill: has ? INK : '#94a3b8' }); g += i === 0 && pS === 0 ? `<g data-ion="${q}" role="button" tabindex="0" aria-pressed="${has}" aria-label="${ION[q].n}">${c}</g>` : c; });
+    if (!L.length) g += txt('なし', 172, y + 39, { size: 15, fill: INK2 });
+    g += '</g>'; if (!done) continue;
+    const T = st.t.filter(q => pIon.has(q));
+    g += `<path d="M338 ${y + 46}H488l-9 -6M488 ${y + 46}l-9 6" fill="none" stroke="${cur ? MARK : '#94a3b8'}" stroke-width="2.6"/>`;
+    st.r.forEach((s, j) => { g += txt(s, 412, y + (st.r.length > 1 ? 15 : 34) + j * 19, { size: 14, fill: cur ? MARK : INK2 }); });
+    g += `<rect x="500" y="${y}" width="246" height="66" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4" ${T.length ? '' : 'stroke-dasharray="5 5"'}/>`;
+    if (!T.length) g += txt(i === 5 ? 'Na⁺ なし' : '沈殿なし', 623, y + 39, { size: 14, fill: INK2 });
+    else if (i === 5) mv += `<g opacity="${n1(k)}">${flame(570, y + 46, .62, '#facc15')}</g>` + txt('黄色', 640, y + 40, { size: 17 });
+    else T.forEach((q, j) => {
+      const tx = 500 + 246 * (j + .5) / T.length, x = lerp(pos[q][0], tx, k), yy = lerp(pos[q][1], y + 21, k), c = pptCol(q, i);
+      mv += k < .75 ? chip(ION[q].s, x, yy, 48, { line: MARK, lw: 2 }) : txt(st.f(q), tx, y + 26, { size: 15.5 }) + `<path d="M${n1(tx - 30)} ${y + 56}Q${n1(tx - 15)} ${y + 34} ${n1(tx)} ${y + 38}T${n1(tx + 30)} ${y + 56}Z" fill="${c}" stroke="${mix(c, '#334155', .5)}" stroke-width="1.5"/>`;
+    });
+  }
+  svg.innerHTML = g + mv;
+}
+function textSep() {
+  const st = STEP[pS - 1], T = st ? st.t.filter(k => pIon.has(k)) : [];
+  $('sep-h').textContent = st ? `操作 ${pS}／6` : '混合溶液'; $('sep-name').textContent = st ? st.name : `${pIon.size}種類のイオンが入っている`;
+  $('sep-verdict').textContent = st ? st.v : '沈みやすいものから順に取り除く。図のイオンを押すと、混ぜるかどうかを変えられる。';
+  $('sep-note').textContent = !st ? '1つの試薬で沈むのは、決まったグループだけ。だから、順番に加えれば分けられる。' : T.length || pS === 3 ? st.n : 'この混合溶液には、ここで沈むイオンが入っていない。';
+  $('sep-next').textContent = pS >= 6 ? '分離おわり' : ['希塩酸を加える', '硫化水素を通じる', '煮沸・硝酸 → アンモニア水', 'もう一度、硫化水素を通じる', '炭酸アンモニウムを加える', '炎色反応を見る'][pS];
+  $('sep-next').disabled = pS >= 6; $('sep-back').disabled = $('sep-reset').disabled = pS === 0;
+}
+const setSep = (s, go) => { pS = clamp(s, 0, 6); pK = go && !still() ? 0 : 1; textSep(); drawSep(); };
+
+/* ===== ⑤ 未知試料 ===== */
+const TEST = [['hcl', '塩酸'], ['so4', '硫酸'], ['naoh1', 'NaOH 少量'], ['naoh2', 'NaOH 過剰'], ['nh31', 'NH₃ 少量'], ['nh32', 'NH₃ 過剰'], ['h2sA', 'H₂S 酸性'], ['h2sB', 'H₂S 塩基性'], ['flame', '炎色反応']];
+/* 試験の結果。t は見える結果の文字で、これが同じなら区別できない */
+function outcome(key, id) {
+  const d = ION[key], same = { liq: d.c[1], t: '変化なし' }, ppt = p => ({ liq: mix(d.c[1], CLEAR, .85), p: { c: p[3], k: 1 }, t: `${p[2]}色の沈殿` }), ex = (r, x) => (x ? { liq: x[3], t: `溶けて${x[2]}${x[2] === '無色' ? '' : '色'}` } : d[r] ? ppt(d[r]) : same);
+  if (id === 'flame') return { fl: d.flame ? d.flame[1] : '', t: d.flame ? `${d.flame[0]}色` : '目立つ色なし' };
+  if (id === 'naoh2') return ex('naoh', d.naohx); if (id === 'nh32') return ex('nh3', d.nh3x);
+  if (id === 'h2sA' || id === 'h2sB') {
+    if (id === 'h2sB' && key === 'Al') return ppt(d.nh3);
+    if (id === 'h2sA' && key === 'Fe3') return { liq: ION.Fe2.c[1], p: { c: '#fdfbe6', haze: 1, k: 1 }, t: '白くにごる' };
+    return sulOK(key, id === 'h2sB' ? 2 : 0) ? ppt(d.h2s) : same;
+  }
+  const p = d[id.replace('1', '')]; return p ? ppt(p) : same;
+}
+let qI = 'Zn', qT = [], qK = 1, qCut = false, qEnd = '', qMiss = new Set();
+const fits = k => ION[k].c[0] === ION[qI].c[0] && qT.every(id => outcome(k, id).t === outcome(qI, id).t);
+function drawQuiz() {
+  const svg = $('fig-quiz'); fitFont(svg, 1.3); const d = ION[qI];
+  let g = txt('試料 X', 82, 40, { size: 20, fill: DEEP }) + tube(82, 66, 74, 270, d.c[1], null, .75) + txt(d.c[0] + (d.c[0] === '無色' ? '' : '色'), 82, 368, { size: 16 }) + (qEnd ? txt(d.s, 82, 408, { size: 30, fill: '#15803d' }) : '') + `<path d="M160 24V430" stroke="#d8e1ed"/>`;
+  if (!qT.length) g += txt('下のボタンで、試薬を1つ選ぶ', 460, 225, { size: 18, fill: INK2 });
+  qT.forEach((id, i) => {
+    const x = 226 + (i % 5) * 117, y = 48 + Math.floor(i / 5) * 212, o = outcome(qI, id), k = i === qT.length - 1 ? smooth(qK) : 1;
+    g += txt(TEST.find(a => a[0] === id)[1], x, y - 14, { size: 14, fill: INK2 });
+    g += id === 'flame' ? flame(x, y + 92, 1.25, o.fl && mix('#93c5fd', o.fl, k)) : tube(x, y, 44, 126, mix(d.c[1], o.liq, k), o.p && { ...o.p, k });
+    if (k > .6) g += txt(o.t, x, y + 152, { size: 14 });
+  });
+  svg.setAttribute('aria-label', `未知試料。${qT.map(id => TEST.find(a => a[0] === id)[1] + '：' + outcome(qI, id).t).join('、') || 'まだ試薬を加えていない'}`); svg.innerHTML = g;
+}
+function textQuiz() {
+  const L = KEYS.filter(fits);
+  $('quiz-h').textContent = `試した回数 ${qT.length}`;
+  $('quiz-verdict').textContent = qEnd ? `正解。${ION[qI].n} ${ION[qI].s} だった。${qT.length ? `${qT.length}回の実験で` : '色だけで'}当てた。` + (L.length > 1 ? `ただし、ここまでの結果だけなら ${L.filter(k => k !== qI).map(k => ION[k].s).join('・')} の可能性も残っている。` : '') : qMiss.size && qMiss.last ? `${ION[qMiss.last].s} ではない。${fits(qMiss.last) ? '結果とは合っているが、まだ1つにしぼれていない。' : '結果と合わない所がある。'}` : qCut ? `結果と合う候補は、あと ${L.length} 種類。` : qT.length ? '結果と合わないイオンを、頭の中で消していこう。' : '水溶液の色も手がかりになる。どの試薬から試す？';
+  $('quiz-c').innerHTML = KEYS.map(k => `<button type="button" class="btn ${qEnd && k === qI ? 'hit' : qMiss.has(k) ? 'miss' : qCut && !fits(k) ? 'out' : ''}" data-ion="${k}" aria-label="${ION[k].n}" ${qEnd || qMiss.has(k) ? 'disabled' : ''}>${ION[k].s}</button>`).join('');
+  $('quiz-t').innerHTML = TEST.map(([id, l]) => `<button type="button" class="btn" data-t="${id}" ${qT.includes(id) ? 'disabled' : ''}>${l}</button>`).join('');
+  $('quiz-cut').setAttribute('aria-pressed', String(qCut));
+}
+const newQuiz = k => { let q = k; while (!q || (!k && q === qI)) q = KEYS[Math.floor(Math.random() * KEYS.length)]; qI = q; qT = []; qK = 1; qEnd = ''; qMiss = new Set(); textQuiz(); drawQuiz(); };
+
+/* ---- 配線 ---- */
+const pick = (id, fn) => { const on = e => { const t = e.target.closest('[data-ion]'); if (!t) return false; const k = t.dataset.ion; fn(k); $(id).querySelector(`[data-ion="${k}"]`)?.focus({ preventScroll: true }); return true; }; $(id).addEventListener('click', on); $(id).addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && on(e)) e.preventDefault(); }); };
+seg('ppt-r', REAG.map(r => r[1]), 0, i => setPpt(i, true)); pick('fig-ppt', k => { aSel = k; textPpt(); drawPpt(); });
+$('ex-ion').innerHTML = EXK.map(k => `<option value="${k}">${ION[k].s}（${ION[k].n}）</option>`).join('');
+$('ex-ion').addEventListener('change', e => pickEx(e.target.value, 0));
+ChemUI.bindRange('ex-t', { format: v => (v < 8 ? '加える前' : v < 60 ? '少量' : v < 95 ? '多め' : '過剰'), onInput: setEx });
+$('ex-next').addEventListener('click', () => pickEx(EXK[(EXK.indexOf(eI) + 1) % EXK.length], 0));
+$('ex-all').addEventListener('click', () => { EXK.forEach(k => eSeen.add(k)); drawEx(); }); pick('fig-ex', k => pickEx(k, 100));
+seg('sul-r', PH, 0, i => setSul(i, true)); pick('fig-sul', k => { sSel = k; textSul(); drawSul(); });
+seg('sep-set', SETS.map(s => s[0]), 0, i => { pIon = new Set(SETS[i][1]); setSep(0); });
+$('sep-next').addEventListener('click', () => setSep(pS + 1, true)); $('sep-back').addEventListener('click', () => setSep(pS - 1)); $('sep-reset').addEventListener('click', () => setSep(0));
+pick('fig-sep', k => { if (pS) return; if (pIon.has(k)) { if (pIon.size > 1) pIon.delete(k); } else pIon.add(k); press('sep-set', SETS.findIndex(s => s[1].length === pIon.size && s[1].every(q => pIon.has(q)))); setSep(0); });
+$('quiz-t').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b || b.disabled) return; qT.push(b.dataset.t); qMiss.last = null; qK = still() ? 1 : 0; textQuiz(); drawQuiz(); });
+$('quiz-c').addEventListener('click', e => { const b = e.target.closest('[data-ion]'); if (!b || b.disabled || qEnd) return; if (b.dataset.ion === qI) qEnd = qI; else { qMiss.add(b.dataset.ion); qMiss.last = b.dataset.ion; } textQuiz(); drawQuiz(); });
+$('quiz-cut').addEventListener('click', () => { qCut = !qCut; qMiss.last = null; textQuiz(); }); $('quiz-new').addEventListener('click', () => newQuiz());
+
+let tab = 'ppt';
+const DRAW = { ppt: drawPpt, ex: drawEx, sul: drawSul, sep: drawSep, quiz: drawQuiz };
+ChemUI.tabs({ onChange: k => { tab = k; DRAW[k](); } });
+ChemUI.fullscreen({ onChange: () => DRAW[tab]() });
+addEventListener('resize', () => DRAW[tab]());
+let last = performance.now();
+setInterval(() => {                           // 動いている図だけを進める
+  const now = performance.now(), dt = Math.min(.08, (now - last) / 1000); last = now;
+  if (tab === 'ppt' && aK < 1) { aK = Math.min(1, aK + dt / 1.1); drawPpt(); }
+  if (tab === 'sul' && sK < 1) { sK = Math.min(1, sK + dt / 1.1); drawSul(); }
+  if (tab === 'sep' && pK < 1) { pK = Math.min(1, pK + dt / 1.2); drawSep(); }
+  if (tab === 'quiz' && qK < 1) { qK = Math.min(1, qK + dt / .8); drawQuiz(); }
+}, 33);
+textPpt(); textEx(); textSul(); textSep(); newQuiz(); Object.values(DRAW).forEach(f => f());
+</script>
+<script src="site-shell.js"></script>
+</body>
+</html>
