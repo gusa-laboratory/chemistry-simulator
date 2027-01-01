@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>化学反応と熱｜Interactive Lab</title>
+<meta name="description" content="化学反応と熱の授業用教材。エンタルピー図、ヘスの法則、結合エネルギー、ボルン・ハーバーサイクル、熱量の測定、エントロピー、ギブズエネルギーを、図を動かして学ぶ。">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="print.css" media="print">
+<style>
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
+  :root{ --exo:#dc2626; --endo:#1d4ed8; --ask:#c2410c; }   /* 発熱・熱を出す＝赤、吸熱・熱をもらう＝青、求めるもの＝橙 */
+  .exo{color:var(--exo)} .endo{color:var(--endo)} .ask{color:var(--ask)}
+  .kind{display:block;font-size:23px;font-weight:800;line-height:1.35}
+  .eqs{display:grid;gap:9px;font-size:16.5px;font-weight:700;line-height:1.5}
+  .eqs span{display:block}
+  .eqs small{display:block;color:var(--t-ink2);font-size:13px;font-weight:800}
+  .eqs b{font-weight:800;white-space:nowrap}
+  .sum{font-size:19px;font-weight:800;color:var(--t-blue-deep)}
+  .pick{display:flex;flex-wrap:wrap;gap:6px}
+  .pick button{flex:1 1 0;min-height:46px;padding:0 6px;border:1px solid var(--t-line-strong);border-radius:10px;background:#fff;color:var(--t-ink);font:inherit;font-size:17px;font-weight:800;white-space:nowrap;cursor:pointer}
+  .pick button[aria-pressed="true"]{border-color:var(--t-blue);background:var(--t-blue-soft);color:var(--t-blue)}
+  .pick button:disabled{cursor:default;opacity:.45}
+  .pick button.ng{opacity:1;border-color:var(--t-mute);background:#fff;color:var(--t-ink2)}
+  .pick button.ok{opacity:1;border-color:#15803d;background:#dcfce7;color:#166534}
+  .bars{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;font-size:16px;font-weight:800}
+  .bars i{display:block;height:18px;border-radius:5px;background:#c2410c}
+  .bars em{color:var(--t-blue-deep);font-style:normal;font-variant-numeric:tabular-nums;text-align:right}
+  .gtab{display:grid;gap:4px;font-size:15px;font-weight:700}
+  .gtab div{display:flex;justify-content:space-between;gap:8px;padding:5px 9px;border-radius:8px}
+  .gtab div.on{background:var(--t-blue-soft);color:var(--t-blue-deep)}
+  @media(min-width:761px) and (max-width:1199px){
+    .eqs{gap:4px;font-size:15px}
+  }
+</style>
+</head>
+<body class="lab tabs-below">
+<header>
+  <div class="header-row">
+    <div class="title-block">
+      <a class="back-link" href="index.html">← 一覧に戻る</a>
+      <h1>化学反応と熱</h1>
+    </div>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="学習テーマ">
+    <button type="button" role="tab" aria-selected="true"  data-tab="ent">① エンタルピー図</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="hess">② ヘスの法則</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="bond">③ 結合エネルギー</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="born">④ ボルン・ハーバーサイクル</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="cal">⑤ 熱量の測定</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="dis">⑥ エントロピー</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="gib">⑦ ギブズエネルギー</button>
+  </nav>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+
+<main>
+  <!-- ① エンタルピー図 -->
+  <section class="panel active" id="panel-ent">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-ent" viewBox="0 0 760 420" role="img" aria-label="反応物と生成物のエンタルピーの高さと、まわりとの熱の出入り"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="ent-name"></h2><span class="kind" id="ent-kind" aria-live="polite"></span></div>
+        <div class="card"><div class="eqs" id="ent-eq"></div>
+          <p class="note">物質がもつエネルギーを、一定の圧力のもとで表したものがエンタルピー H。反応では、生成物と反応物の差 ΔH ＝ H（生成物）− H（反応物）だけが熱として出入りする。</p>
+          <p class="note">ΔH が負なら、その分の熱がまわりへ出る（発熱反応）。正なら、まわりから熱をもらう（吸熱反応）。</p>
+          <p class="note" id="ent-note"></p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="ent-pick" role="group" aria-label="反応"></div>
+      <div class="seg" id="ent-st" role="group" aria-label="できる水の状態"><button type="button">H₂O（液）</button><button type="button">H₂O（気）</button></div>
+      <button class="btn primary" id="ent-play" type="button"></button>
+    </div>
+  </section>
+
+  <!-- ② ヘスの法則 -->
+  <section class="panel" id="panel-hess">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-hess" viewBox="0 0 760 420" role="img" aria-label="直接進む道すじと遠回りの道すじを、同じエンタルピー図に重ねた図"></svg></div>
+      <div class="side">
+        <div class="card"><h2>わかっている反応</h2><div class="eqs" id="hess-known"></div></div>
+        <div class="card"><h2>求める反応</h2><div class="eqs ask" id="hess-ask"></div>
+          <div class="pick" id="hess-pick" role="group" aria-label="ΔH の予想" style="margin-top:10px"></div>
+          <div class="sum" id="hess-sum" aria-live="polite" style="margin-top:10px" hidden></div>
+          <p class="note">ヘスの法則：反応の途中の道すじが違っても、はじめと終わりの状態が同じなら、ΔH の合計は同じになる。</p>
+          <p class="note" id="hess-note"></p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="hess-sel" role="group" aria-label="例"></div>
+      <button class="btn primary" id="hess-play" type="button"></button>
+    </div>
+  </section>
+
+  <!-- ③ 結合エネルギー -->
+  <section class="panel" id="panel-bond">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-bond" viewBox="0 0 760 420" role="img" aria-label="結合を1本ずつ切って原子にし、つくり直すときのエネルギーの階段"></svg></div>
+      <div class="side">
+        <div class="card"><h2>結合エネルギー（kJ/mol）</h2><div class="readout" id="bond-val"></div></div>
+        <div class="card"><h2>計算</h2><div class="eqs" id="bond-calc" aria-live="polite"></div>
+          <p class="note">結合を切るにはエネルギーが必要で、結合ができるときは同じ大きさのエネルギーが出る。気体どうしの反応の ΔH は、この差から求められる。</p>
+          <p class="note">実際の反応は、すべての結合を先に切ってから進むわけではない。ヘスの法則により、どの道すじで考えても ΔH は同じになる。</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="bond-sel" role="group" aria-label="反応"></div>
+      <button class="btn primary" id="bond-play" type="button"></button>
+      <button class="btn" id="bond-all" type="button">最後まで</button>
+      <button class="btn" id="bond-reset" type="button">最初から</button>
+    </div>
+  </section>
+
+  <!-- ④ ボルン・ハーバーサイクル -->
+  <section class="panel" id="panel-born">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-born" viewBox="0 0 760 430" role="img" aria-label="単体から気体のイオンを経てイオン結晶ができるまでのエンタルピーの図"></svg></div>
+      <div class="side">
+        <div class="card"><h2>格子エネルギー</h2><div class="eqs" id="born-calc" aria-live="polite"></div></div>
+        <div class="card" id="born-cmp"><h2>比べる（kJ/mol）</h2><div class="bars" id="born-bars"></div></div>
+        <div class="card">
+          <p class="note">格子エネルギーは、イオン結晶 1 mol を、ばらばらの気体のイオンにするのに必要なエネルギー。直接は測りにくいので、ほかの値とヘスの法則から求める。</p>
+          <p class="note">電荷が大きいほど、またイオンが小さいほど、引力が強く、格子エネルギーは大きい。MgO は2価どうしなので、NaCl の約5倍になる。</p>
+          <p class="note" id="born-note"></p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="born-sel" role="group" aria-label="イオン結晶"></div>
+      <button class="btn primary" id="born-play" type="button"></button>
+      <button class="btn" id="born-all" type="button">最後まで</button>
+      <button class="btn" id="born-reset" type="button">最初から</button>
+    </div>
+  </section>
+  <!-- ⑤ 熱量の測定 -->
+  <section class="panel" id="panel-cal">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-cal" viewBox="0 0 760 420" role="img" aria-label="断熱容器での実験と、時間に対する温度のグラフ"></svg></div>
+      <div class="side">
+        <div class="card"><h2>計算</h2><div class="eqs" id="cal-calc" aria-live="polite"></div>
+          <p class="note">混ぜている間にも、熱は少しずつ外へ逃げる。だから、温度計の最高点は、熱が逃げなかったときの温度より低い。下がっていく直線を混ぜた時刻までのばすと、本当の温度変化 ΔT が読みとれる。</p>
+          <p class="note">水溶液の比熱を 4.2 J/(g・K)、溶解前の水溶液の密度を 1.0 g/mL とした。グラフは、溶解 −44.5 kJ/mol、中和 −56.5 kJ/mol から作った模型。</p>
+          <p class="note" id="cal-note"></p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="cal-sel" role="group" aria-label="実験"></div>
+      <div class="ctrl"><label><span id="cal-lab"></span> <span class="val" id="cal-val"></span></label><input type="range" id="cal-m" min="1" max="4" step="1" value="2" aria-label="量"></div>
+      <button class="btn primary" id="cal-play" type="button"></button>
+    </div>
+  </section>
+
+  <!-- ⑥ エントロピー -->
+  <section class="panel" id="panel-dis">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-dis" viewBox="0 0 760 420" role="img" aria-label="変化の前後での粒子の散らばり方"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="dis-name"></h2><div class="eqs" id="dis-eq"></div></div>
+        <div class="card"><h2>エントロピー変化 ΔS（発展・IB）</h2>
+          <div class="pick" id="dis-pick" role="group" aria-label="ΔS の予想"></div>
+          <div class="sum" id="dis-sum" aria-live="polite" style="margin-top:10px" hidden></div>
+          <p class="note">エントロピー S は、粒子やエネルギーの散らばりの度合いを表す。散らばりが大きくなる変化では ΔS ＞ 0、小さくなる変化では ΔS ＜ 0。</p>
+          <p class="note">気体は、固体や液体よりずっと大きく散らばっている。だから、気体の分子の数が増えるか減るかを見ると、ΔS の符号を予想しやすい。</p>
+          <p class="note" id="dis-note"></p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="dis-sel" role="group" aria-label="変化"></div>
+      <button class="btn primary" id="dis-play" type="button"></button>
+      <button class="btn" id="dis-stop" type="button" aria-pressed="false">一時停止</button>
+    </div>
+  </section>
+
+  <!-- ⑦ ギブズエネルギー -->
+  <section class="panel" id="panel-gib">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-gib" viewBox="0 0 760 420" role="img" aria-label="エンタルピーの効果とエントロピーの効果の力くらべ"></svg></div>
+      <div class="side">
+        <div class="card"><h2 id="gib-name"></h2><div class="eqs" id="gib-eq"></div></div>
+        <div class="card"><h2>ΔG ＝ ΔH − TΔS（発展・IB）</h2><span class="kind" id="gib-kind" aria-live="polite"></span>
+          <p class="note">ギブズエネルギー変化 ΔG が負なら、その変化は自然に進む。正なら、逆向きの変化が自然に進む。0 なら、つりあう（平衡）。</p>
+          <p class="note">ΔH が負だと進みやすく、ΔS が正だと進みやすい。温度 T が高いほど、TΔS の効果が大きくなる。</p>
+          <p class="note">「自然に進む」と「速く進む」は別。過酸化水素水は、ΔG が負でも、触媒がないとゆっくりしか分解しない。速さは活性化エネルギーで決まる（<a href="reaction-rate.html">反応速度と化学平衡</a>）。</p>
+          <p class="note" id="gib-note"></p>
+        </div>
+        <div class="card" id="gib-tab"><h2>自然に進む温度</h2><div class="gtab" id="gib-rows"></div></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="gib-sel" role="group" aria-label="変化"></div>
+      <div class="ctrl"><label>温度 T <span class="val" id="gib-val"></span></label><input type="range" id="gib-t" min="10" max="90" step="5" value="20" aria-label="温度"></div>
+    </div>
+  </section>
+</main>
+
+<script src="ui.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const lerp = (a, b, k) => a + (b - a) * k;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = v => { const k = clamp(v); return k * k * (3 - 2 * k); };
+const INK = '#172033', INK2 = '#526078', DEEP = '#173b75', EXO = '#dc2626', ENDO = '#1d4ed8', ASK = '#c2410c', LINE = '#334155';
+const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);          // 符号つきの値
+const par = v => v < 0 ? `(${sg(v)})` : `${v}`;                           // 計算式の中の値
+const hue = v => v < 0 ? EXO : ENDO;
+
+/* ---- SVG の部品 ---- */
+const COL = { H: ['#f1f5f9', INK], N: ['#3b82f6', '#fff'], Cl: ['#4ade80', INK] };
+const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(hex.slice(i, i + 2), 16), k > 0 ? 255 : 0, Math.abs(k))).toString(16).padStart(2, '0')).join('');
+$('defs').innerHTML = Object.entries(COL).map(([k, a]) => `<radialGradient id="a-${k}" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="${shade(a[0], .75)}"/><stop offset=".5" stop-color="${a[0]}"/><stop offset="1" stop-color="${shade(a[0], -.2)}"/></radialGradient>`).join('');
+let FK = 1;                                   // 小さい画面で文字だけ大きくする倍率
+const fitFont = svg => { const k = svg.clientWidth / svg.viewBox.baseVal.width; FK = k > 0 ? clamp(.72 / k, 1, 1.3) : 1; };
+const n1 = v => (+v).toFixed(1);
+const txt = (s, x, y, o = {}) => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${o.a || 'middle'}" font-size="${n1((o.size || 15) * (o.fix ? 1 : FK))}" font-weight="${o.w || 800}" fill="${o.fill || INK}" stroke="#fff" stroke-width="${o.sw ?? 4}" stroke-linejoin="round" paint-order="stroke" opacity="${(+(o.op ?? 1)).toFixed(2)}" pointer-events="none">${s}</text>`;
+const atom = (el, x, y, r) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${r}" fill="url(#a-${el})" stroke="${shade(COL[el][0], -.4)}" stroke-width="1.3"/>${txt(el, x, y + r * .3, { size: r * .86, fill: COL[el][1], sw: 0, fix: 1 })}`;
+const line = (x0, x1, y, col = LINE, w = 4, dash = '') => `<path d="M${n1(x0)} ${n1(y)}H${n1(x1)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`;
+/* 縦の矢印。k は伸びぐあい（0→1） */
+function varrow(x, y0, y1, col, k = 1, o = {}) {
+  if (k <= 0) return ''; const d = Math.sign(y1 - y0), e = y0 + (y1 - y0) * k, h = Math.min(13, Math.abs(e - y0) * .6), w = o.w || 5;
+  return `<path d="M${x} ${n1(y0)}V${n1(e - d * h)}" stroke="${col}" stroke-width="${w}" ${o.dash ? 'stroke-dasharray="7 5"' : ''}/><path d="M${x} ${n1(e)}l${n1(-h * .68)} ${n1(-d * h)}h${n1(h * 1.36)}z" fill="${col}"/>`;
+}
+const axis = (y0, y1) => `<path d="M34 ${y1}V${y0 + 10}" stroke="#94a3b8" stroke-width="3"/><path d="M34 ${y0}l-7 13h14z" fill="#94a3b8"/>` + `<text transform="translate(20 ${(y0 + y1) / 2}) rotate(-90)" text-anchor="middle" font-size="${n1(14 * FK)}" font-weight="800" fill="${INK2}">エンタルピー H</text>`;
+
+/* 段階を進める：to へ v が近づく */
+const ST = { ent: { v: 0, to: 0, sp: 2.4 }, hess: { v: 0, to: 0, sp: 1 }, bond: { v: 0, to: 0, sp: .8 }, born: { v: 0, to: 0, sp: 1 }, cal: { v: 0, to: 0, sp: 5 }, dis: { v: 0, to: 0, sp: 2.5 }, gib: { v: 0, to: 0, sp: 1 } };
+const at = (k, i) => ease(ST[k].v - i);        // i 番目の段階の進みぐあい
+const done = (k, i) => ST[k].v >= i;
+
+/* ===== ① エンタルピー図 =====
+   値は 25 ℃、1.013×10⁵ Pa での kJ/mol。NIST Chemistry WebBook の生成エンタルピーから計算して丸めた */
+const ENT = [
+  { l: 'メタンの燃焼', r: 'CH₄（気）＋ 2O₂（気）', p: s => `CO₂（気）＋ 2H₂O（${s}）`, h: [-891, -803], per: 'CH₄ 1 mol あたり', n: 'H₂O（気）が H₂O（液）になるときにも熱が出る。だから、液体の水ができるときのほうが、発熱量が大きい。' },
+  { l: '水素の燃焼', r: 'H₂（気）＋ ½O₂（気）', p: s => `H₂O（${s}）`, h: [-286, -242], per: 'H₂ 1 mol あたり', n: '液と気の差 44 kJ/mol は、25 ℃での水の蒸発エンタルピーにあたる。' },
+  { l: 'NH₄NO₃ の溶解', r: 'NH₄NO₃（固）＋ aq', p: () => 'NH₄NO₃ aq', h: [26], per: 'NH₄NO₃ 1 mol あたり', n: 'まわりの水から熱をもらうので、水溶液が冷たくなる。瞬間冷却パックに使われる。aq は多量の水を表す。' }];
+let eS = 0, eW = 0;
+function drawEnt() {
+  const m = ENT[eS], two = m.h.length > 1, H = m.h[two ? eW : 0], top = 84, k = at('ent', 0), exo = H < 0, y0 = exo ? top : 306, Y = h => exo ? top + 242 * h / m.h[0] : 306 - 190 * h / m.h[0], y1 = Y(H), c = hue(H); let g = axis(36, 388);
+  g += line(62, 282, y0) + txt(m.r, 62, y0 - 14, { a: 'start', size: 18 });
+  if (k > 0) g += line(282, 520, y0, '#94a3b8', 2, '5 5') + varrow(330, y0, lerp(y0, y1, k), c, 1, { w: 7 });
+  if (k > .9) {
+    g += line(290, 520, y1) + txt(m.p(eW ? '気' : '液'), 405, exo ? y1 + 27 : y1 - 14, { size: 18 }) + txt(`ΔH ＝ ${sg(H)}`, 348, (y0 + y1) / 2 + 2, { a: 'start', size: 27 / FK, fill: c }) + txt('kJ/mol', 348, (y0 + y1) / 2 + 26, { a: 'start', size: 15, fill: c });
+    if (two) { const o = 1 - eW, yo = Y(m.h[o]); g += line(290, 520, yo, '#94a3b8', 2, '3 4') + txt(`${o ? '気' : '液'}なら ${sg(m.h[o])}`, 406, o ? yo - 8 : yo + 17, { size: 13, fill: INK2 }); }
+  }
+  // まわり：熱が出入りすると、温度が変わる
+  const q = exo ? k : -k, tl = 250 - 92 * q * (exo ? 1 : .8);
+  g += `<rect x="588" y="60" width="156" height="318" rx="18" fill="${exo ? '#fff5f4' : '#f0f5ff'}" stroke="#d8e1ed" stroke-width="2"/>` + txt('まわり', 666, 92, { size: 18, fill: INK2, sw: 0 });
+  g += `<path d="M652 128a14 14 0 0 1 28 0V296a25 25 0 1 1 -28 0z" fill="#fff" stroke="#64748b" stroke-width="3"/><path d="M666 ${n1(tl)}V312" stroke="${EXO}" stroke-width="12"/><circle cx="666" cy="316" r="17" fill="${EXO}"/><path d="M684 250h12" stroke="#64748b" stroke-width="2"/>`;
+  if (k > 0) { const a = exo ? 530 : 602, b = exo ? 602 : 530, y = 214, d = Math.sign(b - a), e = lerp(a, b, k); g += `<path d="M${a} ${y}H${n1(e - d * 12)}" stroke="${c}" stroke-width="12"/><path d="M${n1(e + d * 8)} ${y}l${-d * 22} -17v34z" fill="${c}"/>` + txt('熱', 563, y - 24, { size: 20, fill: c }); }
+  if (k > .9) g += txt(exo ? '温度が上がる' : '温度が下がる', 666, 366, { size: 16, fill: c, sw: 0 });
+  $('fig-ent').innerHTML = g;
+}
+function textEnt() {
+  const m = ENT[eS], two = m.h.length > 1, H = m.h[two ? eW : 0], d = done('ent', 1), c = H < 0 ? 'exo' : 'endo';
+  $('ent-name').textContent = m.l; $('ent-kind').textContent = d ? (H < 0 ? '発熱反応（ΔH ＜ 0）' : '吸熱反応（ΔH ＞ 0）') : '熱は出る？ もらう？'; $('ent-kind').className = 'kind ' + (d ? c : '');
+  $('ent-eq').innerHTML = `<span>${m.r} → ${m.p(eW ? '気' : '液')}</span>` + (d ? `<span class="${c}"><small>${m.per}</small><b>ΔH ＝ ${sg(H)} kJ</b></span>` : '');
+  $('ent-note').textContent = d ? m.n : '';
+  $('ent-st').hidden = !two; $('ent-st').style.display = two ? '' : 'none';
+  [...$('ent-st').children].forEach((b, i) => b.setAttribute('aria-pressed', i === eW));
+  $('ent-play').textContent = ST.ent.to ? '↺ 最初から' : '▶ 反応させる';
+}
+
+/* ===== ② ヘスの法則 =====
+   L：3つの状態 [表示, エンタルピー]（はじめ・途中・終わり）　K：わかっている反応、Q：求める反応 [から, へ, 名前, 式]
+   x：矢印の位置。はじめ → 終わり の矢印だけ右に置く */
+const HESS = [
+  { l: 'CO の生成', L: [['C（黒鉛）＋ O₂', 0], ['CO ＋ ½O₂', -111], ['CO₂', -394]], K: [[0, 2, '炭素の燃焼', 'C ＋ O₂ → CO₂'], [1, 2, 'CO の燃焼', 'CO ＋ ½O₂ → CO₂']], Q: [0, 1, 'C ＋ ½O₂ → CO'], pick: [-677, -111, 111], calc: '(−394) − (−283) ＝ −111',
+    n: '炭素を燃やして CO だけを作ることは難しく、この ΔH は直接測りにくい。燃焼の ΔH は正確に測れるので、差から求める。' },
+  { l: 'NaOH と塩酸', L: [['NaOH（固）＋ HCl aq', 0], ['NaOH aq ＋ HCl aq', -44.5], ['NaCl aq ＋ H₂O', -101]], K: [[0, 1, 'NaOH の溶解', 'NaOH（固）＋ aq → NaOH aq'], [1, 2, '中和', 'NaOH aq ＋ HCl aq → NaCl aq ＋ H₂O']], Q: [0, 2, 'NaOH（固）＋ HCl aq → NaCl aq ＋ H₂O'], pick: [-101, -12, 101], calc: '(−44.5) ＋ (−56.5) ＝ −101',
+    n: '固体の NaOH を塩酸に入れると、溶解と中和が続けて起こる。実験で、3つの ΔH の関係を確かめられる。' },
+  { l: 'CH₄ の生成', L: [['C（黒鉛）＋ 2H₂ ＋ 2O₂', 0], ['CH₄ ＋ 2O₂', -75], ['CO₂ ＋ 2H₂O（液）', -966]], K: [[0, 2, '炭素 1 mol と水素 2 mol の燃焼', '(−394) ＋ 2×(−286)'], [1, 2, 'メタンの燃焼', 'CH₄ ＋ 2O₂ → CO₂ ＋ 2H₂O（液）']], Q: [0, 1, 'C（黒鉛）＋ 2H₂ → CH₄'], pick: [75, -1857, -75], calc: '(−966) − (−891) ＝ −75',
+    n: '反応式を2倍したら、ΔH も2倍にする。水素 2 mol の燃焼は、−286 の2倍で計算する。' }];
+let hS = 0, hP = null;
+const dH = (m, a) => +(m.L[a[1]][1] - m.L[a[0]][1]).toFixed(1);
+function drawHess() {
+  const m = HESS[hS], Y = h => 74 + 282 * h / m.L[2][1]; let g = axis(30, 392);
+  m.L.forEach(([s, h], i) => { g += line(66, i === 1 ? 520 : 716, Y(h)) + txt(s, 74, i === 0 ? Y(h) - 13 : Y(h) + 25, { a: 'start', size: 18 }); });
+  const X = a => a[0] === 0 && a[1] === 2 ? 600 : 420;
+  const put = (a, k, col, lab, o) => { if (k <= 0) return; const y0 = Y(m.L[a[0]][1]), y1 = Y(m.L[a[1]][1]); g += varrow(X(a), y0 + 3, y1 - 3, col, k, o); if (k > .8) g += txt(lab, X(a) + 16, y1 - y0 < 40 ? y0 - 14 : (y0 + y1) / 2 + 9, { a: 'start', size: 25, fill: col }); };
+  m.K.forEach((a, i) => put(a, at('hess', i), EXO, sg(dH(m, a))));
+  if (done('hess', 2)) { const k = done('hess', 3); put(m.Q, 1, ASK, k ? sg(dH(m, m.Q)) : '？', { dash: !k }); }
+  g += txt('単位：kJ', 716, 410, { a: 'end', size: 13, fill: INK2 });
+  $('fig-hess').innerHTML = g;
+}
+function textHess() {
+  const m = HESS[hS], v = ST.hess.v, n = Math.floor(v + 1e-6), d = n >= 3, ans = dH(m, m.Q);
+  $('hess-known').innerHTML = m.K.map((a, i) => `<span style="${i < ST.hess.to ? '' : 'opacity:.5'}"><small>${a[2]}</small>${a[3]}<br><b class="exo">ΔH ＝ ${sg(dH(m, a))} kJ</b></span>`).join('');
+  $('hess-ask').innerHTML = `<span>${m.Q[2]}<br><b>ΔH ＝ ${d ? sg(ans) + ' kJ' : '？'}</b></span>`;
+  $('hess-pick').innerHTML = m.pick.map(p => { const ok = d && p === ans, ng = d && p === hP && !ok; return `<button type="button" data-p="${p}" aria-pressed="${p === hP}" class="${ok ? 'ok' : ng ? 'ng' : ''}" ${n < 2 || ST.hess.to > 2 ? 'disabled' : ''}>${d && hP !== null && p === hP ? (ok ? '○ ' : '× ') : ''}${sg(p)}</button>`; }).join('');
+  $('hess-sum').hidden = !d; $('hess-sum').textContent = d ? m.calc : ''; $('hess-note').textContent = d ? m.n : '';
+  $('hess-play').textContent = ['▶ 1つ目の矢印', '▶ 2つ目の矢印', '▶ 確かめる', '↺ 最初から'][ST.hess.to];
+}
+
+/* ===== ③ 結合エネルギー =====
+   atoms：[元素, はじめ, ばらばら, 生成物]　cut／make：[原子, 原子, 結合の本数, 名前]（1段階に1組ずつ） */
+const BE = { 'H–H': 436, 'Cl–Cl': 243, 'H–Cl': 432, 'N≡N': 945, 'N–H': 391 };
+const BOND = [
+  { l: 'H₂ ＋ Cl₂ → 2HCl', atoms: [['H', [220, 48], [200, 42], [330, 44]], ['H', [220, 104], [200, 110], [330, 110]], ['Cl', [480, 44], [500, 40], [398, 44]], ['Cl', [480, 110], [500, 114], [398, 110]]],
+    cut: [[0, 1, 1, 'H–H'], [2, 3, 1, 'Cl–Cl']], make: [[0, 2, 1, 'H–Cl'], [1, 3, 1, 'H–Cl']], lab: ['H₂ ＋ Cl₂', '2H ＋ 2Cl', '2HCl'], cutS: '436 ＋ 243', makeS: '432 × 2' },
+  { l: 'N₂ ＋ 3H₂ → 2NH₃', atoms: [['N', [130, 46], [250, 76], [250, 76]], ['N', [130, 106], [560, 76], [560, 76]],
+      ...[0, 1, 2].flatMap(j => { const a = [150, 270, 30][j] * Math.PI / 180, b = [150, 270, 30][j] * Math.PI / 180, x = 345 + j * 60; return [['H', [x, 50], [x, 32], [250 + 50 * Math.cos(a), 76 + 50 * Math.sin(a) * (j === 1 ? .98 : 1)]], ['H', [x, 104], [x, 122], [560 + 50 * Math.cos(b), 76 + 50 * Math.sin(b) * (j === 1 ? .98 : 1)]]]; })],
+    cut: [[0, 1, 3, 'N≡N'], [2, 3, 1, 'H–H'], [4, 5, 1, 'H–H'], [6, 7, 1, 'H–H']], make: [[0, 2, 1, 'N–H'], [0, 4, 1, 'N–H'], [0, 6, 1, 'N–H'], [1, 3, 1, 'N–H'], [1, 5, 1, 'N–H'], [1, 7, 1, 'N–H']], lab: ['N₂ ＋ 3H₂', '2N ＋ 6H', '2NH₃'], cutS: '945 ＋ 436 × 3', makeS: '391 × 6' }];
+let bS = 0;
+const bSteps = m => [...m.cut.map(b => BE[b[3]]), ...m.make.map(b => -BE[b[3]])];
+const sumOf = a => a.reduce((s, v) => s + v, 0);
+function drawBond() {
+  const m = BOND[bS], S = bSteps(m), N = S.length, nc = m.cut.length, v = ST.bond.v; let g = '';
+  const p = m.atoms.map(([, a, b, c], i) => { const ci = m.cut.findIndex(t => t[0] === i || t[1] === i), mi = m.make.findIndex(t => t[1] === i), q = at('bond', ci), r = at('bond', nc + (mi < 0 ? m.make.findIndex(t => t[0] === i) : mi)); return [0, 1].map(d => lerp(lerp(a[d], b[d], q), c[d], r)); });
+  const bar = ([a, b, n], op) => { const [x0, y0] = p[a], [x1, y1] = p[b], L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = -(y1 - y0) / L, uy = (x1 - x0) / L; return Array.from({ length: n }, (_, i) => { const o = (i - (n - 1) / 2) * 8; return `<path d="M${n1(x0 + ux * o)} ${n1(y0 + uy * o)}L${n1(x1 + ux * o)} ${n1(y1 + uy * o)}" stroke="#475569" stroke-width="5" opacity="${op.toFixed(2)}"/>`; }).join(''); };
+  m.cut.forEach((t, i) => { const o = 1 - at('bond', i) * 1.6; if (o > 0) g += bar(t, clamp(o)); });
+  m.make.forEach((t, i) => { const o = at('bond', nc + i); if (o > .6) g += bar(t, clamp((o - .6) * 2.5)); });
+  m.atoms.forEach(([el], i) => { g += atom(el, ...p[i], el === 'H' ? 16 : el === 'N' ? 22 : 25); });
+  // エネルギーの階段
+  const top = sumOf(S.slice(0, nc)), end = sumOf(S), y0 = 342, Y = e => e >= 0 ? y0 - 154 * e / top : y0 + 154 * -e / top, xs = 70, w = (620 - xs) / (N + 1); let e = 0;
+  g += `<path d="M34 400V182" stroke="#94a3b8" stroke-width="3"/><path d="M34 172l-7 13h14z" fill="#94a3b8"/><text transform="translate(20 290) rotate(-90)" text-anchor="middle" font-size="${n1(14 * FK)}" font-weight="800" fill="${INK2}">エンタルピー H</text>`;
+  g += line(xs, xs + w, y0) + txt(m.lab[0], xs, y0 + 24, { a: 'start', size: 17 });
+  S.forEach((s, i) => { const k = at('bond', i); if (k <= 0) return; const x = xs + (i + 1) * w, a = Y(e), b = Y(e + s); g += varrow(x, a, b, s > 0 ? ENDO : EXO, k, { w: 5 }); if (k > .9) { g += line(x, x + w, b); if (N < 6) g += txt(sg(s), x + 10, (a + b) / 2 + (Math.abs((a + b) / 2 - y0) < 16 ? -12 : 6), { a: 'start', size: 19, fill: s > 0 ? ENDO : EXO }); } e += s; });
+  if (v >= nc) g += txt(m.lab[1], xs + (nc + .5) * w, Y(top) - 12, { size: 17 });
+  if (v >= N) { const x = 660; g += line(xs + w, 700, y0, '#94a3b8', 2, '5 5') + line(xs + N * w, 700, Y(end)) + txt(m.lab[2], xs + (N + .4) * w, Y(end) + 24, { size: 17 }) + varrow(x, y0, Y(end), ASK, 1, { w: 6 }) + txt(`ΔH ＝ ${sg(end)}`, 752, y0 - 12, { a: 'end', size: 22 / FK, fill: ASK }); }
+  $('fig-bond').innerHTML = g;
+}
+function textBond() {
+  const m = BOND[bS], S = bSteps(m), nc = m.cut.length, n = Math.floor(ST.bond.v + 1e-6), t = ST.bond.to, a = sumOf(S.slice(0, nc)), b = -sumOf(S.slice(nc));
+  $('bond-val').innerHTML = [...new Set([...m.cut, ...m.make].map(x => x[3]))].map(s => `<span class="k">${s}</span><span class="v">${BE[s]}</span>`).join('');
+  $('bond-calc').innerHTML = `<span class="endo"><small>切る（エネルギーが必要）</small>${n >= nc ? `${m.cutS} ＝ <b>${a}</b>` : '？'}</span><span class="exo"><small>つくる（エネルギーが出る）</small>${n >= S.length ? `${m.makeS} ＝ <b>${b}</b>` : '？'}</span>` + (n >= S.length ? `<span class="ask"><small>ΔH ＝ 切る − つくる</small><b>${a} − ${b} ＝ ${sg(a - b)} kJ</b></span>` : '');
+  $('bond-play').textContent = t < nc ? '▶ 結合を1本切る' : '▶ 結合を1本つくる'; $('bond-play').disabled = $('bond-all').disabled = t >= S.length; $('bond-reset').disabled = !t;
+}
+
+/* ===== ④ ボルン・ハーバーサイクル =====
+   up：[名前, ΔH, 変化したあとの状態]。最後に 格子エネルギー ＝ 合計 − 生成エンタルピー */
+const BORN = [
+  { f: 'NaCl', z: '1価と1価', dHf: -411, el: 'Na（固）＋½Cl₂', up: [['昇華', 107, 'Na（気）＋½Cl₂'], ['イオン化', 496, 'Na⁺＋e⁻＋½Cl₂'], ['結合を切る', 121, 'Na⁺＋e⁻＋Cl'], ['電子親和力', -349, 'Na⁺＋Cl⁻']], n: 'Cl の電子親和力は 349 kJ/mol。電子を受け取るときに、その分のエネルギーが出る。' },
+  { f: 'KCl', z: '1価と1価', dHf: -437, el: 'K（固）＋½Cl₂', up: [['昇華', 89, 'K（気）＋½Cl₂'], ['イオン化', 419, 'K⁺＋e⁻＋½Cl₂'], ['結合を切る', 121, 'K⁺＋e⁻＋Cl'], ['電子親和力', -349, 'K⁺＋Cl⁻']], n: 'K⁺ は Na⁺ より大きい。イオンどうしの距離が長くなり、格子エネルギーは NaCl より小さい。' },
+  { f: 'MgO', z: '2価と2価', dHf: -602, el: 'Mg（固）＋½O₂', up: [['昇華', 147, 'Mg（気）＋½O₂'], ['イオン化 738＋1451', 2189, 'Mg²⁺＋2e⁻＋½O₂'], ['結合を切る', 249, 'Mg²⁺＋2e⁻＋O'], ['電子を2個 −141＋753', 612, 'Mg²⁺＋O²⁻']], n: 'O が2個目の電子を受け取るときは、O⁻ と反発するので、エネルギーが必要になる（＋753）。この値は直接測れず、資料によって少し違う。' }];
+let nS = 0; const seen = new Set();
+const lattice = m => sumOf(m.up.map(u => u[1])) - m.dHf;
+function drawBorn() {
+  FK = 1;                                     // 段が混みあうので、小さい画面でも文字を大きくしない
+  const m = BORN[nS], lv = [0]; m.up.forEach(u => lv.push(lv.at(-1) + u[1]));
+  const hi = Math.max(...lv), Y = h => 46 + 340 * (hi - h) / (hi - m.dHf), xa = [190, 318, 456, 582], x0 = 66, xl = 706; let g = axis(18, 412);
+  const nm = (s, x, y) => txt(s, x, y, { a: 'start', size: 13.5 });
+  g += line(x0, xa[0], Y(0)) + nm(m.el, x0 + 2, Y(0) - 9) + line(x0, 730, Y(m.dHf)) + txt(`${m.f}（固）`, 380, Y(m.dHf) + 26, { size: 19 });
+  g += varrow(92, Y(0), Y(m.dHf), EXO, 1) + txt(sg(m.dHf), 106, (Y(0) + Y(m.dHf)) / 2 + 4, { a: 'start', size: 20, fill: EXO }) + txt('生成', Y(m.dHf) - Y(0) < 60 ? 164 : 106, (Y(0) + Y(m.dHf)) / 2 + (Y(m.dHf) - Y(0) < 60 ? 4 : 22), { a: 'start', size: 13, fill: EXO });
+  m.up.forEach(([name, h, s], i) => {
+    const k = at('born', i); if (k <= 0) return; const a = Y(lv[i]), b = Y(lv[i + 1]), x = xa[i], c = hue(h); g += varrow(x, a, b, c, k); if (k < .9) return;
+    const xe = i < 3 ? xa[i + 1] : 730; g += line(x, xe, b) + nm(s, x + (h < 0 ? 13 : 6), b - 9);
+    // 値は矢印の右。上向きは新しい段の下、下向きは新しい段の上に空きがある
+    const yy = h > 0 ? Math.max(b + 22, (a + b) / 2) : (a + b) / 2 - 8; g += txt(sg(h), x + 12, yy, { a: 'start', size: 19, fill: c }) + name.split(' ').map((t, j) => txt(t, x + 12, yy + 17 + j * 16 * FK, { a: 'start', size: 12.5, fill: c })).join('');
+  });
+  const k = at('born', 4); if (k > 0) { const a = Y(lv[4]), b = Y(m.dHf), q = done('born', 5); g += varrow(xl, a, b, ASK, k, { w: 6, dash: !q }); if (k > .9) g += txt(q ? sg(-lattice(m)) : '？', xl - 14, (a + b) / 2, { a: 'end', size: 25, fill: ASK }) + txt('気体のイオンから結晶へ', xl - 14, (a + b) / 2 + 20, { a: 'end', size: 13, fill: ASK }); }
+  $('fig-born').innerHTML = g;
+}
+function textBorn() {
+  const m = BORN[nS], d = done('born', 5), up = m.up.map(u => u[1]); if (d) seen.add(nS);
+  $('born-calc').innerHTML = `<span><small>格子エネルギー ＝（上り下りの合計）− 生成エンタルピー</small></span>` + (d ? `<span>${up.map((u, i) => (i ? (u < 0 ? ' − ' : ' ＋ ') : '') + Math.abs(u)).join('')} ＝ ${sumOf(up)}</span><span>${sumOf(up)} − ${par(m.dHf)}</span><span class="ask"><b class="kind">${lattice(m)} kJ/mol</b></span>` : '<span class="ask"><b class="kind">？</b></span>');
+  const mx = Math.max(...BORN.map(lattice)); $('born-cmp').hidden = !seen.size;
+  $('born-bars').innerHTML = BORN.map((b, i) => seen.has(i) ? `<span>${b.f}</span><i style="width:${(lattice(b) / mx * 100).toFixed(1)}%"></i><em>${lattice(b)}</em>` : '').join('');
+  $('born-note').textContent = d ? m.n + ' 値は、1の位に丸めて計算した。' : '';
+  const t = ST.born.to; $('born-play').textContent = t < 4 ? '▶ ' + m.up[t][0].split(' ')[0] : '▶ 結晶にする'; $('born-play').disabled = $('born-all').disabled = t >= 5; $('born-reset').disabled = !t;
+}
+
+/* ===== ⑤ 熱量の測定 =====
+   グラフは模型：T ＝ 20 ＋（ΔT − 逃げた分）×（溶けた割合）。逃げた分が時間に比例するので、直線をのばすと、ちょうど ΔT になる */
+const CAL = [
+  { l: 'NaOH の溶解', lab: 'NaOH', u: ' g', min: 1, max: 4, step: 1, v: 2, top: 12, h: 44.5, n: m => m / 40, w: m => 100 + m, pour: 'NaOH', cup: m => ['水 100 g', `NaOH ${m} g`], nd: 3, note: '物質量は、NaOH ＝ 40 として求めた。溶ける NaOH が多いほど、温度変化も大きい。' },
+  { l: '塩酸と NaOH aq の中和', lab: 'それぞれの体積', u: ' mL', min: 40, max: 100, step: 10, v: 50, top: 9, h: 56.5, n: v => v / 1000, w: v => 2 * v, pour: 'NaOH aq', cup: v => [`1.0 mol/L 塩酸 ${v} mL`, `1.0 mol/L NaOH aq ${v} mL`], nd: 3, note: '量を2倍にすると、出る熱も、温まる水溶液も2倍になる。だから、温度変化は変わらない。' }];
+let cS = 0;
+function calData() {
+  const c = CAL[cS], x = +$('cal-m').value, n = c.n(x), w = c.w(x), dT = c.h * n * 1000 / (4.2 * w), T = t => t <= 0 ? 20 : 20 + dT * (1 - .035 * t) * (1 - Math.exp(-t / .6));
+  let pk = 0, tp = 0; for (let t = 0; t <= 10; t += .05) if (T(t) > pk) { pk = T(t); tp = t; }
+  const r = d => { const q = 4.2 * w * d / 1000; return { d: d.toFixed(1), q: q.toFixed(2), h: Math.round(+q.toFixed(2) / n) }; };
+  return { c, x, n, w, dT, T, tp, ext: r(+dT.toFixed(1)), peak: r(+(pk - 20).toFixed(1)) };
+}
+function drawCal() {
+  const D = calData(), { c, x, T } = D, v = ST.cal.v, t = -1 + 11 * clamp(v), k2 = at('cal', 1), on = v > 0, now = on ? T(t) : 20; let g = '';
+  // 左：断熱容器。入れたものは、混ぜたあとで水溶液になる
+  const [a, b] = c.cup(x), mix = clamp(t / .6), hot = clamp((now - 20) / 10);
+  g += `<path d="M58 170V344a18 18 0 0 0 18 18H202a18 18 0 0 0 18 -18V170z" fill="#f8fafc" stroke="#94a3b8" stroke-width="9"/><path d="M63 226H215V344a13 13 0 0 1 -13 13H76a13 13 0 0 1 -13 -13z" fill="#d3e6fd"/><path d="M63 226H215V344a13 13 0 0 1 -13 13H76a13 13 0 0 1 -13 -13z" fill="${EXO}" opacity="${(hot * .3).toFixed(2)}"/>`;
+  g += `<rect x="48" y="160" width="182" height="13" rx="5" fill="#94a3b8"/><rect x="168" y="62" width="14" height="250" rx="7" fill="#fff" stroke="#64748b" stroke-width="2"/><circle cx="175" cy="314" r="11" fill="${EXO}" stroke="#64748b" stroke-width="2"/><path d="M175 312V${n1(252 - 130 * (now - 20) / c.top)}" stroke="${EXO}" stroke-width="6"/>`;
+  g += txt(now.toFixed(1) + ' ℃', 175, 46, { size: 19, fill: EXO });
+  if (cS === 0) for (let i = 0; i < 2 * x; i++) { const o = 1 - mix; if (o > 0) g += `<circle cx="${84 + (i % 4) * 17}" cy="${n1(lerp(132, 340, ease(clamp(t + 1))) - (i >> 2) * 15)}" r="7" fill="#fff" stroke="#64748b" stroke-width="2" opacity="${o.toFixed(2)}"/>`; }
+  g += txt(a, 139, 386, { size: 14.5 / FK, fill: INK2 }) + txt('＋ ' + b, 139, 406, { size: 14.5 / FK, fill: INK2 });
+  // 右：温度のグラフ
+  const X = m => 352 + 33 * (m + 1), Y = d => 344 - 284 * (d - 20) / c.top;
+  for (let d = 20; d <= 20 + c.top; d += 2) g += `<path d="M352 ${n1(Y(d))}H726" stroke="#e2e8f0" stroke-width="1.5"/>` + txt(d, 342, Y(d) + 5, { a: 'end', size: 13, fill: INK2, w: 700 });
+  for (let m = 0; m <= 10; m += 2) g += txt(m, X(m), 366, { size: 13, fill: INK2, w: 700 });
+  g += `<path d="M352 48V344H732" fill="none" stroke="#64748b" stroke-width="2.5"/>` + txt('温度（℃）', 352, 36, { size: 14, fill: INK2 }) + txt('時間（分）', 726, 390, { a: 'end', size: 14, fill: INK2 }) + txt('▲ 混ぜる', X(0), 388, { size: 13, fill: INK2 });
+  if (on) { let p = ''; for (let m = -1; m <= t + 1e-6; m += .08) p += `${p ? 'L' : 'M'}${n1(X(m))} ${n1(Y(T(m)))}`; g += `<path d="${p}L${n1(X(t))} ${n1(Y(now))}" fill="none" stroke="${EXO}" stroke-width="4" stroke-linejoin="round"/><circle cx="${n1(X(t))}" cy="${n1(Y(now))}" r="6" fill="${EXO}"/>`; }
+  if (v >= 1) { const px = X(D.tp), py = Y(20 + +D.peak.d); g += `<path d="M${n1(px)} ${n1(py)}V344" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 4"/>` + txt(`最高点 ＋${D.peak.d} K`, px + 12, lerp(py, 344, .45), { a: 'start', size: 15, fill: INK2 }); }
+  if (k2 > 0) {
+    const e = lerp(10, 0, k2), ln = m => 20 + D.dT * (1 - .035 * m); g += `<path d="M${X(10)} ${n1(Y(ln(10)))}L${n1(X(e))} ${n1(Y(ln(e)))}" stroke="${ASK}" stroke-width="3" stroke-dasharray="8 5"/>`;
+    if (k2 > .95) g += varrow(X(0), 344, Y(20 + D.dT), ASK, 1, { w: 4 }) + txt(`ΔT ＝ ${D.ext.d} K`, X(0) + 10, Y(20 + D.dT) - 14, { a: 'start', size: 21, fill: ASK });
+  }
+  $('fig-cal').innerHTML = g;
+}
+function textCal() {
+  const D = calData(), n = Math.floor(ST.cal.v + 1e-6), t = ST.cal.to, mol = D.n.toFixed(D.c.nd);
+  $('cal-lab').textContent = D.c.lab; $('cal-val').textContent = D.x + D.c.u;
+  const calc = (r, w) => `<span class="${w}"><small>${w ? 'のばした直線で読むと' : '最高点で読むと'}</small>q ＝ 4.2 × ${D.w} × ${r.d} ＝ ${Math.round(r.q * 1000) >= 1000 ? r.q + ' kJ' : Math.round(r.q * 1000) + ' J'}<br>${r.q} ÷ ${mol} ≒ ${r.h}<br><b>ΔH ≒ −${r.h} kJ/mol</b></span>`;
+  $('cal-calc').innerHTML = `<span><small>熱量</small>q ＝ 比熱 × 質量 × ΔT</span>` + (n >= 1 ? calc(D.peak, '') : '') + (n >= 2 ? calc(D.ext, 'ask') : '');
+  $('cal-note').textContent = D.c.note + ' q は kJ になおして計算した。'; $('cal-play').textContent = ['▶ 混ぜる', '▶ 直線をのばす', '↺ 最初から'][t];
+}
+function calRange() { const c = CAL[cS], r = $('cal-m'); r.min = c.min; r.max = c.max; r.step = c.step; r.value = c.v; r.dispatchEvent(new Event('input', { bubbles: true })); }
+
+/* ===== ⑥ エントロピー =====
+   粒子の位置は時刻の関数。変化の前と後の位置を k（0→1）でつなぐ */
+const DIS = [
+  { l: '氷の融解', eq: 'H₂O（固）→ H₂O（液）', s: 1, why: '規則正しい並びがくずれ、動きまわる', n: '図の粒1個が H₂O 分子1個。本物の氷はすき間の多い並び方をしている。' },
+  { l: '水の蒸発', eq: 'H₂O（液）→ H₂O（気）', s: 1, why: '気体になり、空間全体に広がる', n: '液体から気体への変化では、固体から液体への変化より、ずっと大きく散らばる。' },
+  { l: '気体の混合', eq: 'N₂ と O₂ が混ざる', s: 1, why: 'それぞれの気体が、広い空間に広がる', n: '熱の出入りがほとんどなくても、気体は自然に混ざる。反対に、自然に分かれることはない。' },
+  { l: 'NH₃ の生成', eq: 'N₂（気）＋ 3H₂（気）→ 2NH₃（気）', s: -1, why: '気体の分子の数が半分に減る', n: '原子の数は変わらず、分子の数が半分になる。' }];
+let dS = 0, dP = 0, clk = 0, stop = false;
+const BX = [130, 46, 630, 376];
+const hash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7 + 7.3) * 43758.5453; return v - Math.floor(v); };
+const tri = (a, b, p) => { const w = b - a, m = ((p % (2 * w)) + 2 * w) % (2 * w); return a + (m < w ? m : 2 * w - m); };     // 壁ではね返る動き
+const fly = (i, x0, y0, x1, y1, sp) => { const an = hash(i, 1) * 6.283, v = sp * (.75 + .5 * hash(i, 2)); return [tri(x0, x1, (i * .618 + .13) % 1 * (x1 - x0) * 2 + v * Math.cos(an) * clk), tri(y0, y1, (i * .7549 + .3) % 1 * (y1 - y0) * 2 + v * Math.sin(an) * clk)]; };
+const ball = (x, y, r, f, c) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${r}" fill="${f}" stroke="${c}" stroke-width="2"/>`;
+const mixp = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+const solidP = i => [BX[0] + 152 + (i % 6) * 39 + 1.6 * Math.sin(clk * 9 + i * 2), BX[3] - 22 - Math.floor(i / 6) * 39 + 1.6 * Math.cos(clk * 8 + i * 3)];
+const liquidP = i => [BX[0] + 36 + (i % 8) * 61 + 24 * (hash(i, 5) - .5) + 13 * Math.sin(clk * (1 + hash(i, 6)) + i * 2), BX[3] - 24 - Math.floor(i / 8) * 42 + 8 * Math.sin(clk * (1.1 + hash(i, 7)) + i * 5)];
+function drawDis() {
+  const k = at('dis', 0), [x0, y0, x1, y1] = BX; let g = `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="4"/>`;
+  if (dS < 2) for (let i = 0; i < 24; i++) { const p = dS ? mixp(liquidP(i), fly(i, x0 + 20, y0 + 20, x1 - 20, y1 - 20, 130), k) : mixp(solidP(i), liquidP(i), k); g += ball(...p, 15, '#bfdbfe', '#1d4ed8'); }
+  if (dS === 2) { const m = (x0 + x1) / 2; for (let i = 0; i < 28; i++) { const L = i < 14, a = fly(i, L ? x0 + 17 : m + 17, y0 + 17, L ? m - 17 : x1 - 17, y1 - 17, 90), b = fly(i, x0 + 17, y0 + 17, x1 - 17, y1 - 17, 90); g += ball(...mixp(a, b, k), 12, L ? '#93c5fd' : '#fca5a5', L ? '#1d4ed8' : '#b91c1c'); } if (k < .3) g += `<path d="M${m} ${y0}V${n1(lerp(y1, y0, clamp(k / .3)))}" stroke="#64748b" stroke-width="6"/>`; g += txt('N₂', x0 + 60, y1 + 26, { size: 17, fill: ENDO }) + txt('O₂', x1 - 60, y1 + 26, { size: 17, fill: EXO }); }
+  if (dS === 3) {
+    const at2 = (c, an, r) => [c[0] + r * Math.cos(an), c[1] + r * Math.sin(an)], spin = i => hash(i, 8) * 6.28 + clk * (hash(i, 9) - .5) * 2, M = i => fly(i, x0 + 32, y0 + 32, x1 - 32, y1 - 32, 90), P = i => fly(40 + i, x0 + 34, y0 + 34, x1 - 34, y1 - 34, 90), hs = [], ns = [];
+    for (let i = 0; i < 24; i++) { const mol = 4 + (i >> 1), q = i % 3; hs.push(mixp(at2(M(mol), spin(mol) + (i % 2) * Math.PI, 9), at2(P(Math.floor(i / 3)), spin(40 + Math.floor(i / 3)) + q * 2.094, 21), k)); }
+    for (let i = 0; i < 8; i++) { const mol = i >> 1; ns.push(mixp(at2(M(mol), spin(mol) + (i % 2) * Math.PI, 11), P(i), k)); }
+    hs.forEach(p => { g += ball(...p, 9, '#f8fafc', '#64748b'); }); ns.forEach(p => { g += ball(...p, 14, '#3b82f6', '#1e3a8a'); });
+    g += txt(`気体の分子 ${k > .95 ? 8 : 16}個`, (x0 + x1) / 2, y1 + 28, { size: 19, fill: DEEP });
+  }
+  const lab = [['氷', '水'], ['水', '水蒸気'], ['仕切りあり', '混ざった気体'], ['N₂ と 3H₂', 'NH₃']][dS]; g += txt(k < .5 ? lab[0] : lab[1], (x0 + x1) / 2, 32, { size: 20 });
+  $('fig-dis').innerHTML = g;
+}
+function textDis() {
+  const m = DIS[dS], d = done('dis', 1);
+  $('dis-name').textContent = m.l; $('dis-eq').innerHTML = `<span>${m.eq}</span>`;
+  $('dis-pick').innerHTML = [1, -1].map(p => { const ok = d && p === m.s, ng = d && p === dP && !ok; return `<button type="button" data-p="${p}" aria-pressed="${p === dP}" class="${ok ? 'ok' : ng ? 'ng' : ''}" ${ST.dis.to ? 'disabled' : ''}>${d && p === dP ? (ok ? '○ ' : '× ') : ''}${p > 0 ? '正（ΔS ＞ 0）' : '負（ΔS ＜ 0）'}</button>`; }).join('');
+  $('dis-sum').hidden = !d; $('dis-sum').textContent = d ? m.why : ''; $('dis-note').textContent = d ? m.n : '';
+  $('dis-play').textContent = ST.dis.to ? '↺ 最初から' : '▶ 変化させる';
+}
+
+/* ===== ⑦ ギブズエネルギー =====
+   矢印の長さ：ΔH は一定、TΔS は温度に比例。右向き＝自然に進む向きにはたらく。50 で、ちょうど等しくなる */
+const GIB = [
+  { l: 'H₂O₂ の分解', eq: '2H₂O₂（液）→ 2H₂O（液）＋ O₂（気）', h: -1, s: 1 },
+  { l: '水の凝固', eq: 'H₂O（液）→ H₂O（固）', h: -1, s: -1, c: '0 ℃' },
+  { l: '氷の融解', eq: 'H₂O（固）→ H₂O（液）', h: 1, s: 1, c: '0 ℃' },
+  { l: 'CaCO₃ の分解', eq: 'CaCO₃（固）→ CaO（固）＋ CO₂（気）', h: 1, s: 1, c: '約 900 ℃', n: '約 900 ℃ は、CO₂ の圧力が大気圧と等しくなる温度。' },
+  { l: 'O₃ の生成', eq: '3O₂（気）→ 2O₃（気）', h: 1, s: -1, n: 'オゾンは、放電や紫外線のエネルギーを与えると生じる。' }];
+const WHEN = [[-1, 1, 'いつでも進む'], [-1, -1, '低温で進む'], [1, 1, '高温で進む'], [1, -1, '進まない']];
+let gS = 0; const gSeen = new Set();
+const SC = '#15803d', gT = () => +$('gib-t').value;
+const gF = () => { const m = GIB[gS], a = -m.h * 84, b = m.s * 84 * gT() / 50; return [a, b, a + b]; };      // 右向きを正とする
+function harrow(x0, x1, y, col, w) { const L = Math.abs(x1 - x0), d = Math.sign(x1 - x0), h = Math.min(L, w * 1.5); return L < 1 ? '' : `<path d="M${n1(x0)} ${y}H${n1(x1 - d * h * .9)}" stroke="${col}" stroke-width="${w}"/><path d="M${n1(x1)} ${y}l${n1(-d * h)} ${-w * 1.1}v${w * 2.2}z" fill="${col}"/>`; }
+function drawGib() {
+  const m = GIB[gS], [a, b, c] = gF(), X = 470; let g = `<rect x="205" y="30" width="${X - 205}" height="316" rx="14" fill="#f1f5f9"/><rect x="${X}" y="30" width="265" height="316" rx="14" fill="#ecfdf3"/>`;
+  g += txt('進まない ←', 337, 62, { size: 19, fill: INK2, sw: 0 }) + txt('→ 自然に進む', 602, 62, { size: 19, fill: SC, sw: 0 });
+  const row = (y, s, t, v, col, w) => txt(s, 24, y - 2, { a: 'start', size: 21, fill: col }) + txt(t, 24, y + 20, { a: 'start', size: 14, fill: INK2 }) + harrow(X, X + v, y, col, w);
+  g += row(118, `ΔH ${m.h < 0 ? '＜' : '＞'} 0`, m.h < 0 ? '熱を出す' : '熱をもらう', a, hue(m.h), 16) + row(194, `ΔS ${m.s > 0 ? '＞' : '＜'} 0`, `散らばりが${m.s > 0 ? '増える' : '減る'}`, b, SC, 16);
+  g += txt('TΔS の効果', X + (b > 0 ? 8 : -8), 228, { a: b > 0 ? 'start' : 'end', size: 14, fill: SC, sw: 0 }) + `<path d="M24 250H735" stroke="#cbd5e1" stroke-width="2"/>`;
+  g += row(300, `ΔG ${c > 0 ? '＜' : c < 0 ? '＞' : '＝'} 0`, '2つを合わせる', c, ASK, 24) + `<path d="M${X} 78V334" stroke="#334155" stroke-width="3"/>`; if (!c) g += `<circle cx="${X}" cy="300" r="11" fill="${ASK}"/>`;
+  g += txt(c > 0 ? '自然に進む' : c < 0 ? '自然には進まない' : 'つりあう', X, 388, { size: 27, fill: c > 0 ? SC : c < 0 ? INK2 : ASK });
+  $('fig-gib').innerHTML = g;
+}
+function textGib() {
+  const m = GIB[gS], c = gF()[2], t = gT();
+  $('gib-name').textContent = m.l; $('gib-eq').innerHTML = `<span>${m.eq}</span>`;
+  $('gib-val').textContent = m.c && t === 50 ? m.c : t < 50 ? '低い' : t > 50 ? '高い' : '中くらい';
+  $('gib-kind').textContent = c > 0 ? 'ΔG ＜ 0：自然に進む' : c < 0 ? 'ΔG ＞ 0：進まない' : 'ΔG ＝ 0：つりあう'; $('gib-kind').style.color = c > 0 ? SC : c < 0 ? INK2 : ASK;
+  $('gib-note').textContent = (m.c ? `この変化の向きが入れかわる温度は ${m.c}（1.013×10⁵ Pa）。` : 'この変化は、温度を変えても向きが入れかわらない。') + (m.n || '') + ' 図は符号と温度の関係を見せるもので、矢印の長さは実際の値ではない。';
+  const my = WHEN.findIndex(w => w[0] === m.h && w[1] === m.s);
+  $('gib-rows').innerHTML = WHEN.map(([h, s, w], i) => `<div class="${i === my ? 'on' : ''}"><span>ΔH ${h < 0 ? '＜' : '＞'} 0、ΔS ${s < 0 ? '＜' : '＞'} 0</span><b>${gSeen.has(i) ? w : '？'}</b></div>`).join('');
+}
+
+/* ---- 組み立て ---- */
+let tab = 'ent', last = performance.now();
+const DRAW = { ent: drawEnt, hess: drawHess, bond: drawBond, born: drawBorn, cal: drawCal, dis: drawDis, gib: drawGib }, TEXT = { ent: textEnt, hess: textHess, bond: textBond, born: textBorn, cal: textCal, dis: textDis, gib: textGib };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, still = () => calm || document.hidden;
+const paint = () => { fitFont($('fig-' + tab)); DRAW[tab](); };
+const refit = () => dispatchEvent(new Event('resize'));   // 右の列の拡大率を測り直す（site-shell.js）。paint もここで走る
+const go = (k, to) => { const s = ST[k]; if (to < s.to) s.v = to; s.to = to; if (still()) s.v = to; TEXT[k](); refit(); };
+const seg = (id, labels, set, k) => { $(id).innerHTML = labels.map((s, i) => `<button type="button" aria-pressed="${!i}">${s}</button>`).join(''); [...$(id).children].forEach((b, i) => b.addEventListener('click', () => { [...$(id).children].forEach((o, j) => o.setAttribute('aria-pressed', i === j)); set(i); go(k, 0); })); };
+seg('ent-pick', ENT.map(m => m.l), i => { eS = i; eW = 0; }, 'ent');
+[...$('ent-st').children].forEach((b, i) => b.addEventListener('click', () => { eW = i; textEnt(); refit(); }));
+$('ent-play').addEventListener('click', () => go('ent', 1 - ST.ent.to));
+seg('hess-sel', HESS.map(m => m.l), i => { hS = i; hP = null; }, 'hess');
+$('hess-play').addEventListener('click', () => { if (ST.hess.to >= 3) { hP = null; go('hess', 0); } else go('hess', ST.hess.to + 1); });
+$('hess-pick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; hP = +b.dataset.p === hP ? null : +b.dataset.p; textHess(); });
+seg('bond-sel', BOND.map(m => m.l), i => { bS = i; }, 'bond');
+$('bond-play').addEventListener('click', () => go('bond', ST.bond.to + 1)); $('bond-all').addEventListener('click', () => go('bond', bSteps(BOND[bS]).length)); $('bond-reset').addEventListener('click', () => go('bond', 0));
+seg('born-sel', BORN.map(m => m.f), i => { nS = i; }, 'born');
+$('born-play').addEventListener('click', () => go('born', ST.born.to + 1)); $('born-all').addEventListener('click', () => go('born', 5)); $('born-reset').addEventListener('click', () => go('born', 0));
+seg('cal-sel', CAL.map(m => m.l), i => { cS = i; ST.cal.v = ST.cal.to = 0; calRange(); }, 'cal');
+$('cal-m').addEventListener('input', () => { ST.cal.v = ST.cal.to = 0; textCal(); if (tab === 'cal') refit(); });
+$('cal-play').addEventListener('click', () => { const t = ST.cal.to; ST.cal.sp = t ? 1.5 : 5; go('cal', t >= 2 ? 0 : t + 1); });
+seg('dis-sel', DIS.map(m => m.l), i => { dS = i; dP = 0; }, 'dis');
+$('dis-pick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; dP = +b.dataset.p === dP ? 0 : +b.dataset.p; textDis(); });
+$('dis-play').addEventListener('click', () => { if (ST.dis.to) dP = 0; go('dis', 1 - ST.dis.to); });
+$('dis-stop').addEventListener('click', () => { stop = !stop; $('dis-stop').textContent = stop ? '動かす' : '一時停止'; $('dis-stop').setAttribute('aria-pressed', stop); if (stop && ST.dis.v < ST.dis.to) { ST.dis.v = ST.dis.to; textDis(); refit(); } });
+seg('gib-sel', GIB.map(m => m.l), i => { gS = i; $('gib-t').value = 20; $('gib-t').dispatchEvent(new Event('input', { bubbles: true })); }, 'gib');
+$('gib-t').addEventListener('input', e => { if (gT() > 50 || (gT() !== 20 && e.isTrusted)) gSeen.add(WHEN.findIndex(w => w[0] === GIB[gS].h && w[1] === GIB[gS].s)); textGib(); if (tab === 'gib') paint(); });
+ChemUI.tabs({ onChange: k => { tab = k; paint(); } });
+ChemUI.fullscreen({ onChange: paint });
+addEventListener('resize', paint);
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(.08, (now - last) / 1000), s = ST[tab]; last = now;
+  if (tab === 'dis' && !stop && !still()) clk += dt;
+  if (s.v >= s.to) { if (tab === 'dis' && !stop && !still()) paint(); return; }
+  const n = Math.floor(s.v + 1e-6); s.v = still() || (tab === 'dis' && stop) ? s.to : Math.min(s.to, s.v + dt / s.sp);
+  if (Math.floor(s.v + 1e-6) > n) { TEXT[tab](); refit(); } else paint();
+}, 33);
+Object.values(TEXT).forEach(f => f()); paint();
+</script>
+<script src="site-shell.js"></script>
+</body>
+</html>
