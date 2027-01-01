@@ -108,6 +108,13 @@ body.lab .eqline.small { font-size: 17px; }
 body.lab .note { margin: 8px 0 0; color: var(--t-ink2); font-size: 14px; font-weight: 500; line-height: 1.65; }
 body.lab .verdict { margin: 10px 0 0; padding: 9px 12px; border: 0; border-radius: 10px; background: var(--t-blue-wash); color: var(--t-ink); font-size: 14px; font-weight: 700; line-height: 1.6; }
 body.lab .verdict:empty { display: none; }
+/* 「くわしく」：長い説明をたたむ（site-shell.js の foldNotes が作る）。中身が空か隠れているときは出さない */
+body.lab .more { margin-top: 10px; border-top: 1px solid var(--t-line-soft); }
+body.lab .more summary { min-height: 44px; padding-top: 11px; color: var(--t-blue-deep); font-size: 15px; font-weight: 700; cursor: pointer; }
+body.lab .more:not(:has(> :not(summary, [hidden], :empty))) { display: none; }
+body.lab .card > .more:only-child { margin-top: 0; border-top: 0; }
+body.lab .card > .more:only-child summary { min-height: 0; padding-top: 0; }
+body.lab .more > h2 { margin-top: 14px; }
 body.lab .readout { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; font-size: 15px; }
 body.lab .readout .k { color: var(--t-ink2); }
 body.lab .readout .v { color: var(--t-blue-deep); font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }

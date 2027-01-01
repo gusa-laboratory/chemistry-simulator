@@ -713,7 +713,8 @@ function showWhy(id, o) {
   const el = $(id).closest('.panel').querySelector('.gas-why');
   if (!el) return;
   const hit = o.n * Math.sqrt(o.T / 273) * 10 / o.V, push = Math.sqrt(o.T / 273), f = x => fmt(x, 2);
-  el.innerHTML = `<div><small>壁に当たる回数</small><b>${f(hit)}</b></div><i>×</i><div><small>1回の勢い</small><b>${f(push)}</b></div><i>＝</i><div><small>圧力</small><b class="p">${f(hit * push)}</b></div><p>273 K・1.0 mol・10 L のときを1とした、壁の同じ面積あたりの値</p>`;
+  el.innerHTML = `<div><small>壁に当たる回数</small><b>${f(hit)}</b></div><i>×</i><div><small>1回の勢い</small><b>${f(push)}</b></div><i>＝</i><div><small>圧力</small><b class="p">${f(hit * push)}</b></div>`;
+  el.title = '273 K・1.0 mol・10 L のときを1とした、壁の同じ面積あたりの値';
 }
 
 // o: {V, P, T, n, Vmax, liqFrac, liqMax, liquidLabel, legend, dots}

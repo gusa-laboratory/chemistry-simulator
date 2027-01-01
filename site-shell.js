@@ -61,6 +61,47 @@
     });
   };
 
+  /* 長い説明は「くわしく」にたたみ、画面には図・値・式だけを残す。
+     対象は右の列の .note・.verdict・.real-note と、ページ側で .fold を付けた要素。
+     いつも見せたいものには .keep を付ける。要素は移すだけなので、ページのスクリプトからは今までどおり書きかえられる */
+  const foldInto = (parent, els) => {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    details.className = 'more';
+    summary.textContent = 'くわしく';
+    details.append(summary, ...els);
+    parent.append(details);
+  };
+  const canFold = el => !el.matches('.keep') && !el.closest('details, .print-only');
+  const foldNotes = () => {
+    // 右の列：説明を集めて、いちばん下の1枚のカードにまとめる
+    document.querySelectorAll('.side').forEach(side => {
+      const els = [];
+      side.querySelectorAll(':scope > .card').forEach(card => {
+        const notes = [...card.querySelectorAll('.note, .verdict, .real-note')].filter(canFold);
+        if (!notes.length) return;
+        // 見出しと説明しかないカードは、見出しごと移してカードを消す（id のある見出しは中身が変わるので残す）
+        const rest = [...card.children].filter(el => !notes.includes(el));
+        if (rest.every(el => el.matches('h2:not([id])'))) { els.push(...card.children); card.remove(); }
+        else els.push(...notes);
+      });
+      if (!els.length) return;
+      const card = document.createElement('div');
+      card.className = 'card';
+      foldInto(card, els);
+      side.append(card);
+    });
+    // そのほか：.fold を付けた要素を、その場でたたむ
+    const groups = new Map();
+    document.querySelectorAll('.fold').forEach(el => {
+      if (canFold(el)) groups.set(el.parentElement, [...(groups.get(el.parentElement) || []), el]);
+    });
+    groups.forEach((els, parent) => foldInto(parent, els));
+  };
+  // 印刷するときは、たたんだ説明も出す
+  window.addEventListener('beforeprint', () => document.querySelectorAll('details.more:not([open])').forEach(d => { d.open = true; d.dataset.printed = ''; }));
+  window.addEventListener('afterprint', () => document.querySelectorAll('details.more[data-printed]').forEach(d => { d.open = false; delete d.dataset.printed; }));
+
   /* 右の説明の列を、スクロールが出ない範囲でいちばん大きくする */
   const fitSide = () => {
     const steps = innerWidth <= 760 ? [1]
@@ -77,6 +118,7 @@
   // ページ側がタブの中身を描き終えてから測る
   const fitSoon = () => setTimeout(fitSide, 60);
   splitTabNames();
+  foldNotes();
   fitSoon();
   document.addEventListener('click', event => { if (event.target.closest('[role="tab"]')) fitSoon(); });
   window.addEventListener('resize', fitSoon);

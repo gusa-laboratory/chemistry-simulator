@@ -221,7 +221,7 @@
       <div class="side">
         <div class="card">
           <h2>指示薬</h2>
-          <p class="note" id="in-range"></p>
+          <p class="note keep" id="in-range"></p>
         </div>
         <div class="card">
           <h2>pH が一気に跳ぶ範囲</h2>
@@ -229,7 +229,7 @@
             <span class="k">9.8 mL のとき</span><span class="v" id="in-lo">—</span>
             <span class="k">10.2 mL のとき</span><span class="v" id="in-hi">—</span>
           </div>
-          <p class="verdict" id="in-verdict"></p>
+          <p class="verdict keep" id="in-verdict"></p><p class="note" id="in-why"></p>
         </div>
         <div class="card print-only" hidden>
           <h2>考えてみよう</h2>
@@ -264,7 +264,7 @@
           <h2>ビュレットの読み</h2>
           <span class="ph-big" id="q-vol">0.0 mL</span>
           <svg id="q-beaker" viewBox="0 0 320 150" role="img" aria-label="指示薬を入れた溶液の色"></svg>
-          <p class="note" id="q-color"></p>
+          <p class="note keep" id="q-color"></p>
         </div>
         <div class="card">
           <h2>求める</h2>
@@ -868,7 +868,8 @@ function drawIndicator() {
 
   const inside = ind.lo >= jumpLo && ind.hi <= jumpHi;
   const overlap = ind.hi > jumpLo && ind.lo < jumpHi;
-  const v = $('in-verdict');
+  const v = $('in-why');
+  $('in-verdict').textContent = inside ? '使える' : '使えない';
   if (inside) v.textContent = `変色域が跳びの中にすっぽり入っている。9.8〜10.2 mL のわずか 0.4 mL（数滴）の間で変わりきるので使える。`;
   else if (overlap) v.textContent = `変色域が跳びの範囲からはみ出している。色が変わりきるまでに何滴も要るので、中和点を読み違える。`;
   else v.textContent = `変色域が跳びの範囲の外にある。中和点とまったく違うところで色が変わってしまう。`;

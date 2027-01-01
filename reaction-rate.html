@@ -25,6 +25,7 @@
   .diagram-block{margin-top:8px}
   .diagram-label{display:block;margin-bottom:4px;color:var(--t-ink2);font-size:14px;font-weight:800}
   .tally .t-v.hit{color:var(--hi)}
+  @media (min-width:761px) and (max-height:800px){body.lab .side .diagram-block svg{max-height:15vh}body.lab .side .diagram-block{margin-top:4px}}
   table.log{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
   table.log th,table.log td{padding:5px 4px;border-bottom:1px solid var(--t-line-soft);text-align:right;font-weight:700}
   table.log th{color:var(--t-ink2);font-size:13px}
@@ -82,7 +83,7 @@
             <div><span class="t-k">反応した回数</span><span class="t-v hit" id="col-r">0</span></div>
           </div>
           <div class="readout" id="col-readout"></div>
-          <div class="verdict" id="col-verdict"></div>
+          <div class="verdict keep" id="col-verdict"></div>
         </div>
       </div>
     </div>
@@ -115,7 +116,7 @@
         <div class="card">
           <h2>現在の状態</h2>
           <div class="readout" id="en-readout"></div>
-          <div class="verdict" id="en-verdict"></div>
+          <div class="verdict keep" id="en-verdict"></div>
         </div>
       </div>
     </div>
@@ -155,7 +156,7 @@
         <div class="card">
           <h2>現在の状態</h2>
           <div class="readout" id="di-readout"></div>
-          <div class="verdict" id="di-verdict"></div>
+          <div class="verdict keep" id="di-verdict"></div>
         </div>
       </div>
     </div>
@@ -275,12 +276,10 @@
         <div class="card law">
           <div class="eqline">H₂ + I₂ ⇄ 2HI</div>
           <div class="diagram-block">
-            <span class="diagram-label">粒子のようす</span>
             <svg id="cont-eqrate" viewBox="0 0 300 130" role="img" aria-label="その時刻の分子の様子"></svg>
           </div>
         </div>
         <div class="card">
-          <h2>入れ替わり</h2>
           <div class="tally">
             <div><span class="t-k">入れ替わった回数</span><span class="t-v hit" id="eq-swaps">0</span></div>
             <div><span class="t-k">HI の数</span><span class="t-v" id="eq-nhi">0</span></div>
@@ -327,7 +326,7 @@
         <div class="card">
           <h2>記録</h2>
           <table class="log" id="kc-table"></table>
-          <div class="verdict" id="kc-verdict"></div>
+          <div class="verdict keep" id="kc-verdict"></div>
         </div>
       </div>
     </div>
@@ -368,7 +367,7 @@
         <div class="card">
           <h2>現在の状態</h2>
           <div class="readout" id="sc-readout"></div>
-          <div class="verdict" id="sc-verdict"></div>
+          <div class="verdict keep" id="sc-verdict"></div>
         </div>
       </div>
     </div>
@@ -398,7 +397,7 @@
         <div class="card">
           <h2>現在の状態</h2>
           <div class="readout" id="sv-readout"></div>
-          <div class="verdict" id="sv-verdict"></div>
+          <div class="verdict keep" id="sv-verdict"></div>
         </div>
       </div>
     </div>
@@ -433,7 +432,7 @@
         <div class="card">
           <h2>現在の状態</h2>
           <div class="readout" id="st-readout"></div>
-          <div class="verdict" id="st-verdict"></div>
+          <div class="verdict keep" id="st-verdict"></div>
         </div>
       </div>
     </div>
@@ -474,7 +473,7 @@
         <div class="card">
           <h2>現在の状態</h2>
           <div class="readout" id="hb-readout"></div>
-          <div class="verdict" id="hb-verdict"></div>
+          <div class="verdict keep" id="hb-verdict"></div>
         </div>
       </div>
     </div>
@@ -981,8 +980,6 @@ function drawConc() {
   $('cn-pairs').textContent = pairs;
   $('cn-times').textContent = fmt(times, times < 10 ? 1 : 0);
   setReadout($('cn-readout'), [
-    ['H₂ の数', String(a)],
-    ['I₂ の数', String(b)],
     ['v = k[H₂][I₂]', `k × ${a} × ${b}`, true],
     ['粒子が出会った回数（1秒あたり）', `<span id="cn-rate">${meetText()}</span>`],
   ]);

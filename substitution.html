@@ -38,7 +38,7 @@
   .three-up > div{display:flex;flex-direction:column;min-width:0;min-height:0}
   .three-up .stage{flex:1;border-radius:11px}
   body.lab .three-up h3{margin:4px 0 8px;color:var(--t-blue-deep);font-size:18px;text-align:center}
-  .three-up .model-note{min-height:4.6em;margin:8px 4px 2px;color:var(--t-ink);font-size:14px;font-weight:600;line-height:1.55;text-align:center}
+  .three-up .model-note{margin:8px 4px 2px;color:var(--t-ink);font-size:14px;font-weight:600;line-height:1.55;text-align:center}
   @media(max-width:760px){
     .three-up{grid-template-columns:1fr}
     .stage-bar div{font-size:12.5px}
@@ -73,7 +73,7 @@
         <div class="stage">
           <canvas id="cv-sn2" tabindex="0" aria-label="臭化メチルに水酸化物イオンが背面から近づき、五配位の遷移状態を経て、水素3個の傘が反転する3Dモデル。ドラッグで回転"></canvas>
           <button class="reset-view" type="button" data-reset="cv-sn2" aria-label="視点をリセット">↺</button>
-          <span class="hint">ドラッグ：回転　ホイール・2本指：拡大</span>
+          <span class="hint">ドラッグで回転</span>
         </div>
       </div>
       <div class="side">
@@ -89,7 +89,7 @@
         <div class="card">
           <h2>速さの式</h2>
           <div class="rate">速さ ＝ k［CH₃Br］［OH⁻］
-            <small>1段階で進むので、遷移状態には2分子が関わる（二分子反応）。どちらの濃度を変えても速さが変わる。</small></div>
+            </div><p class="note">1段階で進むので、遷移状態には2分子が関わる（二分子反応）。どちらの濃度を変えても速さが変わる。</p>
         </div>
         <div class="card print-only" hidden>
           <h2>考えてみよう</h2>
@@ -116,7 +116,7 @@
         <div class="stage">
           <canvas id="cv-sn1" tabindex="0" aria-label="第三級ハロゲン化アルキルから臭化物イオンが外れて平面のカルボカチオンができ、水酸化物イオンが平面のどちらの面からも攻撃できる様子の3Dモデル。ドラッグで回転"></canvas>
           <button class="reset-view" type="button" data-reset="cv-sn1" aria-label="視点をリセット">↺</button>
-          <span class="hint">ドラッグ：回転　ホイール・2本指：拡大</span>
+          <span class="hint">ドラッグで回転</span>
         </div>
       </div>
       <div class="side">
@@ -137,7 +137,7 @@
         <div class="card">
           <h2>速さの式</h2>
           <div class="rate">速さ ＝ k［R₃C–Br］
-            <small>遅いのは第1段階（C–Br が切れるところ）。ここに OH⁻ は関わらないので、OH⁻ の濃度を変えても速さは変わらない（一分子反応）。</small></div>
+            </div><p class="note">遅いのは第1段階（C–Br が切れるところ）。ここに OH⁻ は関わらないので、OH⁻ の濃度を変えても速さは変わらない（一分子反応）。</p>
         </div>
       </div>
     </div>
@@ -232,7 +232,7 @@
         <div class="stage">
           <canvas id="cv-eas" tabindex="0" aria-label="ベンゼンに求電子剤が面の上から近づいて結合し、その炭素がsp3になって面から浮き、水素が外れて芳香族性が戻る3Dモデル。ドラッグで回転"></canvas>
           <button class="reset-view" type="button" data-reset="cv-eas" aria-label="視点をリセット">↺</button>
-          <span class="hint">ドラッグ：回転　ホイール・2本指：拡大</span>
+          <span class="hint">ドラッグで回転</span>
         </div>
       </div>
       <div class="side">
@@ -580,8 +580,8 @@ function drawWhich() {
     wViews[w.key].set(whichModel(w.me, wMode));
     wViews[w.key].resize();
     $('cap-' + w.key).textContent = wMode === 'steric'
-      ? ['背面はほぼ空いている。OH⁻ が入りやすい。', 'CH₃ が2つ。少し窮屈。', 'CH₃ が3つで背面をふさぐ。OH⁻ が入れない。'][w.me - 1]
-      : ['隣の CH₃ は1つ。電子を押し出す基が少なく、正電荷を支えきれない。', '隣の CH₃ は2つ。まだ不安定。', '隣の CH₃ が3つ。3つとも電子を押し出し（+I 効果）、正電荷が分散して安定。'][w.me - 1];
+      ? ['背面が空いている', '少し窮屈', '背面がふさがる'][w.me - 1]
+      : ['不安定', 'やや不安定', '安定'][w.me - 1];
   });
   $('w-steric').setAttribute('aria-pressed', String(wMode === 'steric'));
   $('w-cation').setAttribute('aria-pressed', String(wMode === 'cation'));
@@ -589,8 +589,8 @@ function drawWhich() {
     ? 'S<sub>N</sub>2 は背面から入るので、中心の炭素のまわりが混んでいると進めない。3つを回して、Br の反対側がどれだけ空いているか見比べる。'
     : 'S<sub>N</sub>1 はカルボカチオンを経由する。アルキル基は C⁺ へ電子を押し出す（+I 効果）。隣のアルキル基が多いほど正電荷が分散して安定になり、できやすくなる。';
   $('w-sum').innerHTML = wMode === 'steric'
-    ? 'S<sub>N</sub>2 は <b>第一級 ＞ 第二級 ＞ 第三級</b><small>背面が空いているほど速い。第三級ではほぼ進まない。</small>'
-    : 'S<sub>N</sub>1 は <b>第三級 ＞ 第二級 ＞ 第一級</b><small>カルボカチオンが安定なほど速い。第一級ではほぼ進まない。</small>';
+    ? 'S<sub>N</sub>2 は <b>第一級 ＞ 第二級 ＞ 第三級</b>'
+    : 'S<sub>N</sub>1 は <b>第三級 ＞ 第二級 ＞ 第一級</b>';
 }
 
 /* ============================================================
