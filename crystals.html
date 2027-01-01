@@ -41,7 +41,26 @@
   body.lab .section-on .side .law{display:none}
   body.lab .section-on .side .seccard{flex:1;min-height:0;display:flex;flex-direction:column}
   body.lab .section-on .side .seccard svg{flex:1 1 0;height:0;min-height:0;max-height:none}
+  /* ⑦ 半径比と構造：3D の下に置く帯。例のボタンは半径比の位置（--x）に置く */
+  .band{flex:none;padding:6px 14px 8px;border-top:1px solid var(--t-line-soft)}
+  .band-row{position:relative;height:44px}
+  .band-row .btn{position:absolute;left:var(--x);top:0;min-width:48px;padding:0 5px!important;transform:translateX(-50%);font-size:15px}
+  body.lab .band-row .btn[aria-pressed="true"]{border-color:var(--t-navy);background:var(--t-navy);color:#fff!important}
+  body.lab .band-row .btn.odd{border:2px dashed #c2410c;color:#9a3412}
+  body.lab .band-row .btn.odd[aria-pressed="true"]{border-color:#9a3412;background:#9a3412;color:#fff!important}
+  .band-bar{position:relative;display:flex;height:34px;margin:5px 0 3px}
+  .band-bar span{display:flex;align-items:center;justify-content:center;min-width:0;border-right:2px solid #fff;color:#1e293b;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden}
+  .band-bar .on{box-shadow:inset 0 0 0 3px var(--t-navy)}
+  .band-pin{position:absolute;left:var(--x);top:-5px;bottom:-5px;width:4px;border-radius:2px;background:#dc2626;transform:translateX(-50%);pointer-events:none}
+  .band-lims{position:relative;height:20px;color:var(--ink2);font-size:14px;font-weight:700}
+  .band-lims span{position:absolute;left:var(--x);transform:translateX(-50%)}
+  .band-note{margin:0;color:var(--ink2);font-size:14px}
+  #ratio-range{direction:rtl}
+  #ratio-fig{display:block;width:100%;max-height:230px}
   @media(max-width:760px){
+    .band-row .narrow-off{display:none}
+    .band-row .btn{min-width:44px;font-size:14px}
+    .band-bar span{font-size:12px}
     body.lab .section-on .layout{grid-template-columns:minmax(0,1fr)!important}
     body.lab .section-on .side .seccard{flex:none}
     body.lab .section-on .side .seccard svg{flex:none;height:auto}
@@ -65,6 +84,7 @@
     <button role="tab" aria-selected="false" data-tab="diamond">④ ダイヤモンド構造</button>
     <button role="tab" aria-selected="false" data-tab="nacl">⑤ NaCl 型</button>
     <button role="tab" aria-selected="false" data-tab="cscl">⑥ CsCl 型</button>
+    <button role="tab" aria-selected="false" data-tab="ratio">⑦ 半径比と構造</button>
   </nav>
 </header>
 <main>
@@ -74,6 +94,7 @@
   <section class="panel" id="panel-diamond"></section>
   <section class="panel" id="panel-nacl"></section>
   <section class="panel" id="panel-cscl"></section>
+  <section class="panel" id="panel-ratio"></section>
 </main>
 
 <script src="three-r128.min.js"></script>
@@ -1175,10 +1196,73 @@ const STATE={bcc:{cut:true,frame:true,size:0.6,color:true,section:false},fcc:{cu
   diamond:{cut:false,frame:true,size:0.45,color:true,section:false,bonds:true,internal:true},
   nacl:{cut:true,frame:true,size:0.7,color:true,section:false,ratio:0.564},cscl:{cut:true,frame:true,size:0.7,color:true,section:false,ratio:0.924}};
 
+/* ---------- ⑦ 半径比と構造：半径比に合う型を選び、まわりの陰イオンの数を切り替える ---------- */
+const TYPES={
+  4:{key:'zns',name:'ZnS 型',shape:'正四面体',lim:Math.sqrt(1.5)-1,limText:'0.225',color:'#fde68a',
+    calc:'√6/2 − 1',why:'正四面体の辺の上で、陰イオンどうしが接する。中心から頂点までの距離は、辺の半分の √6/2 倍。',eq:'<i>r</i><sub>+</sub> + <i>r</i><sub>−</sub> = (√6/2) <i>r</i><sub>−</sub>'},
+  6:{key:'nacl',name:'NaCl 型',shape:'正八面体',lim:SQRT2-1,limText:'0.414',color:'#bfdbfe',
+    calc:'√2 − 1',why:'陽イオンを囲む正方形の辺の上で、陰イオンどうしが接する。対角線の半分は、辺の半分の √2 倍。',eq:'<i>r</i><sub>+</sub> + <i>r</i><sub>−</sub> = √2 <i>r</i><sub>−</sub>'},
+  8:{key:'cscl',name:'CsCl 型',shape:'立方体',lim:SQRT3-1,limText:'0.732',color:'#99f6e4',
+    calc:'√3 − 1',why:'立方体の辺の上で、陰イオンどうしが接する。体対角線の半分は、辺の半分の √3 倍。',eq:'<i>r</i><sub>+</sub> + <i>r</i><sub>−</sub> = √3 <i>r</i><sub>−</sub>'},
+};
+const typeFor=rho=>rho<TYPES[6].lim?4:rho<TYPES[8].lim?6:8;
+// 例：イオン半径（pm）は「原子半径・イオン半径」のページと同じシャノンの値（6配位）。Zn²⁺ 74・Cs⁺ 167・I⁻ 220 も同じ表から。
+// real … 実際の配位数（常温・常圧）。半径比の目安と合わないもの（LiI・KCl）も入れてある
+const SAMPLES=[
+  {f:'LiI',p:76,m:220,real:6},{f:'ZnS',p:74,m:184,real:4},{f:'MgO',p:72,m:140,real:6,off:true},{f:'NaCl',p:102,m:181,real:6},
+  {f:'KCl',p:138,m:181,real:6},{f:'CsBr',p:167,m:196,real:8,off:true},{f:'CsCl',p:167,m:181,real:8}];
+SAMPLES.forEach(x=>{x.rho=x.p/x.m;x.odd=typeFor(x.rho)!==x.real;});
+STATE.ratio={cut:false,frame:true,size:1,color:true,section:false,ratio:167/181,cell:false,clear:true,cn:8,moving:null};
+const RATIO_MIN=.2,RATIO_MAX=1,RM=.62;                            // RM … まわりを見る表示での陰イオンの半径（いつも同じ大きさ）
+// 帯もスライダーも、左が大きく右が小さい。陽イオンを小さくしていくと、陰イオンどうしが接して配位数が減る、という順に見せる
+const ratioX=rho=>fmt((RATIO_MAX-rho)/(RATIO_MAX-RATIO_MIN)*100,2)+'%';
+// 陽イオンを囲む陰イオンの向き（長さ1）
+const DIRS={4:[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],6:[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],8:[]};
+for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1])DIRS[8].push([x,y,z]);
+for(const n of[4,8])DIRS[n]=DIRS[n].map(v=>v.map(c=>c/SQRT3));
+// 中心間の距離。限界より小さいときは陰イオンどうしが接したままなので、それ以上は縮まない
+const ionGap=(cn,rho)=>RM*(1+Math.max(rho,TYPES[cn].lim));
+function ratioGeom(){
+  const st=STATE.ratio,rho=st.ratio,T=TYPES[st.cn];
+  if(st.cell&&st.cn!==4)return geom(T.key,rho);
+  if(st.cell){                                                    // ZnS 型：陰イオンが面心立方、陽イオンが小立方体の中心に1つおき
+    const g=geom('fcc'),nn=SQRT3/2,ok=rho>=T.lim,Rm=ok?nn/(1+rho):SQRT2/2;
+    const atoms=g.atoms.map(a=>({p:a.p,kind:'anion',rr:Rm}));
+    for(const t of[[-.5,-.5,-.5],[.5,.5,-.5],[.5,-.5,.5],[-.5,.5,.5]])atoms.push({p:t,kind:'cation',rr:Rm*rho});
+    return {atoms,r:Rm,planes:g.planes,edges:g.edges,span:2};
+  }
+  const d=ionGap(st.cn,rho),to=DIRS[st.cn].map(v=>v.map(c=>c*d)),mv=st.moving;
+  const pos=mv?to.map((p,i)=>p.map((c,k)=>mv.from[i][k]+(c-mv.from[i][k])*mv.t)):to;
+  const edges=[];
+  if(!mv){let min=9;const L=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+    for(let i=0;i<to.length;i++)for(let j=0;j<i;j++)min=Math.min(min,L(to[i],to[j]));
+    for(let i=0;i<to.length;i++)for(let j=0;j<i;j++)if(L(to[i],to[j])<min*1.01)edges.push([to[i],to[j]]);}
+  return {atoms:[{p:[0,0,0],kind:'cation',rr:RM*rho},...pos.map(p=>({p,kind:'anion',rr:RM}))],r:RM,planes:[],edges,span:2};
+}
+// 配位数が変わったら、陰イオンを今の位置から次の位置へ動かす。増えるぶんは外から入れ、減るぶんは消す
+let moveId=0;
+function setRatio(rho){
+  const st=STATE.ratio,cn=typeFor(rho),old=st.cn;st.ratio=rho;st.cn=cn;
+  if(cn!==old){
+    cancelAnimationFrame(moveId);st.moving=null;
+    if(!st.cell&&renderer&&!reduceMotion.matches){
+      const rest=DIRS[old].map(v=>v.map(c=>c*ionGap(old,rho))),d=ionGap(cn,rho),from=DIRS[cn].map(()=>null);
+      const pairs=[];rest.forEach((a,i)=>DIRS[cn].forEach((v,j)=>pairs.push([Math.hypot(...a.map((c,k)=>c-v[k]*d)),i,j])));
+      const used=new Set();pairs.sort((a,b)=>a[0]-b[0]).forEach(([,i,j])=>{if(!used.has(i)&&!from[j]){used.add(i);from[j]=rest[i];}});
+      from.forEach((p,j)=>{if(!p)from[j]=DIRS[cn][j].map(c=>c*d*2);});
+      const mv=st.moving={from,t:0},t0=performance.now();
+      const step=now=>{if(st.moving!==mv||curKey!=='ratio'){if(st.moving===mv)st.moving=null;return;}
+        const u=Math.min(1,Math.max(0,(now-t0)/600));mv.t=u*u*(3-2*u);if(u===1)st.moving=null;else moveId=requestAnimationFrame(step);
+        buildScene('ratio');};
+      moveId=requestAnimationFrame(step);
+    }
+  }
+  buildScene('ratio');
+}
+
 /* 限界半径比：ρ=r₊/r₋ から陽/陰イオン半径を返す（a/2=1 の単位系）。
    ρ≥限界: 陽陰が接触して安定（陰イオンは離れる）／ρ<限界: 陰イオン同士が接触し陽イオンがすき間でガタつく（不安定）。 */
-function ionRadii(key){
-  const st=STATE[key],rho=st.ratio;
+function ionRadii(key,rho=STATE[key].ratio){
   if(key==='nacl'){const lim=SQRT2-1;                        // 0.4142（面対角線で陰イオン接触が限界）
     return rho>=lim?{Rp:rho/(1+rho),Rm:1/(1+rho),lim,rho,stable:true}
                    :{Rp:rho*SQRT2/2,Rm:SQRT2/2,lim,rho,stable:false};}
@@ -1197,7 +1281,8 @@ function coordFor(rho){
 
 /* ---------- 幾何 ---------- */
 const HCP_A=1.3,HCP_C=HCP_A*Math.sqrt(8/3),HCP_HC=HCP_C/2;
-function geom(key){
+function geom(key,rho){                                       // rho … 半径比（⑦から呼ぶときだけ渡す）
+  if(key==='ratio')return ratioGeom();
   if(key==='bcc'){
     const H=1,atoms=[];
     for(const x of[-H,H])for(const y of[-H,H])for(const z of[-H,H])atoms.push({p:[x,y,z],role:'corner'});
@@ -1220,7 +1305,7 @@ function geom(key){
     return {atoms,r:rr,planes:cubePlanes(H),edges:cubeEdges(H),span:2*H,bonds};
   }
   if(key==='nacl'){
-    const H=1,atoms=[],ir=ionRadii('nacl'),RC=ir.Rm,RN=ir.Rp;   // Cl⁻=Rm大・Na⁺=Rp小（半径比スライダー駆動）
+    const H=1,atoms=[],ir=ionRadii('nacl',rho),RC=ir.Rm,RN=ir.Rp;   // Cl⁻=Rm大・Na⁺=Rp小（半径比スライダー駆動）
     for(const x of[-H,H])for(const y of[-H,H])for(const z of[-H,H])atoms.push({p:[x,y,z],kind:'anion',rr:RC});
     for(const s of[-H,H]){atoms.push({p:[s,0,0],kind:'anion',rr:RC});atoms.push({p:[0,s,0],kind:'anion',rr:RC});atoms.push({p:[0,0,s],kind:'anion',rr:RC});}
     for(const u of[-H,H])for(const v of[-H,H]){atoms.push({p:[u,v,0],kind:'cation',rr:RN});atoms.push({p:[u,0,v],kind:'cation',rr:RN});atoms.push({p:[0,u,v],kind:'cation',rr:RN});}
@@ -1228,7 +1313,7 @@ function geom(key){
     return {atoms,r:RC,planes:cubePlanes(H),edges:cubeEdges(H),span:2*H};
   }
   if(key==='cscl'){
-    const H=1,atoms=[],ir=ionRadii('cscl'),RCl=ir.Rm,RCs=ir.Rp;  // Cl⁻=Rm・Cs⁺=Rp（半径比スライダー駆動）
+    const H=1,atoms=[],ir=ionRadii('cscl',rho),RCl=ir.Rm,RCs=ir.Rp;  // Cl⁻=Rm・Cs⁺=Rp（半径比スライダー駆動）
     for(const x of[-H,H])for(const y of[-H,H])for(const z of[-H,H])atoms.push({p:[x,y,z],kind:'anion',rr:RCl});
     atoms.push({p:[0,0,0],kind:'cation',rr:RCs});
     return {atoms,r:RCl,planes:cubePlanes(H),edges:cubeEdges(H),span:2*H};
@@ -1317,7 +1402,7 @@ function capColor(hex){const c=new THREE.Color(hex),hsl={h:0,s:0,l:0};c.getHSL(h
 function atomColor(key,at,st){
   if(key==='hcp')return (st.layer&&at.layer==='B')?CLR.orange:CLR.blue;
   if(!st.color)return CLR.single;
-  if(key==='nacl'||key==='cscl')return at.kind==='cation'?CLR.purple:CLR.green;
+  if(key==='nacl'||key==='cscl'||key==='ratio')return at.kind==='cation'?CLR.purple:CLR.green;
   if(key==='diamond')return at.kind==='B'?CLR.orange:CLR.blue;
   return at.role==='center'?CLR.orange:CLR.blue;
 }
@@ -1340,7 +1425,9 @@ function buildScene(key,resetCam){
     const af=faint&&!inCube(at.p);                            // 強調セル内の5原子は濃いまま、他を薄く
     const rWorld=(at.rr!=null?at.rr:g.r)*(st.cut?1:st.size);
     const col=atomColor(key,at,st);
-    const mat=surface('gloss',col,{side:THREE.DoubleSide,clippingPlanes:clip,clipShadows:true,transparent:af,opacity:af?0.16:1,depthWrite:!af},clip.length?key:'whole');
+    const mat=key==='ratio'&&!st.cell&&st.clear&&at.kind==='anion'
+      ?surface('gloss',col,{transparent:true,opacity:.28,depthWrite:false},'clear')   // ⑦：奥の陽イオンが見えるように透かす
+      :surface('gloss',col,{side:THREE.DoubleSide,clippingPlanes:clip,clipShadows:true,transparent:af,opacity:af?0.16:1,depthWrite:!af},clip.length?key:'whole');
     const m=addMesh(new THREE.SphereGeometry(rWorld,64,44),mat);
     m.position.set(at.p[0],at.p[1],at.p[2]);
     if(st.cut&&!diaSec){
@@ -1388,6 +1475,7 @@ function buildScene(key,resetCam){
   renderNow();
 }
 function setBadges(key){
+  if(key==='ratio'){showRatio();return;}
   const L=LATTICES[key],st=STATE[key],layerColor=(key==='hcp'&&st.layer);
   let s='';
   s+=L.compo?`<span class="badge">組成 <strong>${L.compo}</strong></span>`
@@ -1661,11 +1749,105 @@ function buildPanel(key){
     buildScene(key,true);resizeSoon();
   });
 }
+/* ---------- ⑦ のパネル ---------- */
+function buildRatioPanel(){
+  const st=STATE.ratio,edges=[RATIO_MAX,TYPES[8].lim,TYPES[6].lim,TYPES[4].lim,RATIO_MIN];
+  const sample=x=>`<button class="btn${x.odd?' odd':''}${x.off?' narrow-off':''}" type="button" data-f="${x.f}" aria-pressed="false" style="--x:${ratioX(x.rho)}" aria-label="${x.f}（半径比 ${fmt(x.rho,2)}${x.odd?'、目安と合わない例':''}）">${x.f}</button>`;
+  $('panel-ratio').innerHTML=`
+  <div class="layout">
+    <div class="chart-card">
+      <div class="read-badges" id="ratio-badges"></div>
+      <div class="stage" id="ratio-stage"><div class="hint">ドラッグ：回転　ホイール・2本指：拡大</div></div>
+      <div class="band">
+        <div class="band-row">${SAMPLES.filter(x=>!x.odd).map(sample).join('')}</div>
+        <div class="band-bar">
+          ${[8,6,4,0].map((n,i)=>`<span data-cn="${n}" style="flex:${fmt((edges[i]-edges[i+1])*100,2)} 1 0;background:${n?TYPES[n].color:'#fecaca'}">${n?n+'配位 '+TYPES[n].name:''}</span>`).join('')}
+          <div class="band-pin" id="ratio-pin"></div>
+        </div>
+        <div class="band-lims" aria-hidden="true">${[4,6,8].map(n=>`<span style="--x:${ratioX(TYPES[n].lim)}">${TYPES[n].limText}</span>`).join('')}</div>
+        <div class="band-row">${SAMPLES.filter(x=>x.odd).map(sample).join('')}</div>
+        <p class="band-note">1つの物質の変化ではなく、イオンの大きさの組み合わせを比べている。半径比は目安で、点線の LiI・KCl のような例外もある。</p>
+      </div>
+    </div>
+    <div class="side">
+      <div class="card">
+        <h2 id="ratio-title"></h2>
+        <svg id="ratio-fig" viewBox="0 6 300 200" role="img"></svg>
+        <p class="note" id="ratio-state"></p>
+      </div>
+      <div class="card law">
+        <h2>限界の半径比の求め方</h2>
+        <p id="ratio-why"></p>
+        <p class="rel" id="ratio-eq"></p>
+        <span class="formula" id="ratio-lim"></span>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="ratio-cell" type="button" aria-pressed="false">単位格子で見る</button>
+    <button class="btn" id="ratio-clear" type="button" aria-pressed="true">陰イオンを透かす</button>
+    <button class="btn" id="ratio-frame" type="button" aria-pressed="true">枠</button>
+    <div class="ctrl"><label>半径比（陽イオン ÷ 陰イオン）　左：大 → 右：小 <span class="val" id="ratio-val"></span></label>
+      <input type="range" id="ratio-range" min="200" max="1000" step="1" aria-label="陽イオンと陰イオンの半径比"></div>
+    <button class="btn" id="ratio-reset" type="button">初期値</button>
+  </div>`;
+  $('ratio-range').addEventListener('input',e=>setRatio(+e.target.value/1000));
+  $('panel-ratio').querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>setRatio(SAMPLES.find(x=>x.f===b.dataset.f).rho)));
+  const redraw=cam=>{st.cut=st.cell;st.moving=null;buildScene('ratio',cam);};
+  $('ratio-cell').addEventListener('click',()=>{st.cell=!st.cell;redraw();});
+  $('ratio-clear').addEventListener('click',()=>{st.clear=!st.clear;redraw();});
+  $('ratio-frame').addEventListener('click',()=>{st.frame=!st.frame;redraw();});
+  $('ratio-reset').addEventListener('click',()=>{Object.assign(st,{ratio:167/181,cn:8,cell:false,clear:true,frame:true});redraw(true);});
+}
+// バッジ・帯・右の説明を、今の半径比に合わせる
+function showRatio(){
+  const st=STATE.ratio,rho=st.ratio,T=TYPES[st.cn],ok=rho>=T.lim,hit=SAMPLES.find(x=>Math.abs(x.rho-rho)<5e-4);
+  let s=`<span class="badge">半径比 <strong>${fmt(rho,3)}</strong></span><span class="badge">配位数 <strong>${st.cn}</strong>（${T.shape}）</span><span class="badge">目安 <strong>${T.name}</strong></span>`;
+  if(!ok)s+='<span class="badge" style="background:#fee2e2;color:#991b1b">4配位でも接しない</span>';
+  if(hit)s+=hit.odd
+    ?`<span class="badge" style="background:#ffedd5;color:#9a3412">${hit.f} の実際は ${TYPES[hit.real].name}（例外）</span>`
+    :`<span class="badge" style="background:#dcfce7;color:#166534">${hit.f}：実際も ${T.name}</span>`;
+  s+='<span class="badge"><strong style="color:#15803d">緑＝陰イオン</strong>／<strong style="color:#9333ea">紫＝陽イオン</strong></span>';
+  $('ratio-badges').innerHTML=s;
+  $('ratio-pin').style.setProperty('--x',ratioX(rho));
+  $('panel-ratio').querySelectorAll('.band-bar span').forEach(e=>e.classList.toggle('on',+e.dataset.cn===(ok?st.cn:0)));
+  $('panel-ratio').querySelectorAll('[data-f]').forEach(e=>e.setAttribute('aria-pressed',!!hit&&e.dataset.f===hit.f));
+  $('ratio-range').value=Math.round(rho*1000);$('ratio-val').textContent=fmt(rho,3);
+  for(const k of['cell','clear','frame'])$('ratio-'+k).setAttribute('aria-pressed',st[k]);
+  $('ratio-clear').disabled=st.cell;
+  $('ratio-title').textContent=`${st.cn}配位の断面（${T.name}）`;
+  $('ratio-why').textContent=T.why;
+  $('ratio-eq').innerHTML=T.eq;
+  $('ratio-lim').innerHTML=`<i>r</i><sub>+</sub> / <i>r</i><sub>−</sub> = ${T.calc} ≒ ${T.limText}`;
+  // 陰イオンどうしのすき間（陰イオンの直径を1としたとき）。限界で 0 になる
+  const gap=(1+Math.max(rho,T.lim))/(1+T.lim)-1;
+  $('ratio-state').innerHTML=!ok?'<b>陰イオンどうしが接し</b>、陽イオンはすき間で動ける。不安定。'
+    :gap<.012?`<b>ちょうど限界。</b>陰イオンどうしも接した。これより小さいと陽イオンが離れるので、${st.cn===4?'4配位でも不安定になる':(st.cn-2)+'配位に変わる'}。`
+    :'<b>陽イオンと陰イオンが接している。</b>陰イオンどうしの間には、すき間がある。';
+  drawRatioFig(ok,gap);
+}
+// 中心の陽イオンを通る断面。陰イオンの大きさはどの半径比でも同じ
+function drawRatioFig(ok,gap){
+  const {cn,ratio:rho}=STATE.ratio,R=45,d=R*(1+Math.max(rho,TYPES[cn].lim)),f=v=>fmt(v,1);
+  const h=cn===4?Math.sqrt(2/3):cn===6?Math.SQRT1_2:Math.sqrt(2/3),v=cn===6?Math.SQRT1_2:1/SQRT3;
+  const cx=150,cy=cn===4?70:106,pts=cn===4?[[-h,v],[h,v]]:[[-h,-v],[h,-v],[h,v],[-h,v]];
+  const P=pts.map(([x,y])=>[cx+x*d,cy+y*d]);
+  let s=P.map(([x,y])=>`<circle cx="${f(x)}" cy="${f(y)}" r="${R}" fill="#22c55e" fill-opacity=".45" stroke="#166534" stroke-width="2"/>`).join('');
+  s+=`<circle cx="${cx}" cy="${cy}" r="${f(R*rho)}" fill="#a855f7" fill-opacity=".8" stroke="#581c87" stroke-width="2"/>`;
+  // 接しうる陰イオンの組：4配位は2個の間、6配位は正方形の4辺、8配位は立方体の辺にあたる縦の2辺
+  const pairs=cn===4?[[0,1]]:cn===6?[[0,1],[1,2],[2,3],[3,0]]:[[1,2],[3,0]],touch=gap<.012;
+  for(const [a,b] of pairs)s+=`<line x1="${f(P[a][0])}" y1="${f(P[a][1])}" x2="${f(P[b][0])}" y2="${f(P[b][1])}" stroke="${touch?'#b91c1c':'#64748b'}" stroke-width="${touch?4:2}"${touch?'':' stroke-dasharray="6 5"'}/>`;
+  const q=P[cn===4?1:2];
+  s+=`<line x1="${cx}" y1="${cy}" x2="${f(q[0])}" y2="${f(q[1])}" stroke="${ok?'#1e293b':'#64748b'}" stroke-width="${ok?4:2}"${ok?'':' stroke-dasharray="6 5"'}/>`;
+  const svg=$('ratio-fig');svg.innerHTML=s;
+  svg.setAttribute('aria-label',`${cn}配位の断面。陽イオンと陰イオンは${ok?'接している':'接していない'}。陰イオンどうしは${touch?'接している':'離れている'}`);
+}
 /* ---------- 起動 ---------- */
 try{initRenderer();}catch(e){renderer=controls=null;console.warn('3Dを表示できません',e);}
 ['bcc','fcc','hcp','diamond','nacl','cscl'].forEach(buildPanel);
+buildRatioPanel();
 if(!renderer)document.querySelectorAll('.stage .hint').forEach(h=>{h.textContent='この端末では3Dを表示できません。断面図と数値は使えます。';});
-if(stageObserver)['bcc','fcc','hcp','diamond','nacl','cscl'].forEach(k=>stageObserver.observe($(k+'-stage')));
+if(stageObserver)['bcc','fcc','hcp','diamond','nacl','cscl','ratio'].forEach(k=>stageObserver.observe($(k+'-stage')));
 else window.addEventListener('resize',resize);
 if(reduceMotion.addEventListener)reduceMotion.addEventListener('change',onMotionPref);   // 設定の変更に追従
 else if(reduceMotion.addListener)reduceMotion.addListener(onMotionPref);                 // 古い Safari
