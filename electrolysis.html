@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>電気分解｜Interactive Lab</title>
+<meta name="description" content="電気分解の授業用教材。電池との違いと、水溶液・電極ごとに陰極と陽極で何が反応するかを、予想してから確かめる。電流と時間から生成量を計算し、銅の電解精錬と水酸化ナトリウムの製法につなげる。">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="print.css" media="print">
+<style>
+  /* 画面の配置とボタンは lab.css。ここにはこのページだけの指定を置く */
+  :root{ --ox:#dc2626; --rd:#1d4ed8; }   /* 放す＝酸化、受け取る＝還元（oxidation-reduction.html と同じ） */
+  .ox{color:var(--ox)} .rd{color:var(--rd)}
+  .eqs{display:grid;gap:8px;font-size:17px;font-weight:700;line-height:1.5}
+  .eqs span{display:block}
+  .eqs small{display:block;font-size:13px;font-weight:800}
+  .cmp{width:100%;border-collapse:collapse;font-size:15px;font-weight:700}
+  .cmp th,.cmp td{padding:8px 4px;border-bottom:1px solid var(--t-line-soft);text-align:center;line-height:1.4}
+  .cmp tr:last-child>*{border-bottom:0}
+  .cmp th{color:var(--t-ink2);font-size:14px;font-weight:800}
+  .cmp td{font-size:18px;font-weight:800}
+  .cmp tr:first-child td{font-size:14px}
+  .cmp small{display:block;font-size:12px;font-weight:700;white-space:nowrap}
+  /* ② 予想のボタン */
+  .guess{margin:0 0 10px;padding:0;border:0}
+  .guess:last-of-type{margin-bottom:0}
+  .guess legend{margin-bottom:5px;padding:0;font-size:15px;font-weight:800}
+  .guess div{display:flex;flex-wrap:wrap;gap:6px}
+  .guess button{min-width:48px;min-height:44px;padding:0 9px;border:1px solid var(--t-line-strong);border-radius:10px;background:#fff;color:var(--t-ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+  .guess button[aria-pressed="true"]{border-color:var(--t-blue);background:var(--t-blue-soft);color:var(--t-blue)}
+  .guess button:disabled{cursor:default;opacity:.45}
+  .guess button.ng{opacity:1;border-color:var(--t-mute);background:#fff;color:var(--t-ink2)}
+  .guess button.ok{opacity:1;border-color:#15803d;background:#dcfce7;color:#166534}
+  /* ② 選ばれる順 */
+  .orders{flex:none;display:grid;grid-template-columns:5fr 6fr;gap:6px 22px;padding:2px 8px 6px}
+  .orders.off{visibility:hidden}
+  .orders b{display:block;margin-bottom:5px;font-size:14px;font-weight:800}
+  .orders div{display:flex;gap:5px}
+  .orders i{flex:1 1 auto;min-width:0;padding:5px 4px;border:2px solid transparent;border-radius:9px;background:var(--t-soft);color:var(--t-ink3);font-size:14.5px;font-style:normal;font-weight:700;line-height:1.3;text-align:center;white-space:nowrap}
+  .orders i.in{border-color:var(--t-line-strong);background:#fff;color:var(--t-ink)}
+  .orders .rd+div i.pick{border-color:var(--rd);background:#dbeafe;color:var(--rd)}
+  .orders .ox+div i.pick{border-color:var(--ox);background:#fee2e2;color:var(--ox)}
+  #qty-calc{font-size:15.5px}
+  .dest td{text-align:left;font-size:16px}
+  .dest tr:first-child td{font-size:16px}
+  @media(min-width:761px) and (max-width:1199px){body.lab:not(.is-fullscreen) header{flex-wrap:wrap}body.lab:not(.is-fullscreen) header .tabs{order:5;flex:1 0 100%;flex-wrap:wrap}}
+  @media(max-width:1199px){.orders{grid-template-columns:minmax(0,1fr)}}
+  @media(min-width:761px) and (max-width:1199px){.eqs{gap:3px;font-size:15px}.guess{margin-bottom:5px}.guess button{min-width:42px;min-height:40px;padding:0 6px;font-size:15px}}
+  @media(max-width:760px){.orders{padding:2px 0 4px}.orders div{gap:3px}.orders i{padding:5px 1px;font-size:12.5px}}
+</style>
+</head>
+<body class="lab">
+<header>
+  <div class="header-row">
+    <div class="title-block">
+      <a class="back-link" href="index.html">← 一覧に戻る</a>
+      <h1>電気分解</h1>
+    </div>
+    <button class="site-fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示"><span class="site-fullscreen-icon" aria-hidden="true">⛶</span><span class="btn-text">全画面表示</span></button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="学習テーマ">
+    <button type="button" role="tab" aria-selected="true"  data-tab="cmp">① 電池と電気分解</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="rx">② 電極での反応</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="qty">③ 量の計算</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="ref">④ 銅の電解精錬</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="mem">⑤ NaOH の製法</button>
+  </nav>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+
+<main>
+  <!-- ① 電池と電気分解 -->
+  <section class="panel active" id="panel-cmp">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-cmp" viewBox="0 0 760 420" role="img" aria-label="左は電池、右は電気分解。電子の向きと、酸化・還元が起こる極を比べる"></svg></div>
+      <div class="side">
+        <div class="card">
+          <table class="cmp"><thead><tr><th></th><th scope="col">電池</th><th scope="col">電気分解</th></tr></thead><tbody id="cmp-body"></tbody></table>
+        </div>
+        <div class="card">
+          <h2>全体の反応</h2>
+          <div class="eqs"><span><small>電池</small>Zn + Cu²⁺ → Zn²⁺ + Cu</span><span><small>電気分解</small>CuCl₂ → Cu + Cl₂</span></div>
+          <p class="note">電池では、反応が自然に進み、放された電子が外の回路を流れる。電気分解では、電源が電子を陰極へ送りこみ、陽極から引きぬいて、自然には進まない反応を起こす。</p>
+          <p class="note">どちらも、電子を放す極で酸化、受け取る極で還元が起こる。電源の負極につないだ極が陰極、正極につないだ極が陽極。</p>
+          <p class="note">英語では、電池でも電気分解でも、酸化が起こる極を anode、還元が起こる極を cathode という。</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="cmp-hide" type="button" aria-pressed="false">極の名前を隠す</button>
+      <button class="btn" type="button" data-motion>一時停止</button>
+    </div>
+  </section>
+
+  <!-- ② 電極での反応 -->
+  <section class="panel" id="panel-rx">
+    <div class="layout">
+      <div class="chart-card">
+        <svg id="fig-rx" viewBox="0 0 760 372" role="img" aria-label="電解槽の中のイオンの動きと、両極での反応"></svg>
+        <div class="orders off" id="rx-orders">
+          <section><b class="rd">電子を受け取りやすい順 →</b><div id="rx-ordc"></div></section>
+          <section><b class="ox">電子を放しやすい順 →</b><div id="rx-orda"></div></section>
+        </div>
+      </div>
+      <div class="side">
+        <div class="card">
+          <h2 id="rx-h">何ができる？</h2>
+          <fieldset class="guess"><legend class="rd">陰極</legend><div id="rx-gc"></div></fieldset>
+          <fieldset class="guess"><legend class="ox">陽極</legend><div id="rx-ga"></div></fieldset>
+        </div>
+        <div class="card" id="rx-res" aria-live="polite" hidden>
+          <h2>両極の反応</h2>
+          <div class="eqs" id="rx-half"></div>
+          <div class="readout" id="rx-read" style="margin-top:10px"></div>
+          <p class="note" id="rx-note"></p>
+          <p class="note">「選ばれる順」は、高校で使うおおまかな目安。実際は、濃度や電極の材料、電圧でも変わる。</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="rx-sol" role="group" aria-label="水溶液"></div>
+      <div class="seg" id="rx-el" role="group" aria-label="電極"></div>
+      <button class="btn primary" id="rx-play" type="button"></button>
+      <button class="btn" id="rx-ord" type="button" aria-pressed="false">選ばれる順</button>
+      <button class="btn" type="button" data-motion>一時停止</button>
+    </div>
+  </section>
+
+  <!-- ③ 量の計算 -->
+  <section class="panel" id="panel-qty">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-qty" viewBox="0 0 760 420" role="img" aria-label="電気量から電子の物質量、両極でできる量へとたどる図"></svg></div>
+      <div class="side">
+        <div class="card"><h2>計算</h2><div class="eqs" id="qty-calc" aria-live="polite"></div></div>
+        <div class="card">
+          <p class="note">F はファラデー定数で、電子 1 mol の電気量（9.65×10⁴ C/mol）。A（アンペア）は、1秒間に 1 C が流れる電流。</p>
+          <p class="note">気体の体積は、標準状態（0 ℃、1.013×10⁵ Pa）で 22.4 L/mol として計算した。水に溶ける分は考えない。流した電気がすべてこの反応に使われるとする。途中の値は丸めずに計算し、表示だけを有効数字3桁にしている。</p>
+          <p class="note">原子量：H 1.0、O 16、Cl 35.5、Cu 63.5、Ag 108</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="qty-sol" role="group" aria-label="水溶液と電極"></div>
+      <div class="ctrl"><label>電流 I <span class="val" data-for="qty-i"></span></label><input type="range" id="qty-i" min="0.2" max="2" step="0.05" value="1" aria-label="電流"></div>
+      <div class="ctrl"><label>時間 t <span class="val" data-for="qty-t"></span></label><input type="range" id="qty-t" min="100" max="3860" step="10" value="1930" aria-label="時間"></div>
+      <button class="btn" id="qty-hide" type="button" aria-pressed="false">答えを隠す</button>
+    </div>
+  </section>
+
+  <!-- ④ 銅の電解精錬 -->
+  <section class="panel" id="panel-ref">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-ref" viewBox="0 0 760 420" role="img" aria-label="陽極の粗銅が溶け、陰極に純銅が析出し、銀と金が陽極の下に沈む図"></svg></div>
+      <div class="side">
+        <div class="card"><h2>粗銅の中の金属の行き先</h2><table class="cmp dest"><tbody id="ref-dest"></tbody></table></div>
+        <div class="card">
+          <h2>銅の反応</h2>
+          <div class="eqs"><span class="rd"><small>陰極（還元）</small>Cu²⁺ + 2e⁻ → Cu</span><span class="ox"><small>陽極（酸化）</small>Cu → Cu²⁺ + 2e⁻</span></div>
+          <div class="readout" style="margin-top:10px"><span class="k">銅の純度</span><span class="v">約 99 % → 99.99 %</span></div>
+          <p class="note">Zn・Fe・Ni は、Cu より電子を放しやすいので、陽極で一緒に溶ける。陰極では Cu²⁺ のほうが電子を受け取りやすいので、析出せずに水溶液に残る。</p>
+          <p class="note">Ag・Au は、Cu より電子を放しにくい。溶けずに陽極の下に沈み、陽極泥になる。陽極泥からは、Ag や Au を取り出せる。</p>
+          <p class="note">電圧は約 0.3 V と低くする。高くすると、Ag が溶けるなど、ほかの反応も起こりうる。図では、硫酸と SO₄²⁻ を省き、不純物を実際よりずっと多く描いている。</p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="ref-play" type="button"></button>
+      <button class="btn" type="button" data-motion>一時停止</button>
+    </div>
+  </section>
+
+  <!-- ⑤ NaOH の製法 -->
+  <section class="panel" id="panel-mem">
+    <div class="layout">
+      <div class="chart-card"><svg id="fig-mem" viewBox="0 0 760 420" role="img" aria-label="陽イオン交換膜で仕切った電解槽。ナトリウムイオンだけが膜を通って陰極側へ移る"></svg></div>
+      <div class="side">
+        <div class="card">
+          <h2>両極の反応</h2>
+          <div class="eqs"><span class="rd"><small>陰極（還元）</small>2H₂O + 2e⁻ → H₂ + 2OH⁻</span><span class="ox"><small>陽極（酸化）</small>2Cl⁻ → Cl₂ + 2e⁻</span><span><small>全体</small>2NaCl + 2H₂O → 2NaOH + H₂ + Cl₂</span></div>
+        </div>
+        <div class="card"><h2>陰極側から得られる水溶液</h2><div class="eqs" id="mem-out" aria-live="polite"></div>
+          <p class="note" id="mem-note"></p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="mem-pick" role="group" aria-label="仕切り"><button type="button" aria-pressed="true">陽イオン交換膜</button><button type="button" aria-pressed="false">膜なし</button></div>
+      <button class="btn primary" id="mem-play" type="button"></button>
+      <button class="btn" type="button" data-motion>一時停止</button>
+    </div>
+  </section>
+</main>
+
+<script src="ui.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const lerp = (a, b, k) => a + (b - a) * k;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+const INK = '#172033', INK2 = '#526078', DEEP = '#173b75', SUM = '#c2410c', OX = '#dc2626', RD = '#1d4ed8', EL = '#a16207';
+
+/* ---- SVG の部品（oxidation-reduction.html と同じ約束：酸化＝赤、還元＝青、電子＝黄） ---- */
+const COL = { H: ['#f1f5f9', INK], C: ['#64748b', '#fff'], N: ['#3b82f6', '#fff'], O: ['#ef4444', '#fff'], Cl: ['#4ade80', INK], Na: ['#a78bfa', INK], K: ['#c4a7f5', INK], S: ['#facc15', INK],
+  I: ['#9b6fd6', '#fff'], Zn: ['#94a7bd', INK], Cu: ['#cd7f45', INK], Ag: ['#d5dde6', INK], Pt: ['#b6c0cc', INK], Fe: ['#b98a6a', INK], Ni: ['#8fb59b', INK], Au: ['#f2c94c', INK] };
+const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(hex.slice(i, i + 2), 16), k > 0 ? 255 : 0, Math.abs(k))).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), k)).toString(16).padStart(2, '0')).join('');
+$('defs').innerHTML = Object.entries(COL).map(([k, a]) => `<radialGradient id="a-${k}" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="${shade(a[0], .75)}"/><stop offset=".5" stop-color="${a[0]}"/><stop offset="1" stop-color="${shade(a[0], -.2)}"/></radialGradient>`).join('')
+  + '<radialGradient id="iodine"><stop offset="0" stop-color="#b45309" stop-opacity=".75"/><stop offset="1" stop-color="#b45309" stop-opacity="0"/></radialGradient>';
+let FK = 1;                                   // 小さい画面で文字だけ大きくする倍率
+const fitFont = svg => { const k = svg.clientWidth / svg.viewBox.baseVal.width; FK = k > 0 ? clamp(.72 / k, 1, 1.45) : 1; };
+const n1 = v => (+v).toFixed(1);
+const txt = (s, x, y, o = {}) => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${o.a || 'middle'}" font-size="${n1((o.size || 15) * (o.fix ? 1 : FK))}" font-weight="${o.w || 800}" fill="${o.fill || INK}" stroke="#fff" stroke-width="${o.sw ?? 4}" stroke-linejoin="round" paint-order="stroke" opacity="${(+(o.op ?? 1)).toFixed(2)}" pointer-events="none">${s}</text>`;
+const atom = (el, x, y, r, label = el, op = 1) => `<g opacity="${op.toFixed(2)}"><circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="url(#a-${el})" stroke="${shade(COL[el][0], -.4)}" stroke-width="1.3"/>${label ? txt(label, x, y + r * .26, { size: Math.min(r * .86, r * 2.7 / Math.max(2, label.length)), fill: COL[el][1], sw: 0, fix: 1 }) : ''}</g>`;
+const elec = (x, y, r = 8, op = 1) => `<g opacity="${op.toFixed(2)}"><circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="#fde047" stroke="#a16207" stroke-width="1.6"/><path d="M${n1(x - r * .45)} ${n1(y)}h${n1(r * .9)}" stroke="#713f12" stroke-width="1.8" stroke-linecap="round"/></g>`;
+const rod = (el, x, y, w, h) => `<rect x="${n1(x - w / 2)}" y="${y}" width="${n1(w)}" height="${h}" rx="4" fill="${COL[el][0]}" stroke="${shade(COL[el][0], -.35)}" stroke-width="2"/>`;
+const tank = (x0, x1, y0, yl, y1, col) => `<path d="M${x0} ${yl}H${x1}V${y1 - 12}a12 12 0 0 1-12 12H${x0 + 12}a12 12 0 0 1-12-12z" fill="${col}"/><path d="M${x0} ${y0}V${y1 - 12}a12 12 0 0 0 12 12H${x1 - 12}a12 12 0 0 0 12-12V${y0}" fill="none" stroke="#94a3b8" stroke-width="3"/>`;
+/* 電源：左が負極（−）、右が正極（＋） */
+const source = (x, y, w = 104, h = 42) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="9" fill="#fff" stroke="#64748b" stroke-width="3"/>` + txt('−', x - w / 2 + 15, y + 7, { size: 22, fill: RD, sw: 0, fix: 1 }) + txt('電源', x, y + 6, { size: 17, sw: 0, fix: 1 }) + txt('＋', x + w / 2 - 15, y + 7, { size: 19, fill: OX, sw: 0, fix: 1 });
+const arrow = (x1, y1, x2, y2, col, w = 4) => { const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, h = 9 + w; return `<path d="M${n1(x1)} ${n1(y1)}L${n1(x2 - ux * h)} ${n1(y2 - uy * h)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/><path d="M${n1(x2)} ${n1(y2)}L${n1(x2 - ux * h - uy * h * .55)} ${n1(y2 - uy * h + ux * h * .55)}L${n1(x2 - ux * h + uy * h * .55)} ${n1(y2 - uy * h - ux * h * .55)}z" fill="${col}"/>`; };
+const half = rows => rows.map(([c, h, s]) => `<span class="${c}"><small>${h}</small>${s}</span>`).join('');
+
+/* ===== ① 電池と電気分解 ===== */
+let hide = false;
+const CMP = [['エネルギー', '化学→電気', '電気→化学', ''], ['酸化<small>e⁻ を放す</small>', '負極', '陽極', 'ox'], ['還元<small>e⁻ を受け取る</small>', '正極', '陰極', 'rd']];
+function textCmp() {
+  $('cmp-body').innerHTML = CMP.map(([h, a, b, c]) => `<tr><th scope="row" class="${c}">${h}</th>${[a, b].map(s => `<td class="${c}">${hide && c ? '？' : s}</td>`).join('')}</tr>`).join('');
+  $('cmp-hide').setAttribute('aria-pressed', hide);
+}
+function drawCmp(t) {
+  const xa = 85, xb = 275, yw = 66, yt = 118, a = yt - yw, L = 2 * a + xb - xa;
+  const wire = u => { const s = u * L; return s < a ? [xa, yt - s] : s < L - a ? [xa + s - a, yw] : [xb, yw + s - L + a]; };
+  const line = `<path d="M${xa} ${yt}V${yw}H${xb}V${yt}" fill="none" stroke="#64748b" stroke-width="4"/>`;
+  const flow = (dir, gap) => Array.from({ length: 9 }, (_, i) => { const u = (i / 9 + t / 8) % 1, p = wire(dir > 0 ? u : 1 - u); return Math.abs(p[0] - 180) > gap ? elec(...p, 8) : ''; }).join('');
+  const go = (el, lb, x0, x1, y, ph, r = 18) => { const c = (t / 4.5 + ph) % 1; return atom(el, lerp(x0, x1, smooth(0, .9, c)), y, r, lb, smooth(0, .1, c) * (1 - smooth(.9, 1, c))); };
+  const pole = (n, c, x) => txt(hide ? '？' : n, x, 352, { size: 19, fill: hide ? INK2 : c }) + txt(hide ? '' : c === OX ? '酸化' : '還元', x, 376, { size: 16, fill: c });
+  let p = txt('電池', 180, 26, { size: 20, fill: DEEP });
+  p += tank(25, 335, 138, 162, 326, '#ecf5fb') + `<path d="M180 162H335V314a12 12 0 0 1-12 12H180z" fill="#d3e6fd"/><path d="M335 138V314a12 12 0 0 1-12 12H180" fill="none" stroke="#94a3b8" stroke-width="3"/><path d="M180 146V326" stroke="#c08457" stroke-width="8" stroke-dasharray="13 5"/>`;
+  p += line + `<circle cx="180" cy="${yw}" r="30" fill="#fef9c3"/><circle cx="180" cy="${yw}" r="19" fill="#fde68a" stroke="#64748b" stroke-width="3"/><path d="M166.5 ${yw - 13.5}l27 27M193.5 ${yw - 13.5}l-27 27" stroke="#64748b" stroke-width="2.4"/>`;
+  p += rod('Zn', xa, 112, 40, 196) + txt('Zn', xa, 142, { size: 18, sw: 0, fix: 1 }) + rod('Cu', xb, 112, 40, 196) + txt('Cu', xb, 142, { size: 18, sw: 0, fix: 1 });
+  p += go('Zn', 'Zn²⁺', 98, 150, 200, 0) + go('Zn', 'Zn²⁺', 98, 150, 280, .5) + go('Cu', 'Cu²⁺', 212, 262, 200, .2) + go('Cu', 'Cu²⁺', 212, 262, 280, .7);
+  p += flow(1, 30) + txt('電子 →', 122, 52, { size: 15, fill: EL }) + pole('負極', OX, xa) + pole('正極', RD, xb) + txt('化学 → 電気', 180, 408, { size: 17, fill: DEEP });
+  let q = txt('電気分解', 180, 26, { size: 20, fill: DEEP }) + tank(25, 335, 138, 162, 326, '#d3e6fd') + line + source(180, yw);
+  q += rod('C', xa, 112, 40, 196) + txt('C', xa, 142, { size: 18, sw: 0, fix: 1, fill: '#fff' }) + rod('C', xb, 112, 40, 196) + txt('C', xb, 142, { size: 18, sw: 0, fix: 1, fill: '#fff' }) + `<path d="M${xa + 21} 172V306" stroke="${COL.Cu[0]}" stroke-width="7" stroke-linecap="round"/>`;
+  q += go('Cu', 'Cu²⁺', 196, 128, 200, .1) + go('Cu', 'Cu²⁺', 170, 128, 280, .6) + go('Cl', 'Cl⁻', 158, 236, 236, 0) + go('Cl', 'Cl⁻', 190, 236, 300, .45);
+  [0, .5].forEach(ph => { const c = (t / 4 + ph) % 1, y = lerp(270, 150, c), o = smooth(0, .15, c) * (1 - smooth(.85, 1, c)); q += atom('Cl', 306, y - 9, 11, '', o) + atom('Cl', 306, y + 9, 11, '', o); });
+  q += txt('Cl₂', 318, 128, { size: 15, fill: INK2 }) + flow(-1, 62) + txt('← 電子', 94, 50, { size: 15, fill: EL }) + pole('陰極', RD, xa) + pole('陽極', OX, xb) + txt('電気 → 化学', 180, 408, { size: 17, fill: DEEP });
+  $('fig-cmp').innerHTML = `<g transform="translate(5 0)">${p}</g><path d="M380 20V400" stroke="#d8e1ed" stroke-width="2"/><g transform="translate(395 0)">${q}</g>`;
+}
+
+/* ===== ② 電極での反応 =====
+   どの組み合わせも、電子4個ぶんを1回として描く。
+   c / a：陰極と陽極で反応するもの。Cu・Ag＝金属イオン、H＝H⁺、W＝水、Cl・I＝ハロゲン化物イオン、OH＝OH⁻、E＝電極の銅
+   s：反応に加わらないイオン [元素の色, 表示, 個数, 電荷の符号]  */
+const HC = { Cu: ['Cu²⁺ + 2e⁻ → Cu', 'Cu'], Ag: ['Ag⁺ + e⁻ → Ag', 'Ag'], H: ['2H⁺ + 2e⁻ → H₂', 'H₂'], W: ['2H₂O + 2e⁻ → H₂ + 2OH⁻', 'H₂'] };
+const HA = { Cl: ['2Cl⁻ → Cl₂ + 2e⁻', 'Cl₂'], I: ['2I⁻ → I₂ + 2e⁻', 'I₂'], W: ['2H₂O → O₂ + 4H⁺ + 4e⁻', 'O₂'], OH: ['4OH⁻ → O₂ + 2H₂O + 4e⁻', 'O₂'], E: ['Cu → Cu²⁺ + 2e⁻', '極が溶ける'] };
+const SO4 = n => ['S', 'SO₄²⁻', n, -1], NA = ['Na', 'Na⁺', 4, 1];
+const OC = ['Ag⁺', 'Cu²⁺', 'H⁺・H₂O', 'Na⁺', 'K⁺'], OA = ['電極の Cu', 'I⁻', 'Cl⁻', 'OH⁻・H₂O', 'NO₃⁻', 'SO₄²⁻'];
+const SOL = [
+  { f: 'CuCl₂', el: ['C'], c: 'Cu', a: 'Cl', s: [], eq: 'CuCl₂ → Cu + Cl₂', w: '青色がうすくなる', has: ['Cu²⁺', 'Cl⁻'], n: 'Cu²⁺ は水よりも電子を受け取りやすい。Cl⁻ は水よりも先に電子を放す。' },
+  { f: 'NaCl', el: ['C'], c: 'W', a: 'Cl', s: [NA], eq: '2NaCl + 2H₂O → 2NaOH + H₂ + Cl₂', w: '陰極側が塩基性になる', has: ['Na⁺', 'Cl⁻'], n: 'Na⁺ は電子をとても受け取りにくいので、代わりに水が反応する。うすい水溶液では、陽極で O₂ も発生する。' },
+  { f: 'KI', el: ['Pt'], c: 'W', a: 'I', s: [['K', 'K⁺', 4, 1]], eq: '2KI + 2H₂O → 2KOH + H₂ + I₂', w: '陽極側が褐色になる', has: ['K⁺', 'I⁻'], n: 'K⁺ の代わりに水が反応する。できた I₂ は、残っている I⁻ と結びついて溶け、褐色になる。' },
+  { f: 'CuSO₄', el: ['Pt', 'Cu'], c: 'Cu', a: 'W', s: [SO4(2)], eq: '2CuSO₄ + 2H₂O → 2Cu + O₂ + 2H₂SO₄', w: '青色がうすくなり、酸性が強まる', has: ['Cu²⁺', 'SO₄²⁻'], n: 'SO₄²⁻ は電子を放しにくいので、代わりに水が反応する。',
+    cu: { a: 'E', eq: '陽極の銅が、陰極へ移る', w: '濃度は変わらない', n: '電極が銅のときは、水よりも先に、電極の銅が電子を放して溶ける。溶けた量と析出した量は等しい。銅の電解精錬は、このしくみを使う。' } },
+  { f: 'AgNO₃', el: ['Pt'], c: 'Ag', a: 'W', s: [['N', 'NO₃⁻', 4, -1]], eq: '4AgNO₃ + 2H₂O → 4Ag + O₂ + 4HNO₃', w: '酸性になる', has: ['Ag⁺', 'NO₃⁻'], n: 'Ag⁺ は電子を受け取りやすい。NO₃⁻ は電子を放しにくいので、代わりに水が反応する。' },
+  { f: 'H₂SO₄', el: ['Pt'], c: 'H', a: 'W', s: [SO4(2)], eq: '2H₂O → 2H₂ + O₂', w: '水が減り、濃くなる', has: ['SO₄²⁻'], n: '酸性なので、陰極では H⁺ が電子を受け取る。陽極でできる H⁺ と同じ数なので、全体では水だけが分解する。' },
+  { f: 'NaOH', el: ['Pt'], c: 'W', a: 'OH', s: [NA], eq: '2H₂O → 2H₂ + O₂', w: '水が減り、濃くなる', has: ['Na⁺'], n: '塩基性なので、陽極では OH⁻ が電子を放す。陰極でできる OH⁻ と同じ数なので、全体では水だけが分解する。' },
+  { f: 'Na₂SO₄', el: ['Pt'], c: 'W', a: 'W', s: [NA, SO4(2)], eq: '2H₂O → 2H₂ + O₂', w: '陰極側は塩基性、陽極側は酸性', has: ['Na⁺', 'SO₄²⁻'], n: 'Na⁺ も SO₄²⁻ も反応しにくいので、両極で水が反応する。全体を混ぜると、OH⁻ と H⁺ が中和して中性にもどる。' }];
+const ELN = { C: '炭素電極', Pt: '白金電極', Cu: '銅電極' };
+const GC = ['Cu', 'Ag', 'H₂', 'Na', 'K'], GA = ['O₂', 'Cl₂', 'I₂', '極が溶ける'];
+let rS = 0, rE = 0, rK = 0, rTo = 0, pc = '', pa = '', ord = false;
+const cur = () => { const m = SOL[rS], e = m.el[rE]; return { ...m, ...(e === 'Cu' ? m.cu : {}), e }; };
+/* 水分子と OH⁻。dir は、電極のある向き（−1：左、1：右） */
+const water = (x, y, dir) => atom('H', x + dir * 11, y - 10, 9, '') + atom('H', x - dir * 11, y - 10, 9, '') + atom('O', x, y, 14, 'O');
+const hydrox = (x, y, dir, op = 1) => atom('H', x - dir * 13, y - 8, 9, '', op) + atom('O', x, y, 14, 'O', op) + txt('OH⁻', x - dir * 40, y + 6, { size: 15, op, fill: DEEP });
+function drawRx(t) {
+  const m = cur(), k = rK, X1 = 200, X2 = 560, W = 30, arr = smooth(0, .4, k), up = smooth(.74, 1, k); let g = '';
+  const q = i => smooth(.48 + i * .06, .54 + i * .06, k);           // i 番目の電子が反応する
+  const wob = i => [5 * Math.sin(t * 1.4 + i * 2), 5 * Math.cos(t * 1.1 + i * 1.7)];
+  const Y4 = [176, 216, 256, 296], cuSol = m.has.includes('Cu²⁺'), col = cuSol ? mix('#c6dffc', '#e4effb', m.e === 'Cu' ? 0 : k) : '#ecf5fb';
+  g += tank(110, 650, 126, 150, 326, col);
+  if (m.a === 'I') g += `<ellipse cx="505" cy="245" rx="95" ry="78" fill="url(#iodine)" opacity="${smooth(.6, 1, k).toFixed(2)}"/>`;
+  g += `<path d="M${X1} 100V38H${X2}V100" fill="none" stroke="#64748b" stroke-width="4"/>` + source(380, 38);
+  const wa = m.a === 'E' ? lerp(W, W - 9, smooth(.5, .8, k)) : W;   // 銅の陽極は、溶けて細くなる
+  g += rod(m.e, X1, 92, W, 220);
+  g += m.a === 'E' ? rod(m.e, X2, 92, W, 60) + rod(m.e, X2 + (W - wa) / 2, 150, wa, 162) : rod(m.e, X2, 92, W, 220);
+  [X1, X2].forEach(x => { g += txt(m.e, x, 120, { size: 16, sw: 0, fix: 1, fill: COL[m.e][1] }); });
+  g += txt(`${m.f} 水溶液・${ELN[m.e]}`, 380, 86, { size: 16, fill: INK2 });
+  // 反応に加わらないイオン
+  const spots = [[362, 180], [400, 214], [362, 250], [400, 290]]; let si = 0;
+  const two = m.s.length > 1;
+  m.s.forEach(([el, lb, n, z], j) => { for (let i = 0; i < n; i++) { const w = wob(i + 7 + j * 5), [x, y] = two ? (j ? [415, 176 + i * 83] : [[356, 176], [384, 218], [356, 258], [384, 300]][i]) : n === 2 ? [380, 196 + i * 84] : spots[si++]; g += atom(el, x + w[0] * .6 - z * (two && j ? 0 : 8) * arr, y + w[1] * .6, el === 'S' || el === 'N' ? 20 : 17, lb); } });
+  // 陰極
+  const fc = X1 + W / 2, fa = X2 - W / 2;
+  const come = (x0, x1, y, i) => { const w = wob(i); return [lerp(x0 + w[0], x1, arr), y + w[1] * (1 - arr)]; };
+  const pairUp = (el, j, x, y0, y1, r, r1, done, top) => {           // 2個が結びつき、気体なら液面の上へ出る
+    const b = smooth(.72, .8, k), mid = (y0 + y1) / 2, yy = s => lerp(s < 0 ? y0 : y1, lerp(mid, 118, top ? up : 0) + s * r1 * .8, b), xx = x + (top ? up * (j * 40 + 6) : 0);
+    return [-1, 1].map((s, i) => atom(el, xx, yy(s), lerp(r, r1, b), done(i))).join('');
+  };
+  if (m.c === 'Cu') [205, 272].forEach((y, j) => { const [x, yy] = come(296, fc + 20, y, j); g += atom('Cu', x, yy, 20, q(2 * j + 1) >= 1 ? 'Cu' : 'Cu²⁺'); });
+  if (m.c === 'Ag') Y4.forEach((y, j) => { const [x, yy] = come(j % 2 ? 320 : 280, fc + 18, y, j); g += atom('Ag', x, yy, 18, q(j) >= 1 ? 'Ag' : 'Ag⁺'); });
+  if (m.c === 'H') [0, 1].forEach(j => { const P = [0, 1].map(i => come(i ? 312 : 276, fc + 16, Y4[2 * j + i], 2 * j + i)); g += k < .72 ? P.map((p, i) => atom('H', ...p, 15, q(2 * j + i) >= 1 ? 'H' : 'H⁺')).join('') : pairUp('H', j, fc + 16, P[0][1], P[1][1], 15, 13, () => 'H', 1); });
+  if (m.c === 'W') {
+    Y4.forEach((y, j) => { const [x, yy] = come(j % 2 ? 300 : 268, fc + 30, y, j), d = q(j); g += d <= 0 ? water(x, yy, -1) : hydrox(x + 18 * smooth(.6, 1, k), yy, -1, 1); });
+    [0, 1].forEach(j => { if (q(2 * j) <= 0) return; const y = i => Y4[2 * j + i] - 10; g += k < .72 ? [0, 1].map(i => q(2 * j + i) > 0 ? atom('H', fc + 19 - 9 * q(2 * j + i), y(i), 9, '') : '').join('') : pairUp('H', j, fc + 11, y(0), y(1), 9, 13, () => up > .3 ? 'H' : '', 1); });
+  }
+  // 陽極
+  if (m.a === 'Cl' || m.a === 'I') [0, 1].forEach(j => { const gas = m.a === 'Cl', P = [0, 1].map(i => come(i ? 444 : 484, fa - 19, Y4[2 * j + i], 2 * j + i + 4)); g += k < .72 ? P.map((p, i) => atom(m.a, ...p, 19, q(2 * j + i) >= 1 ? m.a : m.a + '⁻')).join('') : `<g transform="translate(${gas ? n1(-j * 92 * up - 12 * up) : n1(-26 * up)} 0)">${pairUp(m.a, j, fa - 19, P[0][1], P[1][1], 19, 15, () => m.a, gas)}</g>`; });
+  if (m.a === 'W') {
+    const d = [q(1), q(3)], b = smooth(.72, .8, k), ow = [196, 276].map((y, j) => come(j ? 455 : 480, fa - 30, y, j + 4));
+    ow.forEach(([x, y], j) => { if (d[j] <= 0) { g += water(x, y, 1); return; }
+      [-1, 1].forEach((s, i) => { g += atom('H', lerp(x + s * 11, 476 - i * 26, d[j]), lerp(y - 10, y + (i ? 20 : -16), d[j]), lerp(9, 14, d[j]), d[j] > .5 ? 'H⁺' : ''); });
+      g += atom('O', lerp(x, fa - 18, b), lerp(y, lerp(236, 118, up) + (j ? 12 : -12), b), 14, 'O'); });
+  }
+  if (m.a === 'OH') {
+    const d = smooth(.72, .8, k), P = Y4.map((y, j) => come(j % 2 ? 452 : 486, fa - 18, y, j + 4));
+    P.forEach(([x, y], j) => {
+      if (k < .72) { g += hydrox(x, y, 1); return; }
+      if (j < 2) { g += atom('O', x, lerp(y, lerp(196, 118, up) + (j ? 12 : -12), d), 14, 'O') + atom('H', lerp(x - 13, P[j + 2][0] - 30 + 11, d), lerp(y - 8, P[j + 2][1] - 10, d), 9, ''); }
+      else { const xx = lerp(x, x - 30, d); g += atom('H', lerp(x - 13, xx - 11, d), lerp(y - 8, y - 10, d), 9, '') + atom('O', xx, y, 14, 'O') + txt('H₂O', xx - 42, y + 6, { size: 15, op: d, fill: DEEP }); }
+    });
+  }
+  if (m.a === 'E') [205, 272].forEach((y, j) => { const d = q(2 * j + 1), o = smooth(.3, .5, k); if (o > 0) g += atom('Cu', lerp(fa + 8, 480, smooth(.56 + j * .1, 1, k)), y, 20, d >= 1 ? 'Cu²⁺' : 'Cu', o); });
+  // 電子：電源 → 陰極、陽極 → 電源
+  for (let i = 0; i < 4; i++) { const u = clamp((k - .26 - i * .06) / .24); if (u <= 0 || u >= 1) continue; const s = u * 190, l = s < 128 ? [328 - s, 38] : [X1, 38 + s - 128], v = (1 - u) * 190, r = v < 128 ? [432 + v, 38] : [X2, 38 + v - 128]; g += elec(...l, 9) + elec(...r, 9); }
+  g += txt('← 電子', 262, 22, { size: 15, fill: EL }) + txt('← 電子', 498, 22, { size: 15, fill: EL });
+  if (k >= .95) { const gs = (s, x, a) => txt(s, x, 124, { a, size: 18, fill: INK }); if (HC[m.c][1] === 'H₂') g += gs('H₂', 292, 'start'); if (m.a === 'Cl') g += gs('Cl₂', 412, 'end'); if (HA[m.a][1] === 'O₂') g += gs('O₂', 498, 'end'); }
+  g += txt('陰極', X1, 357, { size: 20, fill: RD }) + txt('陽極', X2, 357, { size: 20, fill: OX });
+  $('fig-rx').innerHTML = g;
+}
+function textRx() {
+  const m = cur(), done = rK >= 1, rc = HC[m.c][1], ra = HA[m.a][1];
+  const chips = (id, list, sel, ans) => [...$(id).children].forEach((b, i) => {
+    const s = list[i], ok = done && s === ans, ng = done && s === sel && s !== ans;
+    b.textContent = (done && sel && (ok || ng) ? (ok ? (s === sel ? '○ ' : '') : '× ') : '') + s; b.className = ok ? 'ok' : ng ? 'ng' : ''; b.disabled = rTo > 0; b.setAttribute('aria-pressed', s === sel);
+  });
+  chips('rx-gc', GC, pc, rc); chips('rx-ga', GA, pa, ra);
+  $('rx-h').textContent = done ? 'できたもの' : '何ができる？';
+  $('rx-res').hidden = !done; if (!done) $('rx-note').textContent = '';   // 予想の前に答えを見せない
+  if (done) {
+    $('rx-half').innerHTML = half([['rd', '陰極（還元）', HC[m.c][0]], ['ox', '陽極（酸化）', HA[m.a][0]], ['', '全体', m.eq]]);
+    $('rx-read').innerHTML = `<span class="k">水溶液</span><span class="v">${m.w}</span>`; $('rx-note').textContent = m.n;
+  }
+  const pick = { Cu: 'Cu²⁺', Ag: 'Ag⁺', H: 'H⁺・H₂O', W: 'H⁺・H₂O' }[m.c], pickA = { Cl: 'Cl⁻', I: 'I⁻', W: 'OH⁻・H₂O', OH: 'OH⁻・H₂O', E: '電極の Cu' }[m.a];
+  const row = (list, p) => list.map(s => `<i class="${s.includes('H₂O') || m.has.includes(s) || (s === '電極の Cu' && m.e === 'Cu') ? 'in' : ''} ${done && s === p ? 'pick' : ''}">${s}</i>`).join('');
+  $('rx-ordc').innerHTML = row(OC, pick); $('rx-orda').innerHTML = row(OA, pickA);
+  $('rx-orders').classList.toggle('off', !(ord || done)); $('rx-ord').setAttribute('aria-pressed', ord || done); $('rx-ord').disabled = done;
+  $('rx-el').hidden = m.el.length < 2; $('rx-el').style.display = m.el.length < 2 ? 'none' : '';
+  [...$('rx-el').children].forEach((b, i) => b.setAttribute('aria-pressed', i === rE));
+  $('rx-play').textContent = rTo ? '↺ 最初から' : '▶ 電流を流す';
+}
+const resetRx = () => { rK = rTo = 0; pc = pa = ''; };
+
+/* ---- ④⑤で使う：電源と導線、電子 ---- */
+const rig = (x1, x2, yt) => `<path d="M${x1} ${yt}V38H${x2}V${yt}" fill="none" stroke="#64748b" stroke-width="4"/>` + source(380, 38) + txt('← 電子', (x1 + 328) / 2, 22, { size: 15, fill: EL }) + txt('← 電子', (x2 + 432) / 2, 22, { size: 15, fill: EL });
+/* u：0→1 で1個の電子が、電源→陰極（左）と 陽極→電源（右）を同時に通る */
+const ride = (u, x1, x2, yt) => { if (u <= 0 || u >= 1) return ''; const at = (x, d, s) => { const h = Math.abs(x - d), L = h + yt - 38, p = s * L; return p < h ? [d + Math.sign(x - d) * p, 38] : [x, 38 + p - h]; }; return elec(...at(x1, 328, u), 9) + elec(...at(x2, 432, 1 - u), 9); };
+
+/* ===== ③ 量の計算 ===== */
+const F = 96500;
+/* z：生成物1個に必要な電子の数　M：モル質量　gas：気体か */
+const PR = { Cu: { z: 2, M: 63.5, max: 3 }, Ag: { z: 1, M: 108, max: 10 }, 'H₂': { z: 2, M: 2, el: 'H', gas: 1 }, 'O₂': { z: 4, M: 32, el: 'O', gas: 1 }, 'Cl₂': { z: 2, M: 71, el: 'Cl', gas: 1 }, '−Cu': { z: 2, M: 63.5, max: 3, loss: 1 } };
+const QS = [['CuSO₄（白金）', 'Cu', 'O₂'], ['CuSO₄（銅）', 'Cu', '−Cu'], ['AgNO₃（白金）', 'Ag', 'O₂'], ['NaCl（炭素）', 'H₂', 'Cl₂'], ['H₂SO₄（白金）', 'H₂', 'O₂', HC.H[0]]];
+const QE = { Cu: HC.Cu[0], Ag: HC.Ag[0], 'H₂': HC.W[0], 'O₂': HA.W[0], 'Cl₂': HA.Cl[0], '−Cu': HA.E[0] };
+let qS = 0, qHide = false;
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';                     // 有効数字3桁。sci：10以上は 10ⁿ の形、sig：0.001 未満だけ 10ⁿ の形
+const pow = v => { const [m, e] = v.toExponential(2).split('e'); return `${m}×10${+e === 1 ? '' : (+e < 0 ? '⁻' : '') + [...String(Math.abs(e))].map(d => SUPD[d]).join('')}`; };
+const sci = v => v >= 10 ? pow(v) : v.toPrecision(3), sig = v => v < 9.995e-4 ? pow(v) : v.toPrecision(3);
+function qty() {
+  const I = +$('qty-i').value, t = +$('qty-t').value, Q = I * t, ne = Q / F;
+  const of = key => { const p = PR[key], n = ne / p.z; return { ...p, key, name: key.replace('−', ''), n, g: n * p.M, L: n * 22.4 }; };
+  return { I, t, Q, ne, c: of(QS[qS][1]), a: of(QS[qS][2]) };
+}
+function drawQty() {
+  const d = qty(), H = s => qHide ? '？' : s; let g = '';
+  const box = (x, w, h1, big, col) => `<rect x="${x}" y="14" width="${w}" height="76" rx="14" fill="#f8fbff" stroke="#cdd9e8" stroke-width="2"/>` + txt(h1, x + w / 2, 38, { size: 15, fill: INK2, sw: 0 }) + txt(big, x + w / 2, 74, { size: 27, fill: col, sw: 0 });
+  g += `<path d="M560 90V108M200 108H560M200 108V122M560 108V122" fill="none" stroke="#cdd9e8" stroke-width="3"/>`;
+  g += box(80, 240, '電気量 Q', `${sci(d.Q)} C`, DEEP) + box(440, 240, '電子 e⁻', H(`${sig(d.ne)} mol`), EL) + arrow(328, 56, 432, 56, '#64748b') + txt('÷ F', 378, 42, { size: 17, fill: INK2 });
+  [[d.c, 200, '陰極', RD], [d.a, 560, '陽極', OX]].forEach(([p, X, lab, col]) => {
+    g += `<rect x="${X - 172}" y="122" width="344" height="284" rx="16" fill="#fff" stroke="#d8e1ed" stroke-width="2"/>` + txt(lab, X - 150, 150, { a: 'start', size: 18, fill: col }) + txt((lab === '陰極' && QS[qS][3]) || QE[p.key], X + 150, 150, { a: 'end', size: 15, fill: col });
+    // 電子 z 個 → 生成物1個
+    const w = p.z * 25, x0 = X - (w + 44 + 60) / 2; for (let i = 0; i < p.z; i++) g += elec(x0 + 12 + i * 25, 186, 11);
+    g += arrow(x0 + w + 8, 186, x0 + w + 44, 186, '#64748b', 3);
+    const px = x0 + w + (p.gas ? 84 : 76); g += p.gas ? atom(p.el, px - 12, 186, 16, p.el) + atom(p.el, px + 12, 186, 16, p.el) : p.loss ? atom('Cu', px, 186, 19, 'Cu²⁺') : atom(p.key, px, 186, 19);
+    // 量の図：気体は逆さの目盛り付き容器、金属は目盛り付きの棒
+    const gx = X - 128, gy = 226, gh = 156, max = p.gas ? 1 : p.max, v = clamp((p.gas ? p.L : p.g) / max), hh = qHide ? 0 : v * gh, unit = p.gas ? 'L' : 'g';
+    if (p.gas) g += `<rect x="${gx}" y="${gy}" width="62" height="${gh}" fill="#d9ebfb"/><rect x="${gx}" y="${gy}" width="62" height="${n1(hh)}" fill="${p.el === 'Cl' ? '#e6f4b8' : '#fff'}"/><path d="M${gx} ${gy + gh}V${gy + 8}a8 8 0 0 1 8 -8h46a8 8 0 0 1 8 8V${gy + gh}" fill="none" stroke="#94a3b8" stroke-width="3"/>`;
+    else g += `<rect x="${gx}" y="${gy}" width="62" height="${gh}" fill="#f3f5f8"/>` + (hh ? `<rect x="${gx + 2}" y="${n1(gy + gh - hh)}" width="58" height="${n1(hh)}" fill="${p.loss ? '#fff' : COL[p.key][0]}" stroke="${shade(COL[p.name][0], -.35)}" stroke-width="2" ${p.loss ? 'stroke-dasharray="5 4"' : ''}/>` : '') + `<path d="M${gx} ${gy}V${gy + gh}H${gx + 62}" fill="none" stroke="#94a3b8" stroke-width="3"/>`;
+    [0, .5, 1].forEach(f => { const y = p.gas ? gy + f * gh : gy + gh - f * gh; g += `<path d="M${gx - 6} ${y}H${gx}" stroke="#94a3b8" stroke-width="2"/>` + txt(`${f * max}`, gx - 10, y + 5, { a: 'end', size: 12, fill: INK2, sw: 0 }); });
+    const tx = X + 46; g += txt(p.name + (p.loss ? ' が溶ける' : ''), tx, 250, { size: 20, fill: INK });
+    g += txt(H(`${sig(p.n)} mol`), tx, 288, { size: 23, fill: DEEP }) + txt(H(`${p.loss && p.g ? '−' : ''}${sig(p.g)} g`), tx, 326, { size: 23, fill: SUM }) + (p.gas ? txt(H(`${sig(p.L)} L`), tx, 364, { size: 23, fill: SUM }) : '');
+    g += txt(unit, gx + 31, gy + gh + 17, { size: 12, fill: INK2, sw: 0 });
+  });
+  $('fig-qty').innerHTML = g;
+}
+function textQty() {
+  const d = qty(), ans = s => qHide ? '？' : s, mol = p => `${sig(d.ne)} × <sup>1</sup>⁄<sub>${p.z}</sub>`;
+  const line = (p, lab, c) => [c, `${lab}：${p.name}${p.loss ? '（溶ける）' : ''}`, qHide ? '？' : `${p.z > 1 ? mol(p) + ' = ' : ''}${sig(p.n)} mol<br>${sig(p.n)} × ${p.M} = ${sig(p.g)} g` + (p.gas ? `<br>${sig(p.n)} × 22.4 = ${sig(p.L)} L` : '')];
+  $('qty-calc').innerHTML = half([['', '電気量 Q = I t', `${d.I.toFixed(2)} × ${d.t} = ${sci(d.Q)} C`], ['', '電子 n = Q ÷ F', ans(`${sci(d.Q)} ÷ 9.65×10⁴ = ${sig(d.ne)} mol`)], line(d.c, '陰極', 'rd'), line(d.a, '陽極', 'ox')]);
+  $('qty-hide').setAttribute('aria-pressed', qHide);
+}
+
+/* ===== ④ 銅の電解精錬 =====
+   陽極は 3列×5段。表面（左）の列から1段階に1列ずつ溶ける。
+   1段階で溶ける金属は4個（電子8個）、陰極に析出する Cu も4個 */
+const AN = [['Cu', 'Zn', 'Cu', 'Ag', 'Cu'], ['Fe', 'Cu', 'Au', 'Cu', 'Ni'], ['Cu', 'Cu', 'Cu', 'Cu', 'Cu']];
+const SLOT = [[310, 186], [365, 232], [310, 286], [420, 184], [425, 292], [475, 240]];
+const RY = j => 172 + j * 34, ion2 = el => el + '²⁺';
+let rfK = 0, rfTo = 0;
+/* 水溶液中の陽イオンの入れかわり。[元素, 生まれる段階, 出発点, 着く場所, 去る段階, 析出する場所] */
+const dep = n => [184 + Math.floor(n / 5) * 34, RY(n % 5)];
+const IONS = (() => {
+  const L = SLOT.map((p, i) => ({ el: 'Cu', in: -1, at: p, out: i < 4 ? 0 : 1, to: i < 4 ? dep(i) : dep(i) })), sp = [0, 1, 2, 3];
+  const c0 = AN[0].map((el, j) => [el, j]).filter(([el]) => el !== 'Ag'), c1 = AN[1].map((el, j) => [el, j]).filter(([el]) => el !== 'Au');
+  let n = 6; c0.forEach(([el, j], i) => { const go = el === 'Cu' && n < 8; L.push({ el, in: 0, from: [560, RY(j)], at: SLOT[i], out: go ? 1 : 9, to: go ? dep(n++) : null, slot: i }); });
+  const free = [4, 5, ...L.filter(o => o.in === 0 && o.out === 1).map(o => o.slot)]; c1.forEach(([el, j], i) => L.push({ el, in: 1, from: [594, RY(j)], at: SLOT[free[i]], out: 9 }));
+  return L;
+})();
+function drawRef(t) {
+  const X1 = 167, X2 = 594, k = rfK, st = s => clamp(k - s); let g = tank(90, 690, 128, 148, 376, '#d3e6fd') + rig(X1, X2, 142);
+  g += txt('CuSO₄ 水溶液（硫酸酸性）', 380, 112, { size: 16, fill: INK2 });
+  g += `<rect x="130" y="138" width="${34 + 34 * 2 + 4}" height="12" rx="4" fill="#64748b"/><rect x="541" y="138" width="106" height="12" rx="4" fill="#64748b"/>`;
+  for (let j = 0; j < 5; j++) g += atom('Cu', 150, RY(j), 17);
+  AN[2].forEach((el, j) => { g += atom(el, 628, RY(j), 17); });
+  [0, 1].forEach(c => AN[c].forEach((el, j) => {               // 溶けない Ag・Au は、列が溶けると下へ沈む
+    const fall = smooth(.55, .95, st(c)), x = 560 + c * 34; if (el === 'Ag' || el === 'Au') g += atom(el, lerp(x, x - 14, fall), lerp(RY(j), 358, fall), 17); else if (st(c) <= .1) g += atom(el, x, RY(j), 17);
+  }));
+  IONS.forEach((o, i) => {
+    const a = o.in < 0 ? 1 : smooth(.1, .6, st(o.in)), b = o.out > 1 ? 0 : smooth(.15, .6, st(o.out)), w = a >= 1 && !b ? [4 * Math.sin(t * 1.3 + i * 2), 4 * Math.cos(t * 1.1 + i)] : [0, 0];
+    if (o.in >= 0 && st(o.in) <= .1) return;
+    const p = o.in < 0 ? o.at : [lerp(o.from[0], o.at[0], a), lerp(o.from[1], o.at[1], a)], q = o.to ? [lerp(p[0], o.to[0], b), lerp(p[1], o.to[1], b)] : p, solid = o.out <= 1 && st(o.out) > .68;
+    g += atom(o.el, q[0] + w[0], q[1] + w[1], solid ? 17 : 19, solid ? o.el : ion2(o.el));
+  });
+  [0, 1].forEach(s => { for (let i = 0; i < 8; i++) g += ride((st(s) - .22 - i * .035) / .24, X1, X2, 138); });
+  if (k > .9) g += txt('陽極泥', 500, 364, { a: 'end', size: 17, fill: SUM });
+  g += txt('陰極：純銅', 184, 408, { size: 19, fill: RD }) + txt('陽極：粗銅', X2, 408, { size: 19, fill: OX });
+  $('fig-ref').innerHTML = g;
+}
+function textRef() {
+  const on = rfK >= 1;
+  $('ref-dest').innerHTML = [['Cu', '陰極に析出', 'rd'], ['Zn・Fe・Ni', '水溶液に残る', ''], ['Ag・Au', '陽極泥になる', '']].map(([a, b, c]) => `<tr><th scope="row">${a}</th><td class="${c}">${on ? b : '？'}</td></tr>`).join('');
+  $('ref-play').textContent = rfTo >= 2 ? '↺ 最初から' : rfTo ? '▶ さらに流す' : '▶ 電流を流す';
+}
+
+/* ===== ⑤ NaOH の製法（イオン交換膜法） =====
+   段階1：両極で電子4個ぶんの反応　段階2：イオンの移動 */
+let mk = 0, mTo = 0, memOn = true;
+const MT = [176, 222, 268, 314];
+function drawMem(t) {
+  const X1 = 160, X2 = 600, a = clamp(mk), b = smooth(.05, .8, clamp(mk - 1)), arr = smooth(0, .4, a), up = smooth(.74, 1, a), q = i => smooth(.48 + i * .06, .54 + i * .06, a), w = i => [4 * Math.sin(t * 1.4 + i * 2), 4 * Math.cos(t * 1.1 + i * 1.7)];
+  let g = tank(70, 690, 128, 150, 346, '#ecf5fb') + `<path d="M380 150H690V334a12 12 0 0 1-12 12H380z" fill="${memOn ? '#e9f6ec' : '#ecf5fb'}"/><path d="M690 128V334a12 12 0 0 1-12 12H380" fill="none" stroke="#94a3b8" stroke-width="3"/>`;
+  g += rig(X1, X2, 100) + rod('Fe', X1, 92, 30, 238) + rod('C', X2, 92, 30, 238);
+  if (memOn) g += `<path d="M380 132V346" stroke="#7c3aed" stroke-width="9" stroke-dasharray="14 7"/>` + txt('陽イオン交換膜', 380, 118, { size: 16, fill: '#6d28d9' });
+  // 陰極：4H₂O + 4e⁻ → 2H₂ + 4OH⁻
+  MT.forEach((y, j) => {
+    const p = w(j), x = lerp(250 + (j % 2) * 26 + p[0], 205, arr), yy = y + p[1] * (1 - arr), d = q(j); if (d <= 0) { g += water(x, yy, -1); return; }
+    const out = !memOn && j < 2 ? smooth(.05, .5, clamp(mk - 1)) : 0, done = !memOn && j < 2 && mk > 1.55, ox = x + 24 * smooth(.6, 1, a);
+    if (!done) g += hydrox(lerp(ox, 452, out), lerp(yy, 238 + j * 46, out), -1, 1);
+  });
+  const rise = (el, x, y0, y1, r, dir, j, lab) => { const c = smooth(.72, .8, a), m = (y0 + y1) / 2, xx = x + dir * up * (j * 40 + 6); return [-1, 1].map(s => atom(el, xx, lerp(s < 0 ? y0 : y1, lerp(m, 118, up) + s * r * .8, c), r, lab)).join(''); };
+  [0, 1].forEach(j => { if (q(2 * j) <= 0) return; g += a < .72 ? [0, 1].map(i => q(2 * j + i) > 0 ? atom('H', 185, MT[2 * j + i] - 10, 9, '') : '').join('') : rise('H', 188, MT[2 * j] - 10, MT[2 * j + 1] - 10, lerp(9, 13, smooth(.72, .8, a)), 1, j, up > .3 ? 'H' : ''); });
+  // 陽極：4Cl⁻ → 2Cl₂ + 4e⁻（膜なしでは、1個は溶けたまま残る）
+  [0, 1].forEach(j => {
+    const P = [0, 1].map(i => { const n = 2 * j + i, p = w(n + 4); return [lerp((i ? 500 : 542) + p[0], 566, arr), MT[n] + p[1] * (1 - arr)]; });
+    if (a < .72) { g += P.map((p, i) => atom('Cl', ...p, 19, q(2 * j + i) >= 1 ? 'Cl' : 'Cl⁻')).join(''); return; }
+    if (!memOn && j === 1) { const c = smooth(.72, 1, a), x = lerp(566, 520, c), y = 262; if (mk <= 1.55) g += [-1, 1].map(s => atom('Cl', x, lerp(P[s < 0 ? 0 : 1][1], y + s * 13, c), 16)).join(''); return; }
+    g += rise('Cl', 566, P[0][1], P[1][1], 15, -1, memOn ? j : 0, 'Cl');
+  });
+  if (!memOn && mk > 1.55) { const o = smooth(1.55, 1.8, mk); g += atom('Cl', 520, 190, 19, 'Cl⁻', o) + atom('Cl', 484, 246, 21, 'ClO⁻', o) + `<g opacity="${o.toFixed(2)}">${water(520, 308, -1)}</g>`; }
+  // Na⁺：膜を通って陰極側へ
+  MT.forEach((y, j) => { const p = w(j + 9), go = memOn || j < 2 ? b : 0, x0 = lerp(424 + (j % 2) * 16, 408, !memOn && j > 1 ? b : 0), x1 = memOn ? 318 + (j % 2) * 14 : 322; g += atom('Na', lerp(x0, x1, go) + p[0] * .7, (memOn || j > 1 ? y : lerp(y, 264 + j * 50, go)) + p[1] * .7, 17, 'Na⁺'); });
+  for (let i = 0; i < 4; i++) g += ride((a - .26 - i * .06) / .24, X1, X2, 92);
+  if (a >= .95) g += txt('H₂', 256, 126, { a: 'start', size: 18 }) + txt('Cl₂', memOn ? 498 : 536, 126, { a: 'end', size: 18 });
+  if (memOn && b > .5) g += arrow(428, 366, 332, 366, '#6d28d9') + txt('Na⁺ だけが通る', 380, 392, { size: 16, fill: '#6d28d9' });
+  g += txt('陰極', X1, 370, { size: 20, fill: RD }) + txt('陽極', X2, 370, { size: 20, fill: OX }) + txt(memOn ? (mk >= 2 ? 'NaOH 水溶液' : '水') : 'NaCl 水溶液', X1, 398, { size: 15, fill: INK2 }) + txt('NaCl 水溶液', X2, 398, { size: 15, fill: INK2 });
+  $('fig-mem').innerHTML = g;
+}
+function textMem() {
+  const done = mk >= 2;
+  $('mem-out').innerHTML = !done ? '<span>？</span>' : memOn ? '<span>NaOH 水溶液</span>' : half([['', 'できた NaOH が Cl₂ と反応する', 'Cl₂ + 2NaOH → NaCl + NaClO + H₂O'], ['', '水溶液', 'NaOH・NaCl・NaClO がまじる']]);
+  $('mem-note').textContent = !done ? '' : memOn ? '膜は陽イオンだけを通す。Na⁺ は陰極側へ移り、OH⁻ と Cl⁻ は通れない。だから、陰極側には、NaCl をほとんど含まない NaOH 水溶液ができる。これを濃縮して NaOH を得る。陰極に鉄、陽極に炭素を使う例で描いた（工業では、陽極にチタンを酸化物でおおった電極などを使う）。' : '膜がないと、OH⁻ と Cl₂ がまじって反応する。NaCl も残るので、純粋な NaOH は得られない。';
+  $('mem-play').textContent = mTo >= 2 ? '↺ 最初から' : mTo ? '▶ イオンを動かす' : '▶ 電流を流す';
+  [...$('mem-pick').children].forEach((el, i) => el.setAttribute('aria-pressed', memOn === !i));
+}
+
+/* ---- 組み立て ---- */
+let tab = 'cmp', T = 1, run = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = performance.now();
+const DRAW = { cmp: () => drawCmp(T), rx: () => drawRx(T), qty: drawQty, ref: () => drawRef(T), mem: () => drawMem(T) };
+const paint = () => { fitFont($('fig-' + tab)); DRAW[tab](); };
+const still = () => !run || document.hidden;      // 動きを止めているときは、結果だけを見せる
+const refit = () => dispatchEvent(new Event('resize'));   // 右の列の拡大率を測り直す（site-shell.js）
+$('cmp-hide').addEventListener('click', () => { hide = !hide; textCmp(); paint(); });
+$('rx-sol').innerHTML = SOL.map((m, i) => `<button type="button" aria-pressed="${!i}">${m.f}</button>`).join('');
+[...$('rx-sol').children].forEach((b, i) => b.addEventListener('click', () => { rS = i; rE = 0; [...$('rx-sol').children].forEach((o, j) => o.setAttribute('aria-pressed', i === j)); resetRx(); textRx(); refit(); }));
+$('rx-el').innerHTML = ['白金電極', '銅電極'].map(s => `<button type="button">${s}</button>`).join('');
+[...$('rx-el').children].forEach((b, i) => b.addEventListener('click', () => { rE = i; resetRx(); textRx(); refit(); }));
+[['rx-gc', GC, v => { pc = pc === v ? '' : v; }], ['rx-ga', GA, v => { pa = pa === v ? '' : v; }]].forEach(([id, list, set]) => {
+  $(id).innerHTML = list.map(() => '<button type="button"></button>').join('');
+  [...$(id).children].forEach((b, i) => b.addEventListener('click', () => { set(list[i]); textRx(); }));
+});
+$('rx-play').addEventListener('click', () => { if (rTo) resetRx(); else { rTo = 1; if (still()) rK = 1; } textRx(); refit(); });
+$('rx-ord').addEventListener('click', () => { ord = !ord; textRx(); });
+$('qty-sol').innerHTML = QS.map((m, i) => `<button type="button" aria-pressed="${!i}">${m[0]}</button>`).join('');
+[...$('qty-sol').children].forEach((b, i) => b.addEventListener('click', () => { qS = i; [...$('qty-sol').children].forEach((o, j) => o.setAttribute('aria-pressed', i === j)); textQty(); refit(); }));
+$('qty-hide').addEventListener('click', () => { qHide = !qHide; textQty(); refit(); });
+$('ref-play').addEventListener('click', () => { if (rfTo >= 2) rfK = rfTo = 0; else { rfK = rfTo; rfTo++; if (still()) rfK = rfTo; } textRef(); paint(); });
+$('mem-play').addEventListener('click', () => { if (mTo >= 2) mk = mTo = 0; else { mk = mTo; mTo++; if (still()) mk = mTo; } textMem(); refit(); });
+[...$('mem-pick').children].forEach((b, i) => b.addEventListener('click', () => { memOn = !i; mk = mTo = 0; textMem(); refit(); }));
+const motionLabel = () => document.querySelectorAll('[data-motion]').forEach(el => { el.textContent = run ? '一時停止' : '動かす'; });
+document.querySelectorAll('[data-motion]').forEach(el => el.addEventListener('click', () => { run = !run; motionLabel(); paint(); }));
+ChemUI.tabs({ onChange: k => { tab = k; paint(); } });
+ChemUI.fullscreen({ onChange: paint });
+addEventListener('resize', paint);
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(.08, (now - last) / 1000); last = now; if (still()) return; T += dt;
+  if (tab === 'rx' && rK < rTo) { rK = Math.min(1, rK + dt / 8); if (rK >= 1) { textRx(); refit(); } }
+  if (tab === 'qty') return;
+  if (tab === 'ref' && rfK < rfTo) { rfK = Math.min(rfTo, rfK + dt / 7); if (rfK >= rfTo) textRef(); }
+  if (tab === 'mem' && mk < mTo) { mk = Math.min(mTo, mk + dt / 7); if (mk >= mTo) { textMem(); refit(); } }
+  paint();
+}, 33);
+ChemUI.bindRange('qty-i', { format: v => v.toFixed(2) + ' A', onInput: () => { textQty(); if (tab === 'qty') paint(); } });
+ChemUI.bindRange('qty-t', { format: v => v + ' s', onInput: () => { textQty(); if (tab === 'qty') paint(); } });
+motionLabel(); textCmp(); textRx(); textRef(); textMem(); paint();
+</script>
+<script src="site-shell.js"></script>
+</body>
+</html>
