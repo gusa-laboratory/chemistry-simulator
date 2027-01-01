@@ -18,19 +18,21 @@
     --ink:var(--t-ink); --ink2:var(--t-ink2); --ink3:var(--t-ink3);
   }
   body.lab .chart-card{padding:0}
+  /* ボタンが多いので左右を詰め、スライダーの題が折り返さないようにする */
+  body.lab .controls .btn{padding:0 9px}
   .chart-card > .stage{flex:1}
   .read-badges{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:3px 20px;padding:10px 14px;border-bottom:1px solid var(--t-line-soft)}
   .badge{padding:1px 0;color:var(--ink2);font-size:15px;font-weight:600}
   .badge[style*="background"]{padding:1px 9px;border-radius:7px}
   .badge strong{color:var(--blue-deep);font-weight:800}
   .badge.hl strong{color:#0f766e}
-  body.lab .panel .law h3{margin:12px 0 3px;color:#0f766e}
-  .law p{margin:4px 0;font-size:14.5px;line-height:1.7}
+  body.lab .panel .law h3{margin:9px 0 3px;color:#0f766e}
+  .law p{margin:3px 0;font-size:14.5px;line-height:1.6}
   .law b{color:var(--blue-deep)}
   .law .formula{display:block;margin:5px 0;color:var(--curve);font-size:19px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
   .law .rel{text-align:center;color:var(--ink2);font-variant-numeric:tabular-nums}
   .steps{margin:4px 0 8px;padding:0;list-style:none}
-  .steps li{margin-bottom:5px;padding:7px 11px;border-radius:9px;background:var(--t-panel);font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
+  .steps li{margin-bottom:4px;padding:5px 11px;border-radius:9px;background:var(--t-panel);font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
   .steps li:last-child{background:#e9fbf6;color:#0f766e;font-weight:800}
   .stack{margin:8px 0 2px;padding:9px 12px;border-radius:9px;background:#fff7ed;color:#7c3a12;font-size:14px;line-height:1.7}
   .stack b{color:#c2410c}

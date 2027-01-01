@@ -10,6 +10,13 @@
    化学種色）と衝突しないようにするため。
    ============================================================ */
 
+/* ⁺ と ⁻ だけの書体（自作・2文字）。端末の書体では ⁻ が点のように小さく、投影すると読めないため。
+   --t-font の先頭に置くと、HTML の文字にも SVG の文字にも効く */
+@font-face {
+  font-family: "LabIon"; font-weight: 100 900; unicode-range: U+207A-207B;
+  src: url("data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMmVaZKsAAAEoAAAAYGNtYXAADCDOAAABkAAAADRnbHlmq+LDFwAAAcwAAABCaGVhZC/D7zAAAACsAAAANmhoZWEFZgGwAAAA5AAAACRobXR4AiYAMgAAAYgAAAAIbG9jYQAUACEAAAHEAAAACG1heHAABQAOAAABCAAAACBuYW1l1XzwiQAAAhAAAABdcG9zdAATAO8AAAJwAAAAKAABAAAAAQAAaRRFzF8PPPUAAwPoAAAAAOdc1KgAAAAA51zUqAAyAbgBwgNIAAAAAwACAAAAAAAAAAEAAANw/4gAAAH0ADIAMgHCAAEAAAAAAAAAAAAAAAAAAAABAAEAAAADAAwAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwH0AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAPz8/PwAAIHogewNw/4gAAANwAHgAAAAAAAAAAAAAAAAAAAAgAAAB9AAAADIAMgAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAge///AAAgev//34cAAQAAAAAAAAAAABQAIQABADIBuAHCA0gACwAAEzUzNTMVMxUjFSM1MpRolJRoAkxolJRolJQAAQAyAkwBwgK0AAMAABM1IRUyAZACTGhoAAAAAAAABAA2AAEAAAAAAAEABgAAAAEAAAAAAAIABwAGAAMAAQQJAAEADAANAAMAAQQJAAIADgAZTGFiSW9uUmVndWxhcgBMAGEAYgBJAG8AbgBSAGUAZwB1AGwAYQByAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAA4A7w==") format("truetype");
+}
+
 :root {
   /* ---- ブランド（青） ---------------------------------- */
   --t-blue: #2563eb;              /* 主色。リンク・選択中タブ・スライダー */
@@ -25,8 +32,8 @@
   /* ---- 文字色 ------------------------------------------ */
   --t-ink: #172033;               /* 本文 */
   --t-ink2: #526078;              /* 副次テキスト・ラベル */
-  --t-ink3: #8290a5;              /* 補足・キャプション */
-  --t-ink4: #a3adbc;              /* フッター等いちばん弱い文字 */
+  --t-ink3: #5c6a80;              /* 補足・キャプション。白地で 4.5:1 以上 */
+  --t-ink4: #616e84;              /* フッター等いちばん弱い文字。灰色の面でも 4.5:1 以上 */
 
   /* ---- 背景・カード ------------------------------------ */
   --t-bg: #eef3f9;                /* ページ背景 */
@@ -69,5 +76,5 @@
   --t-font-ui: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'BIZ UDPGothic', 'Noto Sans JP', 'Yu Gothic Medium', 'Yu Gothic', Meiryo, sans-serif;
 
   /* ---- 書体 -------------------------------------------- */
-  --t-font: Inter, 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
+  --t-font: 'LabIon', Inter, 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
 }
